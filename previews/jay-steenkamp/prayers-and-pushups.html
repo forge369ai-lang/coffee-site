@@ -200,7 +200,7 @@ tfoot td{font-weight:600;border-bottom:0}
 .logos{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .logo-slot{aspect-ratio:3/2;border:1.5px dashed rgba(242,241,238,.22);border-radius:16px;display:grid;place-items:center;color:var(--ink-2);font-family:var(--f-mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;text-align:center;padding:10px}
 .logo-slot img{max-height:78%;max-width:80%;object-fit:contain}
-a.logo-slot{border-style:solid;border-color:var(--line);background:var(--card);transition:border-color .2s}
+a.logo-slot,.logo-slot:has(img){border-style:solid;border-color:var(--line);background:var(--card);transition:border-color .2s}
 a.logo-slot:hover{border-color:rgba(240,86,29,.5)}
 .ways{display:grid;gap:10px;margin:26px 0 30px;padding:0;list-style:none}
 .ways li{display:flex;gap:12px;align-items:baseline;color:var(--ink-2)}
@@ -507,9 +507,9 @@ footer a:hover{color:var(--ink)}
 const EVENT = {
   donateUrl: "https://www.backabuddy.co.za/campaign/prayers-and-pushups", // BackaBuddy campaign link
   goal: 5000,                    // rand
-  raised: 200,                   // rand raised so far
-  donors: 1,                     // number of supporters
-  updated: "25 Nov",             // e.g. "1 Dec"
+  raised: 450,                   // rand raised so far (R200 online + R250 offline)
+  donors: 2,                     // number of supporters
+  updated: "7 Dec",             // e.g. "1 Dec"
   pushups: 3000,
   start: "2026-12-12T08:00:00+02:00", // countdown target (SA time)
   startLabel: "",                // e.g. "08:00"; empty shows "start time to be confirmed"
@@ -519,6 +519,7 @@ const EVENT = {
   sponsors: [                    // { name: "Aries Gym", logo: "/prayers-and-pushups/logos/aries.png", url: "https://..." }
     { name: "bbe Recruitment Group", logo: "https://bberecruitment.co.za/brand/logo-192.webp", url: "https://bberecruitment.co.za/" },
     { name: "KFIT Gym", logo: "https://www.kfit.co.za/wp-content/uploads/2026/11/Transparent-Logo-converted-from-png-1024x1024.webp", url: "https://www.kfit.co.za/" },
+    { name: "Macky Movement", logo: "/previews/jay-steenkamp/sponsors/macky-movement.png" },
   ],
   ledger: [                      // { date: "14 Dec", where: "Spar Knysna", what: "Groceries for a family of 5", amount: 1240 }
   ]
