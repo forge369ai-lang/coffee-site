@@ -502,6 +502,8 @@ footer a:hover{color:var(--ink)}
 <div class="mobile-donate" id="mdonate"><a class="btn flare" data-donate href="#">Donate on BackaBuddy</a></div>
 
 <script>
+// safety net: if any script below fails, still show the page
+window.addEventListener("error", () => document.querySelectorAll(".rv").forEach(e => e.classList.add("in")));
 /* =========================================================
    EDIT HERE: everything that changes lives in this block
    ========================================================= */
@@ -572,9 +574,9 @@ if (EVENT.venue) document.querySelectorAll("[data-venue]").forEach(el => el.text
     const v = [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60];
     v.forEach((x, i) => { if (ids[i]) ids[i].textContent = pad(x); });
     if (hd) hd.textContent = s > 86400 ? v[0] + " days to go" : (s > 0 ? "Live today" : "Thank you for giving");
-    if (s === 0) clearInterval(iv);
+    if (s === 0 && iv) clearInterval(iv);
   }
-  tick(); const iv = setInterval(tick, 1000);
+  let iv; tick(); if (t > Date.now()) iv = setInterval(tick, 1000);
 })();
 
 // video
