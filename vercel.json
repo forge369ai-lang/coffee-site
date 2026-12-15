@@ -311,6 +311,66 @@
       "dest": "/previews/jay-steenkamp/prayers-and-pushups.html"
     },
     {
+      "src": "/signs/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/signs/index.html"
+    },
+    {
+      "src": "/signs/temple/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/signs/temple.html"
+    },
+    {
+      "src": "/signs/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/signs/index.html"
+    },
+    {
+      "src": "/signs/temple/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/signs/temple.html"
+    },
+    {
+      "src": "/signs/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/signs/index.html"
+    },
+    {
+      "src": "/signs/temple/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/signs/temple.html"
+    },
+    {
       "handle": "filesystem"
     }
   ]
