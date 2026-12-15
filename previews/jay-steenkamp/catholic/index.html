@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Catholic faith · Jay's journey home</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07080f">
+<link rel="icon" href="/previews/jay-steenkamp/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Spectral:ital,wght@0,300;0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080f;--bg2:#0d0f1a;--card:#121522;--card2:#181b2b;--line:#272b40;--ink:#ece6da;--mute:#a7a194;--gold:#d9b26a;--gold2:#f3d79b;--lit:#7a4bb3;--litsoft:rgba(122,75,179,.18);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 18px/1.65 Spectral,Georgia,serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.08;margin:0;letter-spacing:.005em}
+p{margin:0 0 .8em}
+a{color:var(--gold2);text-underline-offset:3px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1160px;margin:auto;padding:0 20px}
+.kick{font:600 12.5px/1.3 Spectral,serif;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:10px 20px;border-radius:999px;border:1px solid rgba(217,178,106,.55);background:rgba(217,178,106,.08);color:var(--gold2);font-weight:400;text-decoration:none;transition:background .25s,transform .25s}
+.btn:hover{background:rgba(217,178,106,.18);transform:translateY(-1px)}
+.btn.solid{background:var(--gold);color:#1b1408;border-color:var(--gold);font-weight:600}
+.btn.solid:hover{background:var(--gold2)}
+.btn.sm{min-height:38px;padding:6px 14px;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* gate */
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#1b1630 0,#07080f 70%)}
+#gate form{width:min(420px,100%);text-align:center}
+#gate h1{font-size:clamp(38px,7vw,56px);color:var(--gold2)}
+#gate p{color:var(--mute);margin:10px 0 24px}
+#gate input{width:100%;min-height:50px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:#0e1020;font-size:17px}
+#gate button{margin-top:12px;width:100%}
+#err{min-height:24px;margin-top:10px;color:#ffb4b4;font-size:15px}
+#app[hidden]{display:none}
+
+/* hero */
+.hero{position:relative;min-height:100svh;display:grid;place-items:center;overflow:hidden;isolation:isolate}
+#rose{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 38%,transparent 0,rgba(7,8,15,.35) 38%,rgba(7,8,15,.92) 78%),linear-gradient(transparent 60%,var(--bg))}
+.hero .in{text-align:center;padding:90px 20px 60px;max-width:900px}
+.hero h1{font-size:clamp(52px,10vw,118px);font-weight:600;color:#fbf3e2;text-shadow:0 2px 40px rgba(0,0,0,.6)}
+.hero h1 em{font-style:italic;font-weight:500;color:var(--gold2)}
+.hero .sub{font-size:clamp(18px,2.4vw,22px);color:#d9d1c2;margin:18px auto 0;max-width:40ch;text-shadow:0 1px 20px #000}
+.today{display:inline-flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;background:rgba(7,8,15,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);font-size:15px;margin-bottom:26px}
+.today i{width:12px;height:12px;border-radius:50%;background:var(--lit);box-shadow:0 0 12px var(--lit)}
+.count{display:flex;justify-content:center;gap:clamp(14px,4vw,40px);margin:34px 0 30px}
+.count div{text-align:center}
+.count b{display:block;font:600 clamp(40px,7vw,68px)/1 "Cormorant Garamond",serif;color:#fbf3e2;font-variant-numeric:tabular-nums}
+.count span{font-size:12.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute)}
+.hero .acts{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.scrollcue{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,6px)}}
+#sound{position:absolute;top:18px;right:18px;z-index:2}
+
+/* tabs */
+nav.tabs{position:sticky;top:0;z-index:20;background:rgba(7,8,15,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:8px;padding-bottom:8px}
+nav.tabs .wrap::-webkit-scrollbar{display:none}
+nav.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;color:var(--mute);font-size:16px;white-space:nowrap;transition:color .2s,background .2s}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected=true]{color:#120d05;background:var(--gold);font-weight:600}
+nav.tabs a{flex:none;margin-left:auto;padding:10px 14px;color:var(--mute);font-size:15px;white-space:nowrap}
+
+/* panels */
+.panel{padding:64px 0 90px;animation:rise .55s ease both}
+.panel[hidden]{display:none}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.phead{max-width:760px;margin-bottom:40px}
+.phead h2{font-size:clamp(40px,6vw,66px);color:#fbf3e2;margin:10px 0 14px}
+.phead p{font-size:19px;color:#cfc8ba}
+.sec{margin-top:64px}
+.sec>h3{font-size:clamp(30px,4vw,40px);color:#fbf3e2;margin-bottom:8px}
+.sec>p.lead{color:var(--mute);max-width:70ch;margin-bottom:24px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:22px 22px 20px;position:relative}
+.card h4{font-size:26px;color:#fbf3e2;margin-bottom:8px}
+.card .tag{display:inline-block;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.card p:last-child{margin-bottom:0}
+.refs{font-size:14.5px;color:var(--mute);font-style:italic;margin-top:10px}
+.glow{box-shadow:0 0 0 1px var(--lit),0 0 40px var(--litsoft)}
+.note{border-left:3px solid var(--gold);background:rgba(217,178,106,.06);padding:16px 20px;border-radius:0 14px 14px 0;color:#ddd5c6}
+
+/* journey */
+.jtop{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));margin-bottom:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.stat b{display:block;font:600 40px/1 "Cormorant Garamond",serif;color:var(--gold2)}
+.stat span{color:var(--mute);font-size:15px}
+.road{position:relative;margin:10px 0 0;padding-left:46px}
+.road::before{content:"";position:absolute;left:17px;top:6px;bottom:6px;width:3px;border-radius:3px;background:var(--line)}
+.road .fill{position:absolute;left:17px;top:6px;width:3px;border-radius:3px;background:linear-gradient(var(--gold2),var(--gold));box-shadow:0 0 16px var(--gold)}
+.stop{position:relative;padding:0 0 30px}
+.stop .dot{position:absolute;left:-38px;top:4px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:3px solid var(--line)}
+.stop.done .dot{border-color:var(--gold);background:var(--gold)}
+.stop.now .dot{border-color:var(--gold2);background:var(--bg);box-shadow:0 0 0 6px rgba(217,178,106,.18),0 0 24px var(--gold)}
+.stop.rite .dot{border-radius:5px;transform:rotate(45deg)}
+.stop .when{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.stop h4{font-size:27px;color:#fbf3e2;margin:2px 0 6px}
+.stop p{color:#cfc8ba;max-width:70ch}
+.stop .youarehere{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--gold);color:#1b1408;font-weight:600;margin-left:8px;vertical-align:middle}
+.stop.vigil h4{color:var(--gold2);font-size:34px}
+.vigilsteps{counter-reset:v;list-style:none;padding:0;margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.vigilsteps li{counter-increment:v;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 54px;position:relative;font-size:16.5px;color:#d7cfbf}
+.vigilsteps li::before{content:counter(v);position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(217,178,106,.14);color:var(--gold2);font:600 17px "Cormorant Garamond",serif}
+.vigilsteps b{color:#fbf3e2;font-weight:600;display:block}
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.checks label{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.checks input{margin-top:5px;accent-color:var(--gold);width:18px;height:18px;flex:none}
+.checks .done{color:var(--mute);text-decoration:line-through}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.addrow input{flex:1;min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:#0e1020}
+.notes textarea{width:100%;min-height:120px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0e1020;resize:vertical;line-height:1.55}
+.note-item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px;white-space:pre-wrap}
+.note-item .d{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between;gap:10px}
+.note-item .d button{border:0;background:none;color:var(--mute);font-size:13px;text-decoration:underline;padding:0}
+.saints{display:flex;flex-wrap:wrap;gap:10px}
+.saint{flex:1 1 230px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.saint b{font:600 22px "Cormorant Garamond",serif;color:#fbf3e2;display:block}
+.saint span{font-size:15.5px;color:var(--mute)}
+
+/* mass */
+.mass{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) 300px;align-items:start}
+@media (max-width:880px){.mass{grid-template-columns:1fr}}
+.mstage{background:radial-gradient(ellipse at 50% 0,var(--litsoft),transparent 60%),var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;min-height:440px;display:flex;flex-direction:column}
+.mparts{display:flex;gap:6px;margin-bottom:22px}
+.mparts div{flex:1;height:6px;border-radius:6px;background:var(--line);overflow:hidden}
+.mparts div i{display:block;height:100%;background:var(--gold);width:0;transition:width .4s}
+.mtop{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.mtop h4{font-size:clamp(32px,4.4vw,46px);color:#fbf3e2;margin:6px 0 12px}
+.posture{flex:none;text-align:center;width:92px}
+.posture svg{width:70px;height:80px;stroke:var(--gold2);fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.posture span{display:block;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
+.say{margin:18px 0;padding:16px 20px;border-radius:14px;background:rgba(217,178,106,.08);border:1px solid rgba(217,178,106,.28)}
+.say .kick{display:block;margin-bottom:6px}
+.say q{quotes:none;font:italic 500 25px/1.3 "Cormorant Garamond",serif;color:var(--gold2)}
+.mean{color:#cfc8ba}
+.mnav{margin-top:auto;padding-top:20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mlist{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;max-height:560px;overflow:auto}
+.mlist h5{font:600 12px Spectral;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:12px 10px 6px}
+.mlist button{display:flex;width:100%;text-align:left;gap:10px;border:0;background:none;padding:7px 10px;border-radius:9px;color:var(--mute);font-size:15.5px}
+.mlist button:hover{background:var(--card2);color:var(--ink)}
+.mlist button.on{background:rgba(217,178,106,.14);color:var(--gold2)}
+.mlist button small{margin-left:auto;font-size:12px;opacity:.75}
+
+/* sacraments */
+.sacwrap{display:grid;gap:28px;grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:center}
+@media (max-width:880px){.sacwrap{grid-template-columns:1fr}}
+#sacring{width:100%;max-width:440px;aspect-ratio:1;margin:auto;display:block}
+#sacring .s{cursor:pointer}
+#sacring .s circle{fill:var(--card2);stroke:var(--line);stroke-width:2;transition:all .3s}
+#sacring .s path,#sacring .s line,#sacring .s ellipse{stroke:var(--gold2);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#sacring .s.on circle{fill:#2a2134;stroke:var(--gold);filter:drop-shadow(0 0 12px rgba(217,178,106,.7))}
+#sacring .s:hover circle{stroke:var(--gold)}
+#sacring text{fill:var(--mute);font:14px Spectral;text-anchor:middle}
+.sacd .tag{color:var(--gold)}
+.sacd h4{font-size:44px;color:#fbf3e2;margin:6px 0 12px}
+.sacd dl{display:grid;grid-template-columns:120px 1fr;gap:8px 16px;margin:16px 0}
+.sacd dt{color:var(--gold);font-size:14px;letter-spacing:.12em;text-transform:uppercase;padding-top:3px}
+.sacd dd{margin:0;color:#d7cfbf}
+.foryou{margin-top:14px;padding:14px 18px;border-radius:14px;background:var(--litsoft);border:1px solid var(--lit)}
+
+/* creed */
+.creed{display:grid;gap:24px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+@media (max-width:880px){.creed{grid-template-columns:1fr}}
+.creedtext{font:500 clamp(22px,2.6vw,28px)/1.55 "Cormorant Garamond",serif;color:#d9d1c2}
+.creedtext span{cursor:pointer;border-radius:6px;padding:1px 3px;transition:background .2s,color .2s;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.creedtext span:hover{background:rgba(217,178,106,.12);color:#fbf3e2}
+.creedtext span.on{background:var(--gold);color:#1b1408}
+.creedcard{position:sticky;top:90px}
+
+/* rosary */
+.ros{display:grid;gap:26px;grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}
+@media (max-width:880px){.ros{grid-template-columns:1fr}}
+#beads{width:100%;max-width:420px;display:block;margin:auto}
+#beads .b{fill:#2a2433;stroke:#4a4058;stroke-width:1.5;transition:fill .35s,stroke .35s}
+#beads .b.past{fill:#7a6440;stroke:#a8884f}
+#beads .b.cur{fill:var(--gold2);stroke:#fff;filter:drop-shadow(0 0 8px var(--gold))}
+#beads .chain{stroke:#4a4058;stroke-width:1.2;fill:none}
+#beads .cross{stroke:#a8884f;stroke-width:5;stroke-linecap:round}
+#beads .cross.cur{stroke:var(--gold2);filter:drop-shadow(0 0 8px var(--gold))}
+.rpanel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;min-height:420px;display:flex;flex-direction:column}
+.rpanel h4{font-size:clamp(30px,4vw,42px);color:#fbf3e2;margin:6px 0 10px}
+.rpanel .ptext{font:500 22px/1.5 "Cormorant Garamond",serif;color:#e6dece;white-space:pre-line}
+.mys{margin:0 0 14px;padding:12px 16px;border-radius:12px;background:var(--litsoft);border:1px solid var(--lit);font-size:16px}
+.mys b{color:#fbf3e2}
+.rprog{height:4px;border-radius:4px;background:var(--line);margin-top:18px;overflow:hidden}
+.rprog i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.mysel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.mysel button{border:1px solid var(--line);background:none;border-radius:99px;padding:5px 12px;font-size:14.5px;color:var(--mute)}
+.mysel button.on{border-color:var(--gold);color:var(--gold2);background:rgba(217,178,106,.1)}
+details.pr{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:10px}
+details.pr summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;align-items:center;gap:12px;font:600 23px "Cormorant Garamond",serif;color:#fbf3e2}
+details.pr summary::-webkit-details-marker{display:none}
+details.pr summary .lv{margin-left:auto;font:13px Spectral;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+details.pr summary .ok{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px}
+details.pr.learned summary .ok{background:var(--gold);border-color:var(--gold);color:#1b1408}
+details.pr .body{padding:0 18px 18px;white-space:pre-line;font:500 21px/1.55 "Cormorant Garamond",serif;color:#e0d8c8}
+details.pr .body .why{font:300 16px/1.6 Spectral,serif;color:var(--mute);white-space:normal;margin-top:10px}
+details.pr .body label{display:inline-flex;gap:8px;align-items:center;font:15px Spectral;color:var(--gold2);margin-top:12px;cursor:pointer;white-space:normal}
+.lbar{display:flex;align-items:center;gap:14px;margin-bottom:6px}
+.lbar .bar{flex:1;height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.lbar .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.rhythm{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.rhythm .card{padding-top:58px}
+.rhythm .card .ico{position:absolute;top:18px;left:22px;font:600 13px Spectral;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+
+/* year */
+.yearw{display:grid;gap:30px;grid-template-columns:minmax(0,520px) minmax(0,1fr);align-items:start}
+@media (max-width:900px){.yearw{grid-template-columns:1fr}}
+#wheel{width:100%;max-width:520px;display:block;margin:auto}
+#wheel text{font-family:Spectral,serif}
+.dates{list-style:none;padding:0;margin:0;display:grid;gap:6px;max-height:560px;overflow:auto}
+.dates li{display:grid;grid-template-columns:14px 118px 1fr auto;gap:12px;align-items:baseline;padding:9px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:16px}
+.dates li i{width:11px;height:11px;border-radius:50%;align-self:center}
+.dates li .dt{color:var(--mute);font-size:14.5px}
+.dates li .in{color:var(--gold);font-size:13.5px;white-space:nowrap}
+.dates li.past{opacity:.45}
+.dates li.me{border-color:var(--gold);background:rgba(217,178,106,.1)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 0;font-size:15px;color:var(--mute)}
+.legend span{display:inline-flex;gap:8px;align-items:center}
+.legend i{width:12px;height:12px;border-radius:50%}
+
+/* live */
+.exam{display:grid;gap:10px}
+.exam details{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.exam summary{cursor:pointer;padding:14px 18px;font:600 22px "Cormorant Garamond",serif;color:#fbf3e2}
+.exam ul{margin:0;padding:0 22px 16px 40px;color:#d4ccbd}
+.exam li{margin:6px 0}
+.mercy{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media (max-width:700px){.mercy{grid-template-columns:1fr}}
+.mercy ol{margin:0;padding-left:22px;color:#d4ccbd}
+.mercy li{margin:5px 0}
+
+/* ask */
+.search{width:100%;min-height:52px;padding:10px 18px;border-radius:14px;border:1px solid var(--line);background:#0e1020;font-size:17px;margin-bottom:18px}
+.qa{display:grid;gap:10px}
+.qa details{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.qa summary{cursor:pointer;padding:16px 20px;font:600 24px/1.2 "Cormorant Garamond",serif;color:#fbf3e2;list-style:none;display:flex;gap:12px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::before{content:"+";color:var(--gold);font-family:Spectral;font-weight:300}
+.qa details[open] summary::before{content:"−"}
+.qa .a{padding:0 20px 18px 44px;color:#d4ccbd}
+.qa .t{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-left:auto;align-self:center;font-family:Spectral;font-weight:400}
+
+/* candles */
+.candles{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-end;min-height:120px;padding:26px 20px 18px;border-radius:20px;background:radial-gradient(ellipse at 50% 100%,rgba(217,140,60,.16),transparent 70%),var(--card);border:1px solid var(--line)}
+.cdl{width:34px;text-align:center;position:relative}
+.cdl .wax{width:22px;height:58px;margin:auto;border-radius:3px 3px 2px 2px;background:linear-gradient(90deg,#d9cdb5,#f7efe0 45%,#c7b99c)}
+.cdl .fl{width:14px;height:26px;margin:0 auto -2px;border-radius:50% 50% 45% 45%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fff 0,#ffe7a3 25%,#ffb347 55%,rgba(255,120,30,0) 75%);filter:drop-shadow(0 0 10px #ffb347) drop-shadow(0 0 24px rgba(255,160,60,.6));transform-origin:50% 100%;animation:flick 1.6s ease-in-out infinite alternate}
+.cdl:nth-child(2n) .fl{animation-duration:1.3s}.cdl:nth-child(3n) .fl{animation-duration:1.9s}
+@keyframes flick{0%{transform:scale(1,1) rotate(-2deg)}35%{transform:scale(.94,1.08) rotate(2deg)}70%{transform:scale(1.05,.95) rotate(-1deg)}100%{transform:scale(.97,1.05) rotate(1deg)}}
+.cdl .tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:max-content;max-width:220px;background:#000c;padding:6px 10px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+.cdl:hover .tip,.cdl:focus .tip{opacity:1}
+
+footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);font-size:15px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
+.reveal.vis{opacity:1;transform:none}
+</style></head><body>
+
+<div id="gate"><form id="gf"><div class="kick">A private study</div><h1>The Catholic faith</h1><p>Enter the password to continue.</p><label for="pw" style="position:absolute;left:-9999px">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button class="btn solid" type="submit">Enter</button><div id="err" role="alert"></div></form></div>
+
+<div id="app" hidden>
+<header class="hero" id="top">
+  <canvas id="rose" aria-hidden="true"></canvas>
+  <button class="btn sm" id="sound" aria-pressed="false" title="Soft sanctuary tone">♪ Sanctuary tone: off</button>
+  <div class="in">
+    <div class="today"><i></i><span id="today">…</span></div>
+    <h1>The <em>Catholic</em> faith</h1>
+    <p class="sub">Your road from the first OCIA class to the waters of baptism, and everything you need along the way.</p>
+    <div class="count" id="count" aria-label="Time until the Easter Vigil"></div>
+    <div class="acts"><button class="btn solid" data-go="journey">Begin your journey</button><button class="btn" data-go="pray">Pray the Rosary</button><button class="btn" data-go="mass">Walk through the Mass</button></div>
+  </div>
+  <div class="scrollcue">Scroll</div>
+</header>
+
+<nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist" id="tabbar"></div></nav>
+
+<main>
+<!-- JOURNEY -->
+<section class="panel" id="t-journey" hidden><div class="wrap">
+  <div class="phead"><div class="kick">OCIA · St Boniface, Knysna</div><h2>Your journey home</h2>
+  <p>OCIA (the Order of Christian Initiation of Adults) is how the Church welcomes adults who have never been baptised. It isn't a course you pass. It's a journey in stages, marked by rites, that ends in the waters of baptism at the Easter Vigil. For you, that night falls on your birthday.</p></div>
+  <div class="jtop" id="jstats"></div>
+
+  <div class="sec"><h3>The road, stage by stage</h3><p class="lead">The dates below are for 2026 to 2027. The rites with no fixed date are set by the parish, so ask Fr Raphael. The gold line shows how far you've come.</p>
+  <div class="road" id="road"><div class="fill" id="roadfill"></div></div></div>
+
+  <div class="sec"><h3>What happens at the Easter Vigil</h3><p class="lead">The greatest liturgy of the year, celebrated after dark on Holy Saturday. It usually lasts 2½ to 3 hours. This is the night you, your wife and your sons are made Christians.</p>
+  <ol class="vigilsteps" id="vigil"></ol>
+  <p class="note" style="margin-top:18px">At your Confirmation the bishop or priest anoints your forehead with chrism and says, "Be sealed with the Gift of the Holy Spirit." As a boy in the Old Apostolic Church you received what they called the Seal. On 27 March you will receive the sacrament the early Church meant by that word, together with the baptism you never had.</p></div>
+
+  <div class="sec"><h3>Your family</h3><p class="lead">None of the four of you has been baptised, so the Church sees each of you as a new candidate. That's good news: you can be received together.</p>
+  <div class="grid" id="family"></div></div>
+
+  <div class="sec"><h3>Things to settle with Fr Raphael</h3><p class="lead">Your own checklist. It is saved in this browser only, so tick things off as you go and add your own.</p>
+  <ul class="checks" id="qlist"></ul>
+  <div class="addrow"><input id="qnew" placeholder="Add a question or task" aria-label="Add a question or task"><button class="btn sm" id="qadd">Add</button></div></div>
+
+  <div class="sec"><h3>Godparents and sponsors</h3><p class="lead">Each of you needs a sponsor, who walks with you through the rites and stands as your godparent at baptism (canon 874).</p>
+  <div class="grid">
+   <div class="card"><span class="tag">Who can be one</span><h4>The requirements</h4><p>At least 16, a Catholic who has been confirmed and has received the Eucharist, and who lives the faith. A parent can't be their own child's godparent. One godparent is enough, or one man and one woman.</p></div>
+   <div class="card"><span class="tag">If you don't know anyone yet</span><h4>The parish can help</h4><p>This is very common for new families. Fr Raphael or the OCIA team can match you with parishioners. Many lifelong friendships start this way.</p></div>
+   <div class="card"><span class="tag">What they do</span><h4>Their role</h4><p>They attend the rites with you, put a hand on your shoulder at the Rite of Election and baptism, pray for you, and help you settle into parish life afterwards.</p></div>
+  </div></div>
+
+  <div class="sec"><h3>Choosing a saint's name</h3><p class="lead">It's customary to take a saint as a patron at baptism or Confirmation, someone whose life speaks to yours. A few who might speak to a sceptic, a seeker and a father:</p>
+  <div class="saints" id="saints"></div></div>
+
+  <div class="sec notes"><h3>OCIA class notes</h3><p class="lead">A running log of each class, saved in this browser. Use "Download" now and then to keep a copy.</p>
+  <label for="ndate" class="kick">Class date</label><div class="addrow" style="margin:6px 0 10px"><input id="ndate" type="date" style="flex:0 0 200px"><input id="ntitle" placeholder="Topic, e.g. Who is Jesus?" aria-label="Topic"></div>
+  <textarea id="ntext" placeholder="What did you learn? What questions came up? What struck you?" aria-label="Notes"></textarea>
+  <div class="addrow"><button class="btn sm solid" id="nsave">Save notes</button><button class="btn sm" id="nexport">Download all notes</button></div>
+  <div id="nlist"></div></div>
+
+  <div class="sec"><h3>Your parish</h3><div class="grid">
+   <div class="card"><span class="tag">Parish</span><h4>St Boniface, Knysna</h4><p>Email: <a href="mailto:stbonifaceknysna@gmail.com">stbonifaceknysna@gmail.com</a><br>Priest: <a href="mailto:prbrian@telkomsa.net">prbrian@telkomsa.net</a></p><p class="mute">Check the weekly newsletter for Mass times. St Boniface's feast day is 5 June.</p></div>
+   <div class="card"><span class="tag">Diocese</span><h4>Oudtshoorn</h4><p>Knysna belongs to the Diocese of Oudtshoorn. Its bishop is Noel Rucastle, and its cathedral is St Saviour's in Oudtshoorn. The Rite of Election is normally the bishop's, which is why it is often held at the cathedral.</p></div>
+   <div class="card"><span class="tag">The universal Church</span><h4>Pope Leo XIV</h4><p>The Bishop of Rome, successor of St Peter. At every Mass the parish prays for him by name, and for the local bishop.</p></div>
+  </div></div>
+</div></section>
+
+<!-- MASS -->
+<section class="panel" id="t-mass" hidden><div class="wrap">
+  <div class="phead"><div class="kick">The source and summit</div><h2>Walk through the Mass</h2><p>Step through a Sunday Mass from the entrance to the dismissal: what's happening, whether to stand, sit or kneel, what the people say, and why. Use the arrow keys or the buttons.</p></div>
+  <div class="mass"><div class="mstage" id="mstage" aria-live="polite"></div><nav class="mlist" id="mlist" aria-label="Parts of the Mass"></nav></div>
+  <div class="sec"><h3>Going to Mass as a catechumen</h3><div class="grid">
+   <div class="card"><span class="tag">Arrive</span><h4>Before Mass</h4><p>Arrive a few minutes early. On entering, Catholics dip their fingers in holy water and make the sign of the cross, a reminder of baptism. You may do this too. Genuflect (right knee to the floor) toward the tabernacle before you enter the pew, or bow if you can't kneel.</p></div>
+   <div class="card"><span class="tag">After the homily</span><h4>The dismissal</h4><p>In many parishes catechumens are sent out with a catechist after the homily, to reflect on the readings together. It isn't exclusion. It's a sign that you're on your way to the table. Ask whether St Boniface does this.</p></div>
+   <div class="card"><span class="tag">At Communion</span><h4>A blessing for now</h4><p>Until the Vigil, don't receive the Host. Go forward with your arms crossed over your chest to receive a blessing, or stay in the pew and make a spiritual communion, asking Christ to come into your heart.</p></div>
+   <div class="card"><span class="tag">The fast</span><h4>One hour</h4><p>Once you receive Communion, the Church asks you to fast from food and drink, except water and medicine, for an hour beforehand (canon 919).</p></div>
+  </div></div>
+</div></section>
+
+<!-- SACRAMENTS -->
+<section class="panel" id="t-sacraments" hidden><div class="wrap">
+  <div class="phead"><div class="kick">Signs that do what they signify</div><h2>The seven sacraments</h2><p>Christ gave the Church seven sacraments. Each one is a visible sign through which He gives grace. Three of them will be yours on one night. Tap a symbol to explore.</p></div>
+  <div class="sacwrap"><svg id="sacring" viewBox="0 0 440 440" role="group" aria-label="The seven sacraments"></svg><div class="sacd" id="sacd" aria-live="polite"></div></div>
+</div></section>
+
+<!-- BELIEVE -->
+<section class="panel" id="t-believe" hidden><div class="wrap">
+  <div class="phead"><div class="kick">The faith of the Apostles</div><h2>What Catholics believe</h2><p>The Apostles' Creed is the baptismal creed of the Church of Rome. At the Vigil you'll be asked, line by line, whether you believe it. Tap any phrase to see what it means and where it comes from.</p></div>
+  <div class="creed"><div class="creedtext" id="creed"></div><div class="card creedcard glow" id="creedcard"></div></div>
+  <div class="sec"><h3>The foundations</h3><p class="lead">Where the teaching comes from, and the doctrines people most often ask about.</p><div class="grid" id="found"></div></div>
+</div></section>
+
+<!-- PRAY -->
+<section class="panel" id="t-pray" hidden><div class="wrap">
+  <div class="phead"><div class="kick">Prayer</div><h2>Pray with the Church</h2><p>An interactive Rosary that shows today's mysteries, the prayers every Catholic knows by heart, and a simple daily rhythm.</p></div>
+  <div class="ros"><svg id="beads" viewBox="0 0 400 600" aria-hidden="true"></svg>
+  <div class="rpanel"><div class="mysel" id="mysel" role="group" aria-label="Choose mysteries"></div><div id="rbody" aria-live="polite"></div><div class="rprog"><i id="rprog"></i></div>
+  <div class="mnav"><button class="btn sm" id="rprev">← Back</button><span class="mute" id="rcount" style="font-size:14px"></span><button class="btn sm solid" id="rnext">Next →</button></div></div></div>
+
+  <div class="sec"><h3>The prayers to know by heart</h3><div class="lbar"><div class="bar"><i id="lbar"></i></div><span id="lcount" class="mute"></span></div><p class="lead">Mark each one once you know it by heart. Your progress is saved in this browser.</p><div id="prayers"></div></div>
+
+  <div class="sec"><h3>A daily rhythm</h3><p class="lead">Start small. A Catholic day is stitched together with short prayers, not long hours.</p>
+  <div class="rhythm">
+   <div class="card"><span class="ico">Waking</span><h4>Morning Offering</h4><p>Before your phone. Give the whole day to God: the school run, the gym, the work. Then a Sign of the Cross.</p></div>
+   <div class="card"><span class="ico">6 · 12 · 6</span><h4>The Angelus</h4><p>Traditionally prayed at 6 am, noon and 6 pm. Set an alarm for noon to start. It takes a minute.</p></div>
+   <div class="card"><span class="ico">Meals</span><h4>Grace</h4><p>Before meals with your wife and the boys. It's the easiest way to make your home a domestic church.</p></div>
+   <div class="card"><span class="ico">Evening</span><h4>The Rosary</h4><p>One decade a night is a real start (about five minutes), building to all five. Families often pray one decade together.</p></div>
+   <div class="card"><span class="ico">Night</span><h4>The examen</h4><p>Before sleep, look back over the day: where was God, where did I fail, what do I need tomorrow? End with the Act of Contrition.</p></div>
+  </div></div>
+
+  <div class="sec"><h3>Light a candle</h3><p class="lead">In church, Catholics light a candle to leave a prayer burning before God. Light one here for an intention. Candles stay lit in this browser.</p>
+  <div class="candles" id="candles"></div>
+  <div class="addrow"><input id="cnew" placeholder="Your intention, e.g. for my family's journey" maxlength="120" aria-label="Intention"><button class="btn sm solid" id="cadd">Light it</button></div></div>
+</div></section>
+
+<!-- YEAR -->
+<section class="panel" id="t-year" hidden><div class="wrap">
+  <div class="phead"><div class="kick">Living in sacred time</div><h2>The Church year</h2><p>Catholics live by a second calendar, which walks through the life of Christ every year. Its colours dress the altar and the priest, and the colours of this page follow them too. Today: <b id="ynow"></b>.</p></div>
+  <div class="yearw"><div><svg id="wheel" viewBox="0 0 520 520" role="img" aria-label="Wheel of the liturgical year"></svg><div class="legend" id="legend"></div></div><ul class="dates" id="dates"></ul></div>
+</div></section>
+
+<!-- LIVE -->
+<section class="panel" id="t-live" hidden><div class="wrap">
+  <div class="phead"><div class="kick">Faith with feet</div><h2>Living as a Catholic</h2><p>The minimum the Church asks of every Catholic, the practices of Lent, how to go to confession after your baptism, and the works of mercy.</p></div>
+  <div class="grid" id="precepts"></div>
+  <div class="sec"><h3>Fasting and abstinence</h3><div class="grid">
+   <div class="card"><span class="tag">Fasting · ages 18 to 59</span><h4>Ash Wednesday and Good Friday</h4><p>One full meal, plus two small meals that together are less than the full one. No snacking between them. The sick, pregnant women and those doing heavy work are excused (canon 1252).</p></div>
+   <div class="card"><span class="tag">Abstinence · from age 14</span><h4>No meat</h4><p>On Ash Wednesday, Good Friday and the Fridays of Lent. Fridays through the rest of the year are days of penance, and bishops' conferences say how to keep them (canons 1250 to 1253). Ask what the SA bishops ask.</p></div>
+   <div class="card"><span class="tag">Lent 2027 · your Lent</span><h4>Your final preparation</h4><p>Lent runs from 10 February to the Vigil. For the elect it's a retreat: prayer, fasting and almsgiving, the three scrutinies, and the presentation of the Creed and the Our Father.</p></div>
+  </div></div>
+  <div class="sec"><h3>Your first confession</h3><p class="lead">Baptism washes away every sin and all punishment due to sin (CCC 1263), so you won't confess your past before the Vigil. Your first confession will come afterwards, when you need it. Here's how it goes.</p>
+  <ol class="vigilsteps" id="confess"></ol></div>
+  <div class="sec"><h3>An examination of conscience</h3><p class="lead">Questions drawn from the Ten Commandments. Read them slowly in silence. Nothing here is saved.</p><div class="exam" id="exam"></div></div>
+  <div class="sec"><h3>The works of mercy</h3><p class="lead">Your Prayers and Pushups for families is already one of these. The Church names fourteen.</p>
+  <div class="mercy"><div class="card"><span class="tag">Corporal · the body</span><ol><li>Feed the hungry</li><li>Give drink to the thirsty</li><li>Clothe the naked</li><li>Shelter the homeless</li><li>Visit the sick</li><li>Visit the imprisoned</li><li>Bury the dead</li></ol></div>
+  <div class="card"><span class="tag">Spiritual · the soul</span><ol><li>Instruct the ignorant</li><li>Counsel the doubtful</li><li>Admonish sinners</li><li>Bear wrongs patiently</li><li>Forgive offences willingly</li><li>Comfort the afflicted</li><li>Pray for the living and the dead</li></ol></div></div><p class="refs">Matthew 25:31–46; CCC 2447</p></div>
+  <div class="sec"><h3>Sacramentals in the home</h3><div class="grid" id="sacramentals"></div></div>
+</div></section>
+
+<!-- ASK -->
+<section class="panel" id="t-ask" hidden><div class="wrap">
+  <div class="phead"><div class="kick">Honest questions</div><h2>Questions from your road</h2><p>The questions someone with your background is likely to ask: Old Apostolic, a former Mason, a sceptic who needs reasons. The answers give the Church's teaching and its sources.</p></div>
+  <input class="search" id="qsearch" type="search" placeholder="Search questions, e.g. Mary, Masons, Sabbath" aria-label="Search questions">
+  <div class="qa" id="qa"></div>
+</div></section>
+</main>
+
+<footer><div class="wrap">A personal study page for Jay Steenkamp, compiled from the Catechism of the Catholic Church (CCC), the Code of Canon Law and the Rite of Christian Initiation of Adults. It's a study aid, not an official parish document. Where something depends on the parish, ask Fr Raphael. Scripture is cited by reference. Prayers are in their traditional public-domain English. · <a href="/signs">Signs and wonders →</a></div></footer>
+</div>
+
+<script>
+(()=>{
+const HASH='0574c89b1c3958977b246cfbe36203e6e3195df97acf571f7db5bd43b924dacc';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const err=$('#err');
+function unlock(){$('#gate').remove();$('#app').hidden=false;start()}
+try{if(sessionStorage.getItem('sw-ok')===HASH)unlock()}catch(e){}
+async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+$('#gf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#pw').value.trim();if(!v){err.textContent='Enter the password first.';return}
+let h='';try{h=await sha(v)}catch(x){err.textContent="This browser can't check the password here.";return}
+if(h===HASH){try{sessionStorage.setItem('sw-ok',HASH)}catch(x){}unlock()}else{err.textContent="That password isn't right.";$('#pw').select()}});
+$('#pw').addEventListener('input',()=>err.textContent='');
+
+/* ===== Liturgical engine ===== */
+const DAY=864e5;
+const D=(y,m,d)=>new Date(y,m,d);
+const add=(t,n)=>{const x=new Date(t);x.setDate(x.getDate()+n);return x};
+const strip=t=>D(t.getFullYear(),t.getMonth(),t.getDate());
+const diff=(a,b)=>Math.round((strip(b)-strip(a))/DAY);
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return D(y,mo-1,da)}
+function advent1(y){const x=D(y,11,24);return add(x,-x.getDay()-21)}
+function epiphany(y){const x=D(y,0,2);return add(x,(7-x.getDay())%7)}
+function baptismLord(y){const e=epiphany(y);return e.getDate()>=7?add(e,1):add(e,7)}
+const COL={violet:'#7a4bb3',rose:'#d98bb0',white:'#e8d9a8',green:'#4f9d69',red:'#c2413f'};
+const ORD=['','1st','2nd','3rd','4th','5th','6th','7th'];
+const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+function season(t){t=strip(t);const y=t.getFullYear(),E=easter(y),ad=advent1(y),bl=baptismLord(y);
+ if(t>=ad&&t<D(y,11,25))return'Advent';if(t>=D(y,11,25)||t<=bl)return'Christmas';
+ if(t<add(E,-46))return'Ordinary Time';if(t<add(E,-3))return'Lent';if(t<E)return'Triduum';if(t<=add(E,49))return'Easter';return'Ordinary Time'}
+const FIXED={'0-1':['Mary, Mother of God','white'],'2-19':['St Joseph','white'],'2-25':['The Annunciation','white'],'5-5':['St Boniface, your parish patron','red'],'7-15':['The Assumption of Mary','white'],'10-1':['All Saints','white'],'10-2':['All Souls','violet'],'11-8':['The Immaculate Conception','white'],'11-25':['Christmas Day','white'],'11-26':['St Stephen','red'],'11-28':['The Holy Innocents','red']};
+function litDay(t){t=strip(t);const y=t.getFullYear(),E=easter(y),ad=advent1(y),s=season(t),wd=WD[t.getDay()],d=diff(E,t);let label,col;
+ if(s==='Advent'){const w=Math.floor(diff(ad,t)/7)+1;label=(t.getDay()?wd+' of the ':'')+ORD[w]+(t.getDay()?' week':' Sunday')+' of Advent';col=(w===3&&!t.getDay())?'rose':'violet'}
+ else if(s==='Christmas'){label=diff(epiphany(t.getMonth()===0?y:y+1),t)===0?'The Epiphany of the Lord':diff(baptismLord(t.getMonth()===0?y:y+1),t)===0?'The Baptism of the Lord':'Christmas season';col='white'}
+ else if(s==='Lent'){const l1=add(E,-42);if(t<l1){label=d===-46?'Ash Wednesday':wd+' after Ash Wednesday'}else{const w=Math.floor(diff(l1,t)/7)+1;label=w===6?(t.getDay()?wd+' of Holy Week':'Palm Sunday of the Passion of the Lord'):(t.getDay()?wd+' of the '+ORD[w]+' week':ORD[w]+' Sunday')+' of Lent'}col=(d===-21)?'rose':d===-7?'red':'violet'}
+ else if(s==='Triduum'){label=d===-3?'Holy Thursday':d===-2?'Good Friday':'Holy Saturday';col=d===-3?'white':d===-2?'red':'violet'}
+ else if(s==='Easter'){const w=Math.floor(d/7)+1;label=d===0?'Easter Sunday':d<7?wd+' in the Octave of Easter':d===49?'Pentecost Sunday':d===39?'The Ascension of the Lord':(t.getDay()?wd+' of the '+ORD[w]+' week':ORD[w]+' Sunday')+' of Easter';col=d===49?'red':'white'}
+ else{label=d===-47?'Shrove Tuesday':wd+' in Ordinary Time';col='green';if(d===56){label='The Most Holy Trinity';col='white'}if(d===60){label='Corpus Christi';col='white'}if(d===68){label='The Sacred Heart of Jesus';col='white'}if(diff(add(advent1(y),-7),t)===0){label='Christ the King';col='white'}}
+ const f=FIXED[t.getMonth()+'-'+t.getDate()];if(f&&!(s==='Triduum'||(s==='Easter'&&d<7)||(s==='Lent'&&d>-8))){if(!(t.getDay()===0&&s!=='Christmas'&&s!=='Ordinary Time')||f[0].startsWith('Christ')||f[0].startsWith('The Imm')){label=f[0];col=f[1]}}
+ return{label,col,season:s}}
+
+/* ===== Personal dates ===== */
+const NOW=new Date();
+const VIGIL=D(2027,2,27,0),VIGILT=new Date(2027,2,27,19,0);
+const E27=easter(2027);
+
+/* ===== Start ===== */
+function start(){
+ const ld=litDay(NOW);const c=COL[ld.col];
+ document.documentElement.style.setProperty('--lit',c);
+ document.documentElement.style.setProperty('--litsoft',hexA(c,.16));
+ $('#today').textContent='Today: '+ld.label+' · '+(ld.col==='white'?'white & gold':ld.col);
+ $('#ynow').textContent=ld.label+', and the colour is '+(ld.col==='white'?'white':ld.col);
+ rose(c);countdown();setInterval(countdown,1000);
+ tabs();journey();mass();sacraments();creed();rosary();prayers();candles();year();live();ask();sound();
+}
+function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
+
+/* ===== Hero rose window ===== */
+function rose(lit){const cv=$('#rose'),ctx=cv.getContext('2d');const S=1100,off=document.createElement('canvas');off.width=off.height=S;const o=off.getContext('2d');const C=S/2;
+ const jew=['#1d3c8c','#8f1a30','#c9952f','#1b6e49',lit,'#2a5fb0','#6a1f6e'];
+ const lead='#05060a';o.lineJoin='round';
+ function cell(path,col,cx,cy,r){o.save();path();const g=o.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,lighten(col,.55));g.addColorStop(.6,col);g.addColorStop(1,darken(col,.45));o.fillStyle=g;o.fill();o.lineWidth=7;o.strokeStyle=lead;o.stroke();o.restore()}
+ o.beginPath();o.arc(C,C,530,0,7);o.fillStyle='#0a0b12';o.fill();
+ // outer 32 lobes
+ for(let i=0;i<32;i++){const a=i/32*Math.PI*2,x=C+Math.cos(a)*470,y=C+Math.sin(a)*470;cell(()=>{o.beginPath();o.arc(x,y,44,0,7)},jew[i%2?0:5],x,y,44)}
+ // 16 lancets
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2;cell(()=>{o.beginPath();o.save();o.translate(C,C);o.rotate(a);o.moveTo(150,-34);o.lineTo(330,-58);o.quadraticCurveTo(420,0,330,58);o.lineTo(150,34);o.quadraticCurveTo(120,0,150,-34);o.restore()},jew[[1,2,3,6][i%4]],C+Math.cos(a)*280,C+Math.sin(a)*280,140)}
+ // between lancets small circles
+ for(let i=0;i<16;i++){const a=(i+.5)/16*Math.PI*2,x=C+Math.cos(a)*360,y=C+Math.sin(a)*360;cell(()=>{o.beginPath();o.arc(x,y,30,0,7)},jew[2],x,y,30)}
+ // 8 petals in liturgical colour
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cell(()=>{o.beginPath();o.save();o.translate(C,C);o.rotate(a);o.ellipse(105,0,62,40,0,0,7);o.restore()},jew[4],C+Math.cos(a)*105,C+Math.sin(a)*105,70)}
+ // centre with Chi-Rho
+ cell(()=>{o.beginPath();o.arc(C,C,58,0,7)},'#c9952f',C,C,60);
+ o.strokeStyle=lead;o.lineWidth=9;o.lineCap='round';o.beginPath();o.moveTo(C-26,C-26);o.lineTo(C+26,C+26);o.moveTo(C+26,C-26);o.lineTo(C-26,C+26);o.moveTo(C,C-40);o.lineTo(C,C+42);o.stroke();o.beginPath();o.arc(C+10,C-26,13,Math.PI*.5,Math.PI*1.5,true);o.stroke();
+ o.lineWidth=12;o.beginPath();o.arc(C,C,530,0,7);o.stroke();o.beginPath();o.arc(C,C,415,0,7);o.lineWidth=7;o.stroke();o.beginPath();o.arc(C,C,140,0,7);o.stroke();
+ const glow=document.createElement('canvas');glow.width=glow.height=S/4;const gx=glow.getContext('2d');gx.filter='blur(14px)';gx.drawImage(off,0,0,S/4,S/4);
+ const motes=Array.from({length:70},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.4,s:Math.random()*.012+.004,p:Math.random()*6}));
+ const red=matchMedia('(prefers-reduced-motion:reduce)').matches;let W,H,dpr;
+ function size(){dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr}
+ size();addEventListener('resize',size);
+ let vis=true;new IntersectionObserver(e=>vis=e[0].isIntersecting).observe(cv);
+ function frame(ts){if(vis||!ts){const t=(ts||0)/1000;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const R=Math.min(W*.62,H*.62,640),cx=W/2,cy=H*.4;
+  // light rays
+  ctx.save();ctx.globalCompositeOperation='lighter';for(let i=0;i<5;i++){const sw=Math.sin(t*.15+i)*.04;const g=ctx.createLinearGradient(cx,cy,cx,H);g.addColorStop(0,hexA(i%2?lit:'#d9b26a',.09));g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();const a=(i-2)*.16+sw;ctx.moveTo(cx+Math.sin(a)*R*.2,cy);ctx.lineTo(cx+Math.sin(a)*H*1.4-90,H*1.1);ctx.lineTo(cx+Math.sin(a)*H*1.4+90,H*1.1);ctx.closePath();ctx.fill()}ctx.restore();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(red?0:t*.012);
+  ctx.globalAlpha=.5+.08*Math.sin(t*.7);ctx.globalCompositeOperation='lighter';ctx.drawImage(glow,-R*1.12,-R*1.12,R*2.24,R*2.24);
+  ctx.globalCompositeOperation='source-over';ctx.globalAlpha=.92;ctx.drawImage(off,-R,-R,R*2,R*2);ctx.restore();
+  ctx.fillStyle='#f3d79b';for(const m of motes){const y=((m.y-t*m.s)%1+1)%1,x=m.x+Math.sin(t*.3+m.p)*.01;ctx.globalAlpha=.25+.25*Math.sin(t+m.p);ctx.beginPath();ctx.arc(x*W,y*H,m.r,0,7);ctx.fill()}ctx.globalAlpha=1}
+  if(!red)requestAnimationFrame(frame)}
+ frame(0);if(!red)requestAnimationFrame(frame)}
+function lighten(h,a){const n=parseInt(h.slice(1),16);const f=v=>Math.round(v+(255-v)*a);return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+function darken(h,a){const n=parseInt(h.slice(1),16);const f=v=>Math.round(v*(1-a));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+
+function countdown(){const ms=VIGILT-new Date();const el=$('#count');if(ms<=0){el.innerHTML='<div><b>Alleluia</b><span>He is risen</span></div>';return}
+ const d=Math.floor(ms/DAY),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
+ el.innerHTML=[[d,'days'],[h,'hours'],[m,'minutes'],[s,'seconds']].map(([v,l])=>`<div><b>${String(v).padStart(l==='days'?1:2,'0')}</b><span>${l}</span></div>`).join('')+'';el.setAttribute('aria-label',d+' days until the Easter Vigil on 27 March 2027')}
+
+/* ===== Tabs ===== */
+const TABS=[['journey','Your OCIA journey'],['mass','The Mass'],['sacraments','Sacraments'],['believe','Believe'],['pray','Pray'],['year','Church year'],['live','Live it'],['ask','Questions']];
+function tabs(){const bar=$('#tabbar');bar.innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="false" aria-controls="t-${k}">${l}</button>`).join('')+'<a href="/signs">Signs and wonders →</a>';
+ bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t,true)});
+ $$('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
+ addEventListener('hashchange',()=>show(location.hash.slice(1),false));
+ show(location.hash.slice(1)||'journey',false)}
+function show(k,scroll){if(!TABS.some(t=>t[0]===k))k='journey';$$('.panel').forEach(p=>p.hidden=p.id!=='t-'+k);$$('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));
+ const b=$(`#tabbar [data-t="${k}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center'});
+ if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
+ if(scroll)$('nav.tabs').scrollIntoView({behavior:'smooth'});
+ if(k==='journey')requestAnimationFrame(roadFill)}
+
+/* ===== Journey ===== */
+const fmt=t=>t.toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'});
+const STOPS=[
+ {t:D(2026,11,15),title:'Inquiry begins',kind:'period',when:'15 December 2026 · first OCIA class',p:'The period of evangelisation, or inquiry. Questions are welcome and nothing is decided yet. You hear the Gospel, meet the community and ask whether God is calling you here. You can step back at any point before baptism.'},
+ {t:null,title:'Rite of Acceptance into the Order of Catechumens',kind:'rite',when:'Date set by the parish · often Advent or early in the new year',p:'The first public rite. At the church door you say you want to become a Christian, and you are signed with the cross on your forehead, ears, eyes, lips, heart and shoulders. From that day you are a catechumen: already part of the household of faith, and able to be married or buried as a Christian.'},
+ {t:D(2027,0,4),title:'The Catechumenate',kind:'period',when:'Weeks of formation',p:'You learn the faith, pray, come to Sunday Mass and begin living as a disciple. There are blessings, and minor exorcisms, which are short prayers for freedom from evil. They are especially fitting for someone leaving the lodge and esoteric practices behind.'},
+ {t:D(2027,1,10),title:'Ash Wednesday',kind:'day',when:fmt(D(2027,1,10)),p:'Lent begins. Ashes on your forehead: "Repent, and believe in the Gospel."'},
+ {t:D(2027,1,14),title:'The Rite of Election',kind:'rite',when:'First Sunday of Lent · '+fmt(D(2027,1,14)),p:'The bishop (Noel Rucastle of Oudtshoorn) calls you by name, and your names are written in the Book of the Elect. From now on you are "the elect." Before it, the parish usually holds a Rite of Sending. Ask where your diocese holds it.'},
+ {t:D(2027,1,28),title:'The First Scrutiny',kind:'rite',when:'Third Sunday of Lent · '+fmt(D(2027,1,28)),p:'With the Gospel of the Samaritan woman at the well (John 4). The Church prays over you for healing and strength. In the week after it you are presented with the Creed.'},
+ {t:D(2027,2,7),title:'The Second Scrutiny',kind:'rite',when:'Fourth Sunday of Lent · '+fmt(D(2027,2,7)),p:'With the man born blind (John 9). Christ the light of the world.'},
+ {t:D(2027,2,14),title:'The Third Scrutiny',kind:'rite',when:'Fifth Sunday of Lent · '+fmt(D(2027,2,14)),p:'With the raising of Lazarus (John 11). Christ the resurrection and the life. Afterwards you are presented with the Lord\'s Prayer, which you already know by heart.'},
+ {t:D(2027,2,21),title:'Holy Week',kind:'day',when:'Palm Sunday · '+fmt(D(2027,2,21)),p:'Palm Sunday, then the Chrism Mass where the bishop blesses the oils that will anoint you. Holy Thursday ('+fmt(D(2027,2,25))+'), Good Friday ('+fmt(D(2027,2,26))+'). On Holy Saturday morning there are often preparation rites: the Ephphatha, and reciting the Creed.'},
+ {t:VIGIL,title:'The Easter Vigil',kind:'vigil',when:'Holy Saturday night · '+fmt(VIGIL)+' · your birthday',p:'Baptism, Confirmation and First Holy Communion, all on one night. You enter the church in darkness and leave it a Christian, a newborn in the faith, on the day you were born.'},
+ {t:D(2027,2,28),title:'Mystagogy',kind:'period',when:'Easter season · until Pentecost, '+fmt(D(2027,4,16)),p:'"Mystagogy" means being led into the mysteries. As a neophyte (newly baptised) you reflect on what happened to you, and keep sitting with your fellow neophytes at Sunday Mass through the Easter season.'},
+ {t:D(2027,4,16),title:'Pentecost and beyond',kind:'day',when:fmt(D(2027,4,16)),p:'The Easter season ends. Your first year as a Catholic continues. Many parishes gather neophytes again around the anniversary of their baptism.'}];
+function journey(){
+ const days=Math.max(0,diff(NOW,VIGIL)),since=diff(D(2026,11,15),NOW),cls=Math.max(0,Math.ceil(days/7));
+ const st=(STOPS.filter(s=>s.t&&s.t<=NOW).pop()||STOPS[0]);
+ $('#jstats').innerHTML=[[days,'days until the Vigil'],[Math.max(0,since)+1,'days on the road'],['~'+cls,'weeks of formation left'],['4','of your family being baptised']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+ let hereIdx=-1;STOPS.forEach((s,i)=>{if(s.t&&s.t<=NOW)hereIdx=i});
+ $('#road').insertAdjacentHTML('beforeend',STOPS.map((s,i)=>`<div class="stop ${s.kind==='rite'?'rite':''} ${s.kind==='vigil'?'vigil':''} ${i<hereIdx?'done':i===hereIdx?'now':''}" data-i="${i}"><span class="dot"></span><div class="when">${s.when}</div><h4>${s.title}${i===hereIdx?'<span class="youarehere">You are here</span>':''}</h4><p>${s.p}</p></div>`).join(''));
+ const VS=[['The Service of Light','The church is dark. A fire is lit outside, and the great Paschal candle is lit from it and carried in. Light spreads candle to candle until the church glows. Then the Exsultet, the ancient Easter proclamation, is sung.'],['The Liturgy of the Word','Up to seven Old Testament readings retell salvation history, from creation through the Exodus to the prophets. Then the Gloria, with bells ringing for the first time since Holy Thursday, and the Gospel of the empty tomb.'],['The Litany of the Saints','The whole Church in heaven is called on by name to pray for you as you come forward to the font.'],['The blessing of the water','The priest plunges the Paschal candle into the font and calls down the Holy Spirit on the water.'],['Renunciation and profession','You renounce Satan, all his works and empty promises, then profess the faith one article at a time: "I do believe."'],['Baptism','By immersion or by water poured three times over your head, "in the name of the Father, and of the Son, and of the Holy Spirit." Every sin is washed away.'],['Clothed in white, given light','You are clothed in a white garment, and your godparent lights your candle from the Paschal candle.'],['Confirmation','Hands are laid on you and your forehead is anointed with chrism: "Be sealed with the Gift of the Holy Spirit." You take your saint\'s name.'],['First Holy Communion','You bring up the gifts, and for the first time you receive the Body and Blood of Christ.']];
+ $('#vigil').innerHTML=VS.map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join('');
+ const FAM=[['You','All three sacraments at the Vigil','As an unbaptised adult you receive Baptism, Confirmation and Eucharist together on 27 March, in that order (canon 866). Tell Fr Raphael about your Masonic membership and your esoteric practices. The Church needs to know, and it will help you to leave them fully behind (see Questions).'],['Your wife','The same path, side by side','She goes through every stage with you. Walking it as a couple is a gift: you will be sponsors in prayer for each other even though you can\'t be each other\'s godparent.'],['Your older son','The children\'s path','At his age (Grade 6) he has reached the "age of reason," so he follows an adapted children\'s catechumenate. He also receives all three sacraments, usually at the same Vigil as his parents.'],['Your younger son','Ask how they\'ll handle his age','The line is roughly age 7. If Fr Raphael judges him under the age of reason, he is baptised like an infant on your faith, with First Communion and Confirmation later. If over it, he joins the children\'s path with his brother.'],['Your marriage','Already valid, about to become a sacrament','A marriage between two unbaptised people is a true natural marriage. The moment you are both baptised, it becomes a sacrament, with no new wedding needed. Tell Fr Raphael if either of you was married before. That would need looking into first.'],['The Seal','What about my Old Apostolic Seal?','The Old Apostolic "Holy Sealing" is not baptism, and the Church doesn\'t count it as a sacrament. Since you were never baptised with water, you will simply be baptised. Bring any Old Apostolic certificates you have so the priest can check your records.']];
+ $('#family').innerHTML=FAM.map(([a,b,c])=>`<div class="card"><span class="tag">${a}</span><h4>${b}</h4><p>${c}</p></div>`).join('');
+ // checklist
+ const DEFQ=['When is the Rite of Acceptance at St Boniface?','Will both boys be baptised with us at the Vigil, and which path will our younger son follow?','Where and when is the Rite of Election for our diocese?','What documents do you need? (birth certificates, marriage certificate, any Old Apostolic records)','Should I formally resign from my lodge in writing, and what should I do with regalia and ritual books?','I used to practise the LBRP and similar rituals. What should I do to renounce them?','Who could be our sponsors if we don\'t know Catholics yet?','Are catechumens dismissed after the homily here?','Can we be baptised by immersion?','Which Bible translation do you recommend for our family?','Who is the parish safeguarding officer?'];
+ let Q=store.get('cath-q',null);if(!Q)Q=DEFQ.map(t=>({t,d:false}));
+ const draw=()=>{$('#qlist').innerHTML=Q.map((q,i)=>`<li><label><input type="checkbox" data-i="${i}" ${q.d?'checked':''}><span class="${q.d?'done':''}">${esc(q.t)}</span></label></li>`).join('');store.set('cath-q',Q)};draw();
+ $('#qlist').addEventListener('change',e=>{const i=e.target.dataset.i;if(i!=null){Q[i].d=e.target.checked;draw()}});
+ const addQ=()=>{const v=$('#qnew').value.trim();if(v){Q.push({t:v,d:false});$('#qnew').value='';draw()}};$('#qadd').onclick=addQ;$('#qnew').onkeydown=e=>{if(e.key==='Enter')addQ()};
+ const SAINTS=[['St Thomas the Apostle','The doubter who needed to see the wounds, then made the greatest confession of faith in the Gospels: "My Lord and my God."'],['St Augustine','A brilliant sceptic and seeker, baptised at the Easter Vigil in 387: "Our heart is restless until it rests in you."'],['St Joseph','Husband and father who led his family through danger in silent faith. Patron of fathers and workers.'],['St Justin Martyr','A philosopher who searched every school of thought before finding the truth in Christ. Patron of seekers.'],['St Boniface','Your parish patron. An English missionary who felled the pagan oak at Geismar and built a chapel from its wood.'],['St Paul','The fiercest opponent, turned apostle. His whole life changed in one encounter.'],['St Michael the Archangel','Protector against evil, for a man leaving old practices behind.'],['St John Paul II','A man of prayer, fitness and courage who told the world, "Be not afraid."']];
+ $('#saints').innerHTML=SAINTS.map(([a,b])=>`<div class="saint"><b>${a}</b><span>${b}</span></div>`).join('');
+ // notes
+ let N=store.get('cath-notes',[]);$('#ndate').value=new Date(NOW-NOW.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+ const drawN=()=>{$('#nlist').innerHTML=N.length?N.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(n=>`<div class="note-item"><div class="d"><span>${esc(n.d)}${n.t?' · '+esc(n.t):''}</span><button data-id="${n.id}">Delete</button></div>${esc(n.x)}</div>`).join(''):'<p class="mute" style="margin-top:12px">No notes yet. Your first class was 15 December 2026.</p>';store.set('cath-notes',N)};drawN();
+ $('#nsave').onclick=()=>{const x=$('#ntext').value.trim();if(!x)return;N.push({id:Date.now(),d:$('#ndate').value,t:$('#ntitle').value.trim(),x});$('#ntext').value='';$('#ntitle').value='';drawN()};
+ $('#nlist').onclick=e=>{const id=e.target.dataset.id;if(id&&confirm('Delete this note?')){N=N.filter(n=>String(n.id)!==id);drawN()}};
+ $('#nexport').onclick=()=>{const txt=N.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(n=>`${n.d}${n.t?' · '+n.t:''}\n${n.x}\n`).join('\n')||'No notes yet.';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='OCIA-notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+ addEventListener('resize',roadFill)}
+function roadFill(){const stops=$$('#road .stop');if(!stops.length)return;const now=$('#road .stop.now')||stops[0];const r=$('#road');$('#roadfill').style.height=Math.max(0,now.offsetTop+16)+'px'}
+
+/* ===== Mass ===== */
+const P={st:['Stand','<circle cx="35" cy="12" r="8"/><path d="M35 20v30M35 50l-9 26M35 50l9 26M35 28l-11 16M35 28l11 16"/>'],si:['Sit','<circle cx="30" cy="12" r="8"/><path d="M30 20l2 30h22l2 26M32 30l14 10M12 50h44"/>'],kn:['Kneel','<circle cx="36" cy="10" r="8"/><path d="M36 18l-2 30l18 0l0 28M34 48l-14 28M36 26l-8 14l10 6"/>']};
+const MS=[
+ ['Introductory Rites','st','Entrance and Sign of the Cross','The procession comes in while everyone sings. The priest kisses the altar, which stands for Christ, then begins with the Sign of the Cross.','Amen.','The Mass begins the way your baptism will: in the name of the Trinity.','Psalm 122:1'],
+ ['Introductory Rites','st','The Greeting','The priest greets the people with words from St Paul.','And with your spirit.','A greeting to the Spirit given to the priest at his ordination. The same words have been used in Latin and Greek for centuries.','2 Timothy 4:22'],
+ ['Introductory Rites','st','The Penitential Act','A moment of silence, then everyone admits their sins together. People strike their breast at "through my fault."','Lord, have mercy. Christ, have mercy. Lord, have mercy.','You can\'t approach the holy without humility. This is the cry of the blind men in the Gospels.','Matthew 20:30–31; Luke 18:13'],
+ ['Introductory Rites','st','The Gloria','An ancient hymn of praise that opens with the angels\' song at Bethlehem. It is left out during Advent and Lent, so that it bursts back at Christmas and Easter.','Glory to God in the highest, and on earth peace to people of good will.','Heaven\'s song, sung on earth.','Luke 2:14'],
+ ['Introductory Rites','st','The Collect','"Let us pray." Silence, then the priest gathers up everyone\'s silent prayers into one.','Amen.','"Amen" means "So be it, I mean this."','Revelation 3:14'],
+ ['Liturgy of the Word','si','First Reading','Usually from the Old Testament, chosen to echo the day\'s Gospel. The reader ends with "The word of the Lord."','Thanks be to God.','Catholics read the whole Bible at Mass. Over three years of Sundays, most of the Scriptures are proclaimed.','Nehemiah 8:8'],
+ ['Liturgy of the Word','si','Responsorial Psalm','A psalm is sung or read, and the people repeat a short response after each verse.','(The response printed in the missal)','The prayer book of Jesus Himself, prayed by the Church every day.','Psalm 95:1–2'],
+ ['Liturgy of the Word','si','Second Reading','On Sundays, from the letters of the Apostles, Acts or Revelation.','Thanks be to God.','The Church listening to its first pastors.','2 Timothy 3:16'],
+ ['Liturgy of the Word','st','Gospel Acclamation','Everyone stands to welcome Christ in the Gospel. "Alleluia" is sung, except during Lent, when another acclamation is used.','Alleluia!','"Praise the Lord" in Hebrew. We stand for the words of Christ.','Revelation 19:1'],
+ ['Liturgy of the Word','st','The Gospel','The priest or deacon announces the Gospel. Trace a small cross with your thumb on your forehead, lips and heart: may it be in my mind, on my lips and in my heart.','Glory to you, O Lord. · Praise to you, Lord Jesus Christ.','Christ speaks. The Gospels are the heart of all the Scriptures (CCC 125).','John 6:68'],
+ ['Liturgy of the Word','si','The Homily','The priest explains the readings and applies them to life. In many parishes, catechumens leave with a catechist at this point to reflect on the Word.','(Listen)','"Did not our hearts burn within us while he opened to us the Scriptures?"','Luke 24:27,32'],
+ ['Liturgy of the Word','st','Profession of Faith','On Sundays everyone says the Creed together. Bow at the words about the Incarnation (on Christmas and the Annunciation, kneel).','I believe in one God…','The same faith you will profess at the font. See the Believe tab.','1 Corinthians 15:3–4'],
+ ['Liturgy of the Word','st','Prayer of the Faithful','Intentions are read for the Church, the world, the suffering and the local community.','Lord, hear our prayer.','The baptised exercise their priesthood by praying for the whole world.','1 Timothy 2:1–2'],
+ ['Liturgy of the Eucharist','si','Preparation of the Gifts','The collection is taken, and bread and wine are brought to the altar. The priest mixes a drop of water into the wine and washes his hands.','Blessed be God for ever.','Bread and wine, "fruit of the earth and work of human hands": us, offered with Christ.','Genesis 14:18; Romans 12:1'],
+ ['Liturgy of the Eucharist','st','Prayer over the Offerings','"Pray, brethren, that my sacrifice and yours may be acceptable…" Everyone stands to respond.','May the Lord accept the sacrifice at your hands…','The Mass is the one sacrifice of Calvary made present, not repeated (CCC 1366–1367).','Malachi 1:11; Hebrews 10:12'],
+ ['Liturgy of the Eucharist','st','The Preface Dialogue','The most ancient dialogue in Christian worship, recorded by 215 AD.','And with your spirit. · We lift them up to the Lord. · It is right and just.','"Lift up your hearts": we join the worship of heaven.','Lamentations 3:41; Colossians 3:1'],
+ ['Liturgy of the Eucharist','st','Holy, Holy, Holy','Everyone sings the song of the angels and the Palm Sunday crowd. Then kneel.','Holy, Holy, Holy Lord God of hosts…','Isaiah\'s vision of the throne of God, and the crowds welcoming Jesus to Jerusalem.','Isaiah 6:3; Matthew 21:9'],
+ ['Liturgy of the Eucharist','kn','The Eucharistic Prayer and Consecration','The priest calls down the Holy Spirit and speaks Christ\'s own words: "This is my Body… This is my Blood." Bells ring as he lifts the Host and then the chalice. Look up and adore. Many silently say, "My Lord and my God."','(Silence and adoration)','Here the bread and wine become the Body, Blood, soul and divinity of Christ: transubstantiation (CCC 1374–1376). It is the mystery behind the Eucharistic miracles on your Signs page.','Luke 22:19–20; John 6:53–56; 1 Corinthians 11:23–29'],
+ ['Liturgy of the Eucharist','kn','The Mystery of Faith','The priest says "The mystery of faith," and everyone answers with one of three acclamations.','We proclaim your Death, O Lord, and profess your Resurrection until you come again.','The whole Paschal mystery in one breath.','1 Corinthians 11:26'],
+ ['Liturgy of the Eucharist','kn','The Great Amen','The priest lifts the Host and chalice together: "Through him, and with him, and in him…"','Amen!','The most important Amen of the Mass, the people\'s seal on the whole prayer. Sing it loudly.','2 Corinthians 1:20'],
+ ['Communion Rite','st','The Lord\'s Prayer','Everyone prays the Our Father together, the prayer the Church will "hand over" to you in Lent.','For the kingdom, the power and the glory are yours now and for ever.','Catholics add this doxology after the priest\'s short prayer, not straight after "deliver us from evil."','Matthew 6:9–13'],
+ ['Communion Rite','st','The Sign of Peace','You turn to the people around you and offer them peace, with a handshake or a nod.','Peace be with you.','Be reconciled before you bring your gift to the altar.','Matthew 5:23–24; John 14:27'],
+ ['Communion Rite','kn','Lamb of God','The priest breaks the Host as everyone sings the Lamb of God. Kneel after it ends.','Lamb of God, you take away the sins of the world, have mercy on us.','John the Baptist\'s words about Jesus. The Passover lamb fulfilled.','John 1:29; Revelation 5:6'],
+ ['Communion Rite','kn','"Lord, I am not worthy"','The priest lifts the Host: "Behold the Lamb of God…"','Lord, I am not worthy that you should enter under my roof, but only say the word and my soul shall be healed.','The words of a Roman centurion whose faith amazed Jesus.','Matthew 8:8'],
+ ['Communion Rite','kn','Holy Communion','Communicants go forward and say "Amen" to "The Body of Christ." For now: cross your arms over your chest for a blessing, or stay in the pew and pray. On 27 March, you\'ll be the one saying "Amen."','(A blessing for now)','Afterwards, kneel in thanksgiving. After the Vigil this is your moment of union with Christ.','John 6:51'],
+ ['Concluding Rites','st','Prayer after Communion','A short prayer, sometimes followed by parish announcements.','Amen.','','Colossians 3:17'],
+ ['Concluding Rites','st','Blessing and Dismissal','The priest blesses everyone. Make the Sign of the Cross. Then: "Go forth, the Mass is ended." Stay for the closing hymn, then genuflect as you leave.','Thanks be to God.','"Mass" comes from this sending, missa. We are sent out to live what we\'ve received.','Matthew 28:19–20']];
+function mass(){let i=0;const parts=[...new Set(MS.map(m=>m[0]))];
+ let last='';$('#mlist').innerHTML=MS.map((m,k)=>{let h='';if(m[0]!==last){h=`<h5>${m[0]}</h5>`;last=m[0]}return h+`<button data-k="${k}"><span>${m[2]}</span><small>${P[m[1]][0]}</small></button>`}).join('');
+ $('#mlist').onclick=e=>{const b=e.target.closest('button');if(b){i=+b.dataset.k;draw()}};
+ function draw(){const m=MS[i],pi=parts.indexOf(m[0]);
+  const bars=parts.map((p,j)=>{const n=MS.filter(x=>x[0]===p);const done=j<pi?1:j>pi?0:(n.indexOf(m)+1)/n.length;return`<div title="${p}"><i style="width:${done*100}%"></i></div>`}).join('');
+  $('#mstage').innerHTML=`<div class="mparts">${bars}</div><div class="mtop"><div><div class="kick">${m[0]} · ${i+1} of ${MS.length}</div><h4>${m[2]}</h4></div><div class="posture"><svg viewBox="0 0 70 80">${P[m[1]][1]}</svg><span>${P[m[1]][0]}</span></div></div><p>${m[3]}</p><div class="say"><span class="kick">The people say</span><q>${m[4]}</q></div>${m[5]?`<p class="mean">${m[5]}</p>`:''}<p class="refs">${m[6]}</p><div class="mnav"><button class="btn sm" id="mp" ${i?'':'disabled'}>← Back</button><button class="btn sm solid" id="mn">${i<MS.length-1?'Next →':'Start again'}</button></div>`;
+  $('#mp').onclick=()=>{if(i){i--;draw()}};$('#mn').onclick=()=>{i=(i+1)%MS.length;draw()};
+  $$('#mlist button').forEach(b=>b.classList.toggle('on',+b.dataset.k===i));const on=$('#mlist button.on');on&&on.scrollIntoView({block:'nearest'})}
+ draw();
+ addEventListener('keydown',e=>{if($('#t-mass').hidden||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight'){i=Math.min(MS.length-1,i+1);draw()}if(e.key==='ArrowLeft'){i=Math.max(0,i-1);draw()}})}
+
+/* ===== Sacraments ===== */
+const SAC=[
+ {n:'Baptism',g:'Initiation',ico:'<path d="M0 -16C8 -4 12 2 12 8a12 12 0 0 1-24 0c0-6 4-12 12-24z"/>',sign:'Water, poured three times or by immersion, with the words "I baptise you in the name of the Father, and of the Son, and of the Holy Spirit."',min:'Usually a bishop, priest or deacon. In an emergency, anyone.',does:'Washes away original sin and all personal sin, makes you a child of God and a member of the Church, and marks your soul for ever. It can never be repeated.',ref:'Matthew 28:19; John 3:5; Acts 2:38; Romans 6:3–4 · CCC 1213–1284',you:'27 March 2027, the Easter Vigil. All four of you.'},
+ {n:'Confirmation',g:'Initiation',ico:'<path d="M0 16c-9 0-13-7-11-14 2-6 7-9 7-17 4 4 6 9 5 13 3-2 4-5 4-8 5 5 8 12 6 18-2 5-6 8-11 8z"/>',sign:'Laying on of hands and anointing the forehead with chrism: "Be sealed with the Gift of the Holy Spirit."',min:'A bishop, or a priest he authorises. At the Vigil, the priest who baptises adults confirms them (canon 883).',does:'Completes baptism, pours out the Holy Spirit as at Pentecost, strengthens you to witness to Christ, and marks the soul permanently.',ref:'Acts 8:14–17; Acts 19:5–6; 2 Corinthians 1:21–22 · CCC 1285–1321',you:'The same night, straight after your baptism. The Seal you were promised as a boy.'},
+ {n:'Eucharist',g:'Initiation',ico:'<path d="M-11 -14h22c0 12-5 17-11 17s-11-5-11-17zM0 3v10M-7 14h14"/><ellipse cx="0" cy="-19" rx="6" ry="2"/>',sign:'Bread and wine, with Christ\'s words of consecration.',min:'A validly ordained priest.',does:'The real Body, Blood, soul and divinity of Christ. The sacrifice of Calvary made present, food for the soul, and union with Christ and His Church. "The source and summit of the Christian life."',ref:'John 6:51–58; Luke 22:19–20; 1 Corinthians 10:16; 11:23–29 · CCC 1322–1419',you:'Your First Holy Communion, 27 March 2027. After that, every Sunday.'},
+ {n:'Reconciliation',g:'Healing',ico:'<circle cx="-5" cy="-8" r="6"/><path d="M-1 -4l12 12M6 3l3-3M9 6l3-3"/>',sign:'Your confession of sins to a priest, your sorrow, and absolution: "I absolve you from your sins…"',min:'A priest with faculties to hear confessions.',does:'Forgives sins committed after baptism and restores grace. What is said is protected by the absolute seal of confession, which a priest may never break.',ref:'John 20:21–23; Matthew 16:19; James 5:16 · CCC 1422–1498',you:'Not before the Vigil, because baptism forgives everything. Your first confession comes afterwards, when you need it.'},
+ {n:'Anointing of the Sick',g:'Healing',ico:'<path d="M-6 -16h12M-4 -16v6c-6 2-9 7-9 13a13 9 0 0 0 26 0c0-6-3-11-9-13v-6"/>',sign:'Anointing with the oil of the sick, with prayer.',min:'A priest.',does:'Strength, peace and courage in serious illness or old age, forgiveness of sins, and sometimes bodily healing.',ref:'James 5:14–15; Mark 6:13 · CCC 1499–1532',you:'For any of your family who is seriously ill, at any age.'},
+ {n:'Marriage',g:'Service of communion',ico:'<circle cx="-6" cy="2" r="10"/><circle cx="6" cy="2" r="10"/>',sign:'The couple themselves, exchanging consent before the Church.',min:'The spouses minister it to each other. A priest or deacon witnesses.',does:'A lifelong, faithful bond open to children, an image of Christ\'s love for the Church.',ref:'Genesis 2:24; Matthew 19:4–6; Ephesians 5:25–32 · CCC 1601–1666',you:'Your marriage becomes a sacrament the moment you are both baptised, with no new ceremony required.'},
+ {n:'Holy Orders',g:'Service of communion',ico:'<path d="M-12 -16l12 14 12-14M-12 -16v32M12 -16v32M-6 10h-6M6 10h6"/>',sign:'The laying on of hands by a bishop and the prayer of consecration.',min:'A bishop.',does:'Ordains deacons, priests and bishops. The apostolic succession passed hand to hand from the Twelve.',ref:'Luke 22:19; Acts 6:6; 1 Timothy 4:14; 2 Timothy 1:6 · CCC 1536–1600',you:'You asked earlier about calling. Married men can later be ordained permanent deacons.'}];
+function sacraments(){const svg=$('#sacring');const C=220,R=160;let h=`<circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#272b40" stroke-width="1.5" stroke-dasharray="3 7"/><text x="${C}" y="${C-6}" style="font:600 30px 'Cormorant Garamond';fill:#f3d79b">Seven</text><text x="${C}" y="${C+18}">signs of grace</text>`;
+ SAC.forEach((s,i)=>{const a=-Math.PI/2+i/7*Math.PI*2,x=C+Math.cos(a)*R,y=C+Math.sin(a)*R;h+=`<g class="s" data-i="${i}" tabindex="0" role="button" aria-label="${s.n}" transform="translate(${x},${y})"><circle r="38"/><g>${s.ico}</g><text y="58">${s.n}</text></g>`});svg.innerHTML=h;
+ const pick=i=>{const s=SAC[i];$$('#sacring .s').forEach(g=>g.classList.toggle('on',+g.dataset.i===i));$('#sacd').innerHTML=`<span class="tag kick">Sacrament of ${s.g}</span><h4>${s.n}</h4><dl><dt>The sign</dt><dd>${s.sign}</dd><dt>Minister</dt><dd>${s.min}</dd><dt>What it does</dt><dd>${s.does}</dd></dl><p class="refs">${s.ref}</p><div class="foryou"><span class="kick">For you</span><p style="margin:4px 0 0">${s.you}</p></div>`};
+ svg.addEventListener('click',e=>{const g=e.target.closest('.s');if(g)pick(+g.dataset.i)});svg.addEventListener('keydown',e=>{const g=e.target.closest('.s');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}});pick(0)}
+
+/* ===== Creed ===== */
+const CR=[
+ ['I believe in God, the Father almighty, Creator of heaven and earth;','One God, who made everything from nothing, and whom Jesus taught us to call Father. "I believe" is a personal act of trust, not only agreement.','Genesis 1:1; Matthew 6:9; Hebrews 11:3','198–324'],
+ ['and in Jesus Christ, His only Son, our Lord;','Jesus, whose name means "God saves," is the Christ (Messiah), the eternal Son, true God, and Lord. Calling Him "Lord" means giving Him your life.','Matthew 16:16; John 1:1,14; Philippians 2:9–11','422–455'],
+ ['who was conceived by the Holy Spirit, born of the Virgin Mary,','The Incarnation: God became man without ceasing to be God. Mary conceived by the power of the Spirit, not by a man.','Luke 1:26–38; Matthew 1:18–25; Isaiah 7:14','456–511'],
+ ['suffered under Pontius Pilate, was crucified, died, and was buried.','Anchored in history under a real Roman governor. Christ freely gave His life as a sacrifice for our sins.','Mark 15; 1 Corinthians 15:3–4; Isaiah 53','571–630'],
+ ['He descended into hell;','Not the hell of the damned, but the realm of the dead, where Christ brought salvation to the righteous who had died before Him, Adam included.','1 Peter 3:18–19; 4:6; Ephesians 4:9','631–637'],
+ ['the third day He rose again from the dead;','A real, bodily resurrection: the empty tomb and the appearances. "If Christ has not been raised, your faith is futile." It is the event the Shroud points toward.','1 Corinthians 15:3–8,17; Luke 24; John 20','638–658'],
+ ['He ascended into heaven, and sits at the right hand of God, the Father almighty;','Christ\'s humanity entered the glory of God. He reigns, and intercedes for us as our high priest.','Acts 1:9–11; Hebrews 7:25; Mark 16:19','659–667'],
+ ['from thence He shall come to judge the living and the dead.','One visible, glorious return at the end of time, the Second Coming, followed by the Last Judgement. The Church doesn\'t teach a secret rapture.','Matthew 25:31–46; Acts 1:11; 1 Thessalonians 4:16–17','668–682'],
+ ['I believe in the Holy Spirit,','The third Person of the Trinity, the Lord and giver of life, who spoke through the prophets, came at Pentecost and dwells in the baptised.','John 14:16–17,26; Acts 2:1–4; Romans 8:11','683–747'],
+ ['the holy catholic Church,','"Catholic" means universal, whole. The one Church founded by Christ on Peter and the Apostles, which subsists in the Catholic Church in communion with the Pope. It is holy because Christ is holy, though its members are sinners.','Matthew 16:18; 1 Timothy 3:15; Ephesians 4:4–6','748–870'],
+ ['the communion of saints,','One family in Christ across heaven, purgatory and earth. We pray for each other, and the saints pray for us.','Hebrews 12:1; Revelation 5:8; 2 Maccabees 12:44–46','946–962'],
+ ['the forgiveness of sins,','Given first in baptism, then through confession. Christ gave the Apostles authority to forgive sins.','John 20:22–23; Acts 2:38','976–987'],
+ ['the resurrection of the body,','We won\'t be ghosts. Our bodies will be raised and glorified like Christ\'s.','1 Corinthians 15:42–44; John 5:28–29','988–1019'],
+ ['and life everlasting. Amen.','Heaven: seeing God face to face for ever. "Amen" is your whole self saying yes.','1 John 3:2; 1 Corinthians 2:9; Revelation 21:3–4','1020–1065']];
+const ccc=r=>`<a href="https://www.vatican.va/archive/ENG0015/_INDEX.HTM" target="_blank" rel="noopener">CCC ${r}</a>`;
+function creed(){$('#creed').innerHTML=CR.map((c,i)=>`<span tabindex="0" role="button" data-i="${i}">${c[0]}</span>`).join(' ');
+ const pick=i=>{$$('#creed span').forEach(s=>s.classList.toggle('on',+s.dataset.i===i));const c=CR[i];$('#creedcard').innerHTML=`<span class="tag">Article ${i+1} of ${CR.length}</span><h4>${c[0].replace(/[;,.]$/,'')}</h4><p>${c[1]}</p><p class="refs">${c[2]} · ${ccc(c[3])}</p>`};
+ $('#creed').addEventListener('click',e=>{const s=e.target.closest('span');if(s)pick(+s.dataset.i)});$('#creed').addEventListener('keydown',e=>{const s=e.target.closest('span');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+s.dataset.i)}});pick(0);
+ const F=[['Scripture, Tradition, Magisterium','Where truth comes from','Catholics don\'t hold "Bible alone." God\'s word comes through Scripture and the living Tradition handed down from the Apostles, and the Church\'s teaching office (the Pope and bishops) serves it. Paul told the Thessalonians to hold to what was taught "by word or by letter."','2 Thessalonians 2:15; 2 Timothy 2:2; 1 Timothy 3:15 · CCC 74–100'],
+  ['The Bible has 73 books','The full canon','Catholic Bibles include seven Old Testament books (Tobit, Judith, 1 and 2 Maccabees, Wisdom, Sirach, Baruch) that were in the Greek Old Testament the Apostles used. They were left out of most Protestant Bibles, including your King James, in later centuries.','Council of Rome (382), Hippo (393), Carthage (397); Trent (1546) · CCC 120'],
+  ['The Trinity','One God, three Persons','Father, Son and Holy Spirit: not three gods, and not one God in three masks. The central mystery of the faith, into which you will be baptised.','Matthew 28:19; 2 Corinthians 13:14; John 1:1 · CCC 232–267'],
+  ['Grace, faith and works','How we are saved','Salvation is a free gift of God\'s grace, which no one can earn. We receive it by faith and baptism, and grace bears fruit in love and good works. "Faith without works is dead."','Ephesians 2:8–10; James 2:24–26; Galatians 5:6 · CCC 1987–2029'],
+  ['The Real Presence','Christ in the Eucharist','Not a symbol. After consecration, only the appearance of bread and wine remains, and the substance is Christ Himself. Many disciples walked away over this teaching. Jesus let them go rather than soften it.','John 6:53–69; 1 Corinthians 11:27–29 · CCC 1373–1381'],
+  ['Mary','Mother of God','Because her Son is God, Mary is truly the Mother of God (Council of Ephesus, 431). Catholics believe she was conceived without sin, remained a virgin, and was assumed body and soul into heaven. She is honoured, never worshipped.','Luke 1:28,42–48; John 19:26–27; Revelation 12 · CCC 484–511, 963–975'],
+  ['The Pope','Peter\'s successor','Jesus renamed Simon "Rock" and gave him the keys. The Bishop of Rome continues Peter\'s ministry of unity. Infallibility is narrow: it covers only solemn definitions of faith and morals, not his opinions.','Matthew 16:18–19; Luke 22:32; John 21:15–17 · CCC 880–892'],
+  ['Purgatory','Final purification','Those who die in God\'s friendship but not yet fully purified are cleansed before entering heaven. It isn\'t a second chance. Everyone in purgatory is saved. That is why Catholics pray for the dead.','1 Corinthians 3:13–15; 2 Maccabees 12:46; Matthew 12:32 · CCC 1030–1032']];
+ $('#found').innerHTML=F.map(([a,b,c,d])=>`<div class="card"><span class="tag">${b}</span><h4>${a}</h4><p>${c}</p><p class="refs">${d}</p></div>`).join('')}
+
+/* ===== Prayers ===== */
+const PR={
+ sign:['Sign of the Cross','In the name of the Father, and of the Son, and of the Holy Spirit. Amen.'],
+ creed:['The Apostles\' Creed',CR.map(c=>c[0]).join('\n')],
+ our:['The Our Father','Our Father, who art in heaven,\nhallowed be thy name;\nthy kingdom come,\nthy will be done\non earth as it is in heaven.\nGive us this day our daily bread,\nand forgive us our trespasses,\nas we forgive those who trespass against us;\nand lead us not into temptation,\nbut deliver us from evil. Amen.'],
+ hail:['The Hail Mary','Hail Mary, full of grace,\nthe Lord is with thee;\nblessed art thou among women,\nand blessed is the fruit of thy womb, Jesus.\nHoly Mary, Mother of God,\npray for us sinners,\nnow and at the hour of our death. Amen.'],
+ glory:['Glory Be','Glory be to the Father,\nand to the Son,\nand to the Holy Spirit.\nAs it was in the beginning,\nis now, and ever shall be,\nworld without end. Amen.'],
+ fatima:['The Fatima Prayer','O my Jesus, forgive us our sins,\nsave us from the fires of hell;\nlead all souls to heaven,\nespecially those in most need of thy mercy.'],
+ queen:['Hail, Holy Queen','Hail, holy Queen, Mother of mercy,\nour life, our sweetness and our hope.\nTo thee do we cry, poor banished children of Eve;\nto thee do we send up our sighs,\nmourning and weeping in this valley of tears.\nTurn then, most gracious advocate,\nthine eyes of mercy toward us;\nand after this our exile,\nshow unto us the blessed fruit of thy womb, Jesus.\nO clement, O loving, O sweet Virgin Mary.\n\nPray for us, O holy Mother of God,\nthat we may be made worthy of the promises of Christ.'],
+ close:['Closing prayer','Let us pray.\nO God, whose only-begotten Son,\nby his life, death and resurrection,\nhas purchased for us the rewards of eternal life;\ngrant, we beseech thee,\nthat meditating upon these mysteries\nof the most holy Rosary of the Blessed Virgin Mary,\nwe may imitate what they contain\nand obtain what they promise,\nthrough the same Christ our Lord. Amen.'],
+ contr:['Act of Contrition','O my God, I am heartily sorry\nfor having offended thee,\nand I detest all my sins\nbecause of thy just punishments,\nbut most of all because they offend thee, my God,\nwho art all good and deserving of all my love.\nI firmly resolve, with the help of thy grace,\nto sin no more\nand to avoid the near occasion of sin. Amen.'],
+ memo:['The Memorare','Remember, O most gracious Virgin Mary,\nthat never was it known\nthat anyone who fled to thy protection,\nimplored thy help, or sought thine intercession\nwas left unaided.\nInspired by this confidence,\nI fly unto thee, O Virgin of virgins, my Mother.\nTo thee do I come; before thee I stand, sinful and sorrowful.\nO Mother of the Word Incarnate,\ndespise not my petitions,\nbut in thy mercy hear and answer me. Amen.'],
+ michael:['Prayer to St Michael','Saint Michael the Archangel,\ndefend us in battle.\nBe our protection against the wickedness and snares of the devil.\nMay God rebuke him, we humbly pray;\nand do thou, O Prince of the heavenly host,\nby the power of God,\ncast into hell Satan and all the evil spirits\nwho prowl about the world seeking the ruin of souls. Amen.'],
+ angelus:['The Angelus','The Angel of the Lord declared unto Mary,\nand she conceived of the Holy Spirit.\n(Hail Mary…)\nBehold the handmaid of the Lord.\nBe it done unto me according to thy word.\n(Hail Mary…)\nAnd the Word was made flesh,\nand dwelt among us.\n(Hail Mary…)\nPray for us, O holy Mother of God,\nthat we may be made worthy of the promises of Christ.\n\nLet us pray. Pour forth, we beseech thee, O Lord,\nthy grace into our hearts;\nthat we, to whom the Incarnation of Christ thy Son\nwas made known by the message of an angel,\nmay by his Passion and Cross\nbe brought to the glory of his Resurrection,\nthrough the same Christ our Lord. Amen.'],
+ morning:['Morning Offering','O Jesus, through the Immaculate Heart of Mary,\nI offer thee my prayers, works, joys and sufferings of this day,\nfor all the intentions of thy Sacred Heart,\nin union with the Holy Sacrifice of the Mass throughout the world,\nin reparation for my sins,\nand for the intentions of the Holy Father. Amen.'],
+ grace:['Grace before meals','Bless us, O Lord, and these thy gifts,\nwhich we are about to receive from thy bounty,\nthrough Christ our Lord. Amen.'],
+ spirit:['Come, Holy Spirit','Come, Holy Spirit, fill the hearts of thy faithful,\nand kindle in them the fire of thy love.\nSend forth thy Spirit, and they shall be created,\nand thou shalt renew the face of the earth.'],
+ angel:['Guardian Angel prayer','Angel of God, my guardian dear,\nto whom God\'s love commits me here,\never this day be at my side,\nto light and guard, to rule and guide. Amen.'],
+ anima:['Anima Christi','Soul of Christ, sanctify me.\nBody of Christ, save me.\nBlood of Christ, inebriate me.\nWater from the side of Christ, wash me.\nPassion of Christ, strengthen me.\nO good Jesus, hear me.\nWithin thy wounds hide me.\nSuffer me not to be separated from thee.\nFrom the malicious enemy defend me.\nIn the hour of my death call me,\nand bid me come to thee,\nthat with thy saints I may praise thee\nfor ever and ever. Amen.']};
+const LEARN=[['sign','Essential','The first and last prayer of every Catholic prayer. You trace the cross over yourself: forehead, chest, left shoulder, right shoulder.'],['our','Essential','The prayer Jesus Himself taught (Matthew 6:9–13). You know it already.'],['hail','Essential','Built from the angel\'s greeting and Elizabeth\'s blessing (Luke 1:28,42), plus the Church\'s plea. You know it already.'],['glory','Essential','Praise of the Trinity, prayed after every decade of the Rosary.'],['creed','Essential','The faith you will profess at the font. Know it before the Vigil.'],['contr','Essential','For your nightly examen now, and for confession after baptism.'],['grace','Daily','The easiest family prayer to start with.'],['morning','Daily','Hand the day to God before it starts.'],['queen','Rosary','Prayed at the end of the Rosary. A 1,000-year-old cry to Mary.'],['fatima','Rosary','Given by Our Lady at Fatima in 1917, prayed after each Glory Be.'],['memo','Devotion','A beloved prayer for help in need, from the Middle Ages.'],['michael','Protection','Written by Pope Leo XIII in 1886. Many say it daily, a fitting replacement for any old rituals of protection.'],['angelus','Devotion','The Incarnation in three verses, at 6, noon and 6.'],['spirit','Devotion','Before study, decisions and your OCIA classes.'],['angel','Family','A good one for the boys at bedtime.'],['anima','Eucharist','For after Communion. You\'ll be praying it from 27 March.']];
+function prayers(){let L=store.get('cath-learned',{our:1,hail:1});
+ const draw=()=>{$('#prayers').innerHTML=LEARN.map(([k,lv,why])=>`<details class="pr ${L[k]?'learned':''}"><summary><span class="ok">${L[k]?'✓':''}</span>${PR[k][0]}<span class="lv">${lv}</span></summary><div class="body">${esc(PR[k][1])}<div class="why">${why}</div><label><input type="checkbox" data-k="${k}" ${L[k]?'checked':''}> I know this one by heart</label></div></details>`).join('');
+  const n=LEARN.filter(x=>L[x[0]]).length;$('#lbar').style.width=n/LEARN.length*100+'%';$('#lcount').textContent=n+' of '+LEARN.length+' by heart';store.set('cath-learned',L)};
+ draw();$('#prayers').addEventListener('change',e=>{const k=e.target.dataset.k;if(k){const open=e.target.closest('details');L[k]=e.target.checked?1:0;draw();const d=$(`#prayers [data-k="${k}"]`).closest('details');d.open=true}})}
+
+/* ===== Rosary ===== */
+const MYS={
+ Joyful:[['The Annunciation','Luke 1:26–38','Humility','Gabriel greets Mary and she says yes. Everything begins with one yes.'],['The Visitation','Luke 1:39–56','Love of neighbour','Mary hurries to her cousin Elizabeth, and John leaps in the womb.'],['The Nativity','Luke 2:1–20','Poverty of spirit','God born in a feeding trough, adored by shepherds.'],['The Presentation','Luke 2:22–38','Obedience','Simeon holds the child: "a light to the nations."'],['Finding Jesus in the Temple','Luke 2:41–52','Seeking Jesus','Lost for three days, found in His Father\'s house.']],
+ Luminous:[['The Baptism of Jesus','Matthew 3:13–17','Openness to the Spirit','The heavens open: "This is my beloved Son." The sacrament you are walking toward.'],['The Wedding at Cana','John 2:1–11','"Do whatever he tells you"','Water into wine, at Mary\'s request.'],['The Proclamation of the Kingdom','Mark 1:14–15','Repentance','"Repent, and believe in the Gospel."'],['The Transfiguration','Matthew 17:1–8','Desire for holiness','His face shone like the sun on the mountain.'],['The Institution of the Eucharist','Luke 22:14–20','Adoration','"This is my body." The meal you will share on 27 March.']],
+ Sorrowful:[['The Agony in the Garden','Luke 22:39–46','Sorrow for sin','"Not my will, but yours, be done."'],['The Scourging at the Pillar','Mark 15:15','Purity','"By his wounds we are healed." The wounds on the Shroud.'],['The Crowning with Thorns','Matthew 27:27–31','Courage','Mocked as a king. He is one.'],['The Carrying of the Cross','Luke 23:26–32','Patience','The Way of the Cross, as on the Stations around the church walls.'],['The Crucifixion','John 19:17–30','Perseverance','"It is finished."']],
+ Glorious:[['The Resurrection','Matthew 28:1–10','Faith','The empty tomb. Death defeated.'],['The Ascension','Acts 1:6–11','Hope','He returns to the Father, and will return to us.'],['The Descent of the Holy Spirit','Acts 2:1–13','Wisdom','Pentecost. The Seal of the Spirit you will receive.'],['The Assumption of Mary','Revelation 12:1','Grace of a happy death','Mary taken body and soul into heaven.'],['The Coronation of Mary','Revelation 12:1','Trust in Mary\'s intercession','Crowned Queen of heaven and earth.']]};
+const DAYMYS=['Glorious','Joyful','Sorrowful','Glorious','Luminous','Sorrowful','Joyful'];
+function rosary(){const svg=$('#beads');const cx=200,cy=220,R=165;
+ // loop positions: medal at bottom (angle 90deg). Go clockwise from medal up the left side.
+ const loop=[];for(let d=0;d<5;d++){for(let k=0;k<10;k++)loop.push({t:'s'});if(d<4)loop.push({t:'L'})}
+ const w=loop.map(b=>b.t==='L'?2.2:1);const gap=2.6,tot=w.reduce((a,b)=>a+b,0)+gap*2;let acc=gap;
+ loop.forEach((b,i)=>{acc+=w[i]/2;const a=Math.PI/2+acc/tot*Math.PI*2;b.x=cx+Math.cos(a)*R;b.y=cy+Math.sin(a)*R;acc+=w[i]/2});
+ const medal={x:cx,y:cy+R+4};
+ const pend=[{t:'X',x:cx,y:560},{t:'L',x:cx,y:510},{t:'s',x:cx,y:483},{t:'s',x:cx,y:463},{t:'s',x:cx,y:443},{t:'L',x:cx,y:413}];
+ let h=`<circle class="chain" cx="${cx}" cy="${cy}" r="${R}"/><path class="chain" d="M${cx} ${medal.y}V540"/>`;
+ loop.forEach((b,i)=>h+=`<circle class="b" id="lb${i}" cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.t==='L'?10:6.5}"/>`);
+ h+=`<path class="b" id="md" d="M${cx} ${medal.y-13}l12 13l-12 13l-12-13z"/>`;
+ pend.forEach((b,i)=>{if(b.t==='X')h+=`<g id="pb${i}" class="cross"><path class="cross" d="M${cx} ${b.y-24}V${b.y+30}M${cx-17} ${b.y-8}H${cx+17}"/></g>`;else h+=`<circle class="b" id="pb${i}" cx="${b.x}" cy="${b.y}" r="${b.t==='L'?10:6.5}"/>`});
+ svg.innerHTML=h;
+ let set=DAYMYS[NOW.getDay()];const ses=season(NOW);if(NOW.getDay()===0&&(ses==='Advent'||ses==='Christmas'))set='Joyful';if(NOW.getDay()===0&&ses==='Lent')set='Sorrowful';
+ let steps=[],i=0;
+ function build(){const M=MYS[set];steps=[];const S=(el,k,extra)=>steps.push({el,k,extra});
+  S('pb0','sign');S('pb0','creed');S('pb1','our',{note:'For the Holy Father\'s intentions'});['faith','hope','charity'].forEach((v,j)=>S('pb'+(2+j),'hail',{note:'For an increase in '+v}));S('pb5','glory');S('pb5','fatima');
+  for(let d=0;d<5;d++){const el=d===0?'pb5':'lb'+(d*11-1);S(el,'our',{m:d});for(let k=0;k<10;k++)S('lb'+(d*11+k),'hail',{m:d,n:k+1});const ge=d<4?'lb'+(d*11+10):'md';S(ge,'glory',{m:d});S(ge,'fatima',{m:d})}
+  S('md','queen');S('md','close');S('pb0','sign',{end:1})}
+ function draw(){const s=steps[i],M=MYS[set];const done=new Set(steps.slice(0,i).map(x=>x.el));
+  $$('#beads .b,#beads .cross').forEach(e=>e.classList.remove('cur','past'));done.forEach(id=>{const e=$('#'+id);e&&e.classList.add('past');e&&e.querySelector&&e.querySelectorAll('.cross').forEach(c=>c.classList.add('past'))});
+  const cur=$('#'+s.el);if(cur){cur.classList.add('cur');cur.querySelectorAll&&cur.querySelectorAll('.cross').forEach(c=>c.classList.add('cur'))}
+  let mys='';if(s.extra&&s.extra.m!=null){const m=M[s.extra.m];mys=`<div class="mys"><span class="kick">${ORD[s.extra.m+1]} ${set} Mystery</span><br><b>${m[0]}</b> · ${m[1]}<br><span class="mute">${m[3]} Fruit: ${m[2]}.</span></div>`}
+  const title=PR[s.k][0]+(s.extra&&s.extra.n?` <span class="mute" style="font-size:.6em">${s.extra.n} of 10</span>`:'');
+  $('#rbody').innerHTML=`${mys}<div class="kick">${s.extra&&s.extra.note?esc(s.extra.note):s.extra&&s.extra.end?'To finish':'Step '+(i+1)}</div><h4>${title}</h4><div class="ptext">${esc(PR[s.k][1])}</div>`;
+  $('#rprog').style.width=(i+1)/steps.length*100+'%';$('#rcount').textContent=(i+1)+' / '+steps.length;$('#rprev').disabled=!i;$('#rnext').textContent=i===steps.length-1?'Begin again':'Next →';
+  $('#mysel').innerHTML=Object.keys(MYS).map(k=>`<button data-m="${k}" class="${k===set?'on':''}">${k}${k===DAYMYS[NOW.getDay()]?' · today':''}</button>`).join('')}
+ build();draw();
+ $('#rnext').onclick=()=>{if(i===steps.length-1){i=0;bell(1)}else{i++;if(steps[i].k==='glory')bell(.6)}draw()};$('#rprev').onclick=()=>{if(i){i--;draw()}};
+ $('#mysel').onclick=e=>{const b=e.target.closest('button');if(b){set=b.dataset.m;build();i=0;draw()}};
+ addEventListener('keydown',e=>{if($('#t-pray').hidden||/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();$('#rnext').click()}if(e.key==='ArrowLeft')$('#rprev').click()})}
+
+/* ===== Candles ===== */
+function candles(){let C=store.get('cath-candles',[{t:'For my family\'s journey to Easter',d:'2026-12-15'}]);
+ const draw=()=>{$('#candles').innerHTML=C.map((c,i)=>`<div class="cdl" tabindex="0" aria-label="Candle: ${esc(c.t)}"><div class="fl"></div><div class="wax"></div><div class="tip">${esc(c.t)}<br><span class="mute">${esc(c.d)}</span></div></div>`).join('');store.set('cath-candles',C)};draw();
+ const add=()=>{const v=$('#cnew').value.trim();if(!v)return;C.push({t:v,d:new Date().toISOString().slice(0,10)});if(C.length>24)C.shift();$('#cnew').value='';draw();bell(.5)};$('#cadd').onclick=add;$('#cnew').onkeydown=e=>{if(e.key==='Enter')add()}}
+
+/* ===== Year wheel ===== */
+function year(){const y=NOW.getFullYear();let s0=advent1(y);if(NOW<s0)s0=advent1(y-1);const s1=advent1(s0.getFullYear()+1);const N=diff(s0,s1);
+ const segs=[];let cur=null;for(let k=0;k<N;k++){const t=add(s0,k),ld=litDay(t),key=ld.season+'|'+(ld.col==='rose'||ld.col==='red'&&ld.season!=='Ordinary Time'?ld.col:'');const col=(ld.season==='Ordinary Time')?'green':ld.season==='Advent'||ld.season==='Lent'?'violet':ld.season==='Triduum'?'red':'white';if(!cur||cur.col!==col||cur.s!==ld.season){cur={s:ld.season,col,a:k,b:k+1};segs.push(cur)}else cur.b=k+1}
+ const C=260,R1=206,R0=158,svg=$('#wheel');const ang=k=>-Math.PI/2+k/N*Math.PI*2;const pt=(r,a)=>[C+Math.cos(a)*r,C+Math.sin(a)*r];
+ let h='';segs.forEach(sg=>{const a0=ang(sg.a),a1=ang(sg.b),lg=(sg.b-sg.a)/N>.5?1:0;const[p,q]=[pt(R1,a0),pt(R1,a1)],[r,s]=[pt(R0,a1),pt(R0,a0)];h+=`<path d="M${p}A${R1} ${R1} 0 ${lg} 1 ${q}L${r}A${R0} ${R0} 0 ${lg} 0 ${s}Z" fill="${COL[sg.col]}" opacity="${sg.col==='white'?.85:.8}" stroke="#07080f" stroke-width="2"><title>${sg.s}: ${fmt(add(s0,sg.a))} to ${fmt(add(s0,sg.b-1))}</title></path>`});
+ // month ticks
+ for(let k=0;k<N;k++){const t=add(s0,k);if(t.getDate()===1){const a=ang(k);const[a1,b1]=pt(R1+4,a),[a2,b2]=pt(R1+14,a),[tx,ty]=pt(R1+26,a);h+=`<line x1="${a1}" y1="${b1}" x2="${a2}" y2="${b2}" stroke="#555a72"/><text x="${tx}" y="${ty+4}" text-anchor="middle" font-size="11" fill="#8f8a80">${t.toLocaleDateString('en-ZA',{month:'short'})}</text>`}}
+ const KD=[[D(2026,11,25),'Christmas'],[easter(s1.getFullYear()),'Easter'],[VIGIL,'Your Vigil']];
+ const tk=diff(s0,NOW);if(tk>=0&&tk<N){const a=ang(tk);const[x1,y1]=pt(R0-10,a),[x2,y2]=pt(R1+10,a);h+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fff" stroke-width="3"/><circle cx="${x2}" cy="${y2}" r="6" fill="#fff"/>`}
+ const vk=diff(s0,VIGIL);if(vk>=0&&vk<N){const[x,y2]=pt((R0+R1)/2,ang(vk));h+=`<circle cx="${x}" cy="${y2}" r="9" fill="#f3d79b" stroke="#07080f" stroke-width="3"><title>Your Easter Vigil and birthday, 27 March 2027</title></circle>`}
+ const ld=litDay(NOW);h+=`<text x="${C}" y="${C-34}" text-anchor="middle" font-size="12" letter-spacing="3" fill="#d9b26a">TODAY</text><text x="${C}" y="${C}" text-anchor="middle" font-size="30" font-family="Cormorant Garamond" font-weight="600" fill="#fbf3e2">${ld.season}</text><text x="${C}" y="${C+26}" text-anchor="middle" font-size="14" fill="#a7a194">${NOW.toLocaleDateString('en-ZA',{weekday:'long',day:'numeric',month:'long'})}</text><text x="${C}" y="${C+56}" text-anchor="middle" font-size="12" fill="#a7a194">Liturgical year ${s0.getFullYear()}–${s1.getFullYear()}</text>`;
+ svg.innerHTML=h;
+ $('#legend').innerHTML=[['violet','Advent and Lent: waiting, penance'],['white','Christmas, Easter, feasts of the Lord'],['red','Passion, Pentecost, martyrs'],['green','Ordinary Time: growing'],['rose','Gaudete and Laetare Sundays']].map(([c,t])=>`<span><i style="background:${COL[c]}"></i>${t}</span>`).join('');
+ const Y=s1.getFullYear(),E=easter(Y);
+ const L=[[s0,'First Sunday of Advent: the new Church year','violet'],[D(Y-1,11,8),'Immaculate Conception','white'],[D(Y-1,11,25),'Christmas','white'],[D(Y,0,1),'Mary, Mother of God','white'],[epiphany(Y),'Epiphany','white'],[baptismLord(Y),'Baptism of the Lord','white'],[add(E,-46),'Ash Wednesday · Lent begins','violet'],[add(E,-42),'First Sunday of Lent · Rite of Election','violet'],[add(E,-28),'First Scrutiny','violet'],[add(E,-21),'Laetare Sunday · Second Scrutiny','rose'],[add(E,-14),'Third Scrutiny','violet'],[D(Y,2,19),'St Joseph','white'],[add(E,-7),'Palm Sunday','red'],[add(E,-3),'Holy Thursday','white'],[add(E,-2),'Good Friday','red'],[add(E,-1),'Easter Vigil · your baptism and birthday','white','me'],[E,'Easter Sunday','white'],[add(E,7),'Divine Mercy Sunday','white'],[add(E,39),'Ascension (often kept on the next Sunday)','white'],[add(E,49),'Pentecost','red'],[add(E,56),'Holy Trinity','white'],[add(E,60),'Corpus Christi','white'],[D(Y,5,5),'St Boniface, your parish patron','red'],[add(E,68),'Sacred Heart of Jesus','white'],[D(Y,7,15),'Assumption of Mary','white'],[D(Y,10,1),'All Saints','white'],[D(Y,10,2),'All Souls','violet'],[add(s1,-7),'Christ the King','white']].sort((a,b)=>a[0]-b[0]);
+ $('#dates').innerHTML=L.map(([t,n,c,me])=>{const dd=diff(NOW,t);return`<li class="${dd<0?'past':''} ${me?'me':''}"><i style="background:${COL[c]}"></i><span class="dt">${t.toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'})}</span><span>${n}</span><span class="in">${dd<0?'':dd===0?'today':'in '+dd+' day'+(dd===1?'':'s')}</span></li>`}).join('')}
+
+/* ===== Live ===== */
+function live(){const PREC=[['1','Sunday Mass','Attend Mass on Sundays and holy days of obligation, and rest from unnecessary work. Saturday evening Mass counts for Sunday.','CCC 2042, 2180; Exodus 20:8; Hebrews 10:25'],['2','Confession','Confess serious sins at least once a year.','CCC 2042; James 5:16'],['3','Easter Communion','Receive the Eucharist at least during the Easter season.','CCC 2042; John 6:53'],['4','Fasting and abstinence','Keep the days of fasting and abstinence the Church sets.','CCC 2043; Matthew 9:15'],['5','Support the Church','Provide for the Church\'s needs, each according to their means: money, time and talents.','CCC 2043; 1 Corinthians 9:13–14']];
+ $('#precepts').innerHTML=PREC.map(([n,a,b,c])=>`<div class="card"><span class="tag">Precept ${n} of 5</span><h4>${a}</h4><p>${b}</p><p class="refs">${c}</p></div>`).join('');
+ const CF=[['Prepare','Examine your conscience (below), then go to the parish\'s confession time or ask a priest.'],['Begin','Make the Sign of the Cross. "Bless me, Father, for I have sinned. This is my first confession."'],['Confess','Name your sins simply and honestly, and for serious sins say roughly how often. No need for long stories.'],['Listen','The priest may give counsel, and he gives you a penance: a prayer or an act.'],['Contrition','Pray the Act of Contrition.'],['Absolution','The priest says the words of absolution. Your sins are forgiven, completely.'],['Go in peace','Do your penance soon. Whatever is said is protected by the seal of confession for ever.']];
+ $('#confess').innerHTML=CF.map(([b,t])=>`<li><b>${b}</b>${t}</li>`).join('');
+ const EX=[['1 · I am the Lord your God','Have I put anything before God: money, success, fitness, my own image? Have I been involved in the occult, fortune-telling, esoteric ritual or secret societies? Have I neglected prayer?'],['2 · God\'s name','Have I used God\'s name carelessly, in anger or as a curse? Have I made oaths I shouldn\'t have?'],['3 · Keep holy the Lord\'s Day','Have I missed Sunday Mass through my own fault? Have I made Sunday a day for God and family?'],['4 · Honour your father and mother','Have I honoured my parents? Am I patient, present and a good example as a father and husband?'],['5 · You shall not kill','Have I nursed anger, resentment or a desire for revenge? Have I harmed my body or someone else\'s? Have I led anyone into sin?'],['6 & 9 · Purity','Have I been faithful in thought and deed? Have I looked at pornography or entertained lustful thoughts?'],['7 & 10 · Stealing and coveting','Have I been honest in work and money? Have I envied what others have? Have I been generous to the poor?'],['8 · Truth','Have I lied, gossiped, or damaged someone\'s reputation? Have I been honest online and in my content?']];
+ $('#exam').innerHTML=EX.map(([a,b])=>`<details><summary>${a}</summary><ul>${b.split('? ').map((q,i,arr)=>`<li>${q}${i<arr.length-1?'?':''}</li>`).join('')}</ul></details>`).join('');
+ const SM=[['Holy water','Bless yourself on entering church and at home, a reminder of your baptism. Many families keep a small font by the door.'],['The crucifix','A crucifix in the main room of the home, and above the boys\' beds.'],['Blessing your home','At Epiphany, chalk the door: 20+C+M+B+27, the Magi\'s initials and "Christ bless this house." Ask the priest to bless your home.'],['Your Rosary','Have it blessed by Fr Raphael. It\'s the last one from Knysna, after all.'],['Blessed candles','Candlemas (2 February) is when candles are blessed. Light one during family prayer.'],['A prayer corner','A small table with a crucifix, an icon of Christ and of Mary, a Bible and a candle. It is the heart of a domestic church.']];
+ $('#sacramentals').innerHTML=SM.map(([a,b])=>`<div class="card"><h4>${a}</h4><p>${b}</p></div>`).join('')}
+
+/* ===== Ask ===== */
+const QA=[
+ ['Background','I grew up Old Apostolic. How is that different?','The Old Apostolic Church began in South Africa in 1926, splitting from the New Apostolic Church, which itself came out of a 19th-century movement claiming that the office of apostle had been restored. The Catholic understanding is different. The Apostles passed on their authority by laying hands on successors, the bishops, in an unbroken line (Acts 1:20–26; 2 Timothy 1:6; 2:2). St Clement of Rome described this around AD 96. So "apostolic" means connected to the Twelve through that line, not living apostles appointed anew.','CCC 857–862'],
+ ['Background','Was my Old Apostolic Seal a sacrament?','No. The "Holy Sealing" is a rite of that church, but the Catholic Church doesn\'t recognise it as a sacrament. It also isn\'t baptism, which needs water and the Trinitarian words. Since you were never baptised with water, you\'ll simply be baptised and confirmed at the Vigil. Confirmation is the sealing with the Spirit that the Apostles gave by laying on hands (Acts 8:14–17).','CCC 1256, 1288'],
+ ['Freemasonry','Why can\'t Catholics be Freemasons?','The Church has taught since 1738 that Masonic membership is incompatible with the faith. The Congregation for the Doctrine of the Faith restated it in 1983, and the Dicastery for the Doctrine of the Faith reaffirmed it on 13 November 2023, with Pope Francis\'s approval. The reasons it gives: Freemasonry\'s religious relativism (all religions as equal paths), its oaths, and its separate rituals and worldview. A Catholic who joins is in grave sin and may not receive Communion. As a former Mason, tell Fr Raphael. Many priests suggest a written resignation to your lodge and parting with regalia and ritual books.','CDF Declaration on Masonic Associations (1983); DDF note (2023)'],
+ ['Freemasonry','Can I still read my Masonic King James Bible?','You can read Scripture in the King James, and its English is beautiful. But it lacks the seven deuterocanonical books, and a Masonic edition carries notes and symbols that aren\'t Catholic. For study and for the family, a Catholic Bible is best. The RSV-2CE (closest to the KJV\'s style) and the New Jerusalem Bible are good choices, and the Douay-Rheims is the classic. Ask Fr Raphael which one the parish uses.','CCC 120, 105–108'],
+ ['Practices','Do I need to give up the LBRP and esoteric practices?','Yes. The Church teaches that all magic and practices seeking power over hidden forces, even with good intentions like protection or cleansing, go against the first commandment, because they put trust in rituals rather than in God (CCC 2116–2117; Deuteronomy 18:10–12). At your baptism you will "renounce Satan, and all his works, and all his empty show." Replace them with what the Church gives: the Sign of the Cross, holy water, the St Michael prayer, and above all the sacraments.','CCC 2110–2117'],
+ ['Baptism','Do I need to confess my past before baptism?','No. Baptism forgives all sins, original and personal, and all punishment due to sin. You come out of the water as clean as a newborn. You may still talk to Fr Raphael about anything that weighs on you, but there\'s no sacramental confession before baptism.','CCC 1263; Acts 2:38'],
+ ['Mary','Do Catholics worship Mary?','No. Worship (latria) belongs to God alone. Mary and the saints receive honour (dulia, and for Mary hyperdulia), as you\'d honour your mother, and we ask for their prayers as you\'d ask a friend to pray for you. Every Marian title points back to Christ: she is "Mother of God" because her Son is God. "All generations will call me blessed" (Luke 1:48).','CCC 971; Luke 1:28,48; John 2:5'],
+ ['Mary','Why pray to saints instead of directly to God?','We do pray directly to God, constantly. Asking the saints to pray for us is "and," not "instead." The prayer of a righteous person has great power (James 5:16), and those in heaven are more alive than we are (Mark 12:27). Revelation shows the saints offering our prayers before God (Revelation 5:8).','CCC 956, 2683'],
+ ['Worship','What about statues and images?','The commandment forbids idols, not all images. God Himself ordered carved cherubim for the Ark (Exodus 25:18–20) and a bronze serpent (Numbers 21:8–9). Since God became visible in Christ, He can be depicted. The Second Council of Nicaea (787) taught that honour shown to an image passes to the one it represents.','CCC 1159–1162, 2129–2132'],
+ ['Worship','Saturday or Sunday?','Christians gathered on "the first day of the week," the day of the Resurrection, from the beginning (Acts 20:7; 1 Corinthians 16:2; "the Lord\'s day," Revelation 1:10). Sunday fulfils the Sabbath and is the "eighth day" of the new creation. Saturday evening Mass counts for Sunday. The Church doesn\'t link holy days to planetary energies.','CCC 2174–2176'],
+ ['Priests','Why call priests "Father"?','Jesus warned against proud titles (Matthew 23:9), yet Paul calls himself a father: "I became your father in Christ Jesus through the gospel" (1 Corinthians 4:15), and Scripture is full of spiritual fathers. "Father" names a spiritual fatherhood, not a rival to God.','1 Corinthians 4:15; 1 John 2:13'],
+ ['Priests','Why confess to a priest and not directly to God?','Because Christ chose this way: "Receive the Holy Spirit. If you forgive the sins of any, they are forgiven" (John 20:22–23). God forgives; the priest acts in Christ\'s person. You also get to hear, out loud, that you are forgiven.','CCC 1441–1445'],
+ ['End times','What does the Church teach about the rapture?','There is one Second Coming, visible and glorious, not a secret rapture before a tribulation. 1 Thessalonians 4:17 describes the faithful going out to meet the Lord as He comes. Before His return the Church will pass through a final trial, and the Church warns against setting dates.','CCC 668–682; Matthew 24:36'],
+ ['Doubts','What if I still have doubts?','Thomas doubted, and Christ met him with His wounds. The Church distinguishes doubt, which questions honestly, from unbelief, which refuses. Faith and reason don\'t conflict: "I believe in order to understand." OCIA is meant for exactly this. Bring every question. Nothing is final until the Vigil.','CCC 154–159; John 20:24–29'],
+ ['Family','Is it safe for my sons?','The abuse crisis was real and grievous. Since then the Church has put binding rules in place. The SACBC (the bishops of Southern Africa) has a safeguarding protocol: screening and training for anyone working with children, no adult alone with a child, and mandatory reporting to the police as well as the Church. Ask St Boniface who its safeguarding officer is. Staying involved as parents is the best protection anywhere.','Vos estis lux mundi (2019, made permanent 2023)'],
+ ['Calling','Could I ever serve in the Church?','Yes, in many ways: as a reader, an extraordinary minister of Communion, a catechist, in outreach (your charity work), or in time as a permanent deacon. Married men of mature faith can be ordained as deacons after several years of formation. First comes baptism and some years of living the faith.','CCC 1569–1571; 1 Timothy 3:8–13']];
+function ask(){const draw=q=>{q=(q||'').toLowerCase();const r=QA.filter(x=>!q||(x.join(' ').toLowerCase().includes(q)));$('#qa').innerHTML=r.length?r.map(([t,qq,a,ref])=>`<details><summary>${qq}<span class="t">${t}</span></summary><div class="a"><p>${a}</p><p class="refs">${ref}</p></div></details>`).join(''):'<p class="mute">No question matches. Add it to your Fr Raphael checklist.</p>'};draw();$('#qsearch').addEventListener('input',e=>draw(e.target.value))}
+
+/* ===== Sound ===== */
+let AC=null,drone=null;
+function ctx(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}return AC}
+function bell(v){const a=ctx();if(!a||!drone)return;const t=a.currentTime;[1,2.76,5.4].forEach((m,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=440*m*.75;g.gain.setValueAtTime(.06*v/(i+1),t);g.gain.exponentialRampToValueAtTime(.0001,t+3.5);o.connect(g).connect(a.destination);o.start(t);o.stop(t+3.6)})}
+function sound(){const b=$('#sound');b.onclick=()=>{const a=ctx();if(!a)return;if(drone){drone.g.gain.setTargetAtTime(0,a.currentTime,.6);const d=drone;setTimeout(()=>d.o.forEach(o=>o.stop()),2500);drone=null;b.textContent='♪ Sanctuary tone: off';b.setAttribute('aria-pressed','false');return}
+ a.resume();const g=a.createGain();g.gain.value=0;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=700;f.Q.value=.6;g.connect(a.destination);f.connect(g);
+ const o=[];[73.42,110,146.83,220,293.66,329.63].forEach((hz,i)=>{[-.15,.15].forEach(dt=>{const x=a.createOscillator();x.type=i<2?'sine':'triangle';x.frequency.value=hz*(1+dt/100);const xg=a.createGain();xg.gain.value=[.5,.35,.22,.14,.08,.05][i];const l=a.createOscillator(),lg=a.createGain();l.frequency.value=.05+i*.03;lg.gain.value=xg.gain.value*.4;l.connect(lg).connect(xg.gain);l.start();x.connect(xg).connect(f);x.start();o.push(x,l)})});
+ g.gain.setTargetAtTime(.12,a.currentTime,1.5);drone={g,o};b.textContent='♪ Sanctuary tone: on';b.setAttribute('aria-pressed','true')}}
+})();
+</script>
+</body></html>

@@ -371,6 +371,36 @@
       "dest": "/previews/jay-steenkamp/signs/temple.html"
     },
     {
+      "src": "/catholic/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/catholic/index.html"
+    },
+    {
+      "src": "/catholic/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/catholic/index.html"
+    },
+    {
+      "src": "/catholic/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/catholic/index.html"
+    },
+    {
       "handle": "filesystem"
     }
   ]
