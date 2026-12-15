@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ezekiel's temple in 3D</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="claude:search" content="An interactive 3D model of the temple described in Ezekiel 40 to 48, set on a very high mountain with the city to the south, that you can rotate and zoom in the browser. Tap a numbered part, such as the gates and their steps, the altar, the carved holy place, the river running down to the Dead Sea or the twelve-gated city, to fly to it and read what the text says, and play the glory returning through the east gate. Laid out in cubits from one common reconstruction, with stone, sky and terrain, like an architectural visualisation or a Bible-study visual.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f3eb,#15130f);--ink:light-dark(#1f1b14,#efe8d9);--mute:light-dark(#655c4d,#b6ab93);--gold:light-dark(#8a5d00,#e2b54d);--card:light-dark(#fff,#1f1c16);--line:light-dark(#e2dac8,#352f25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Rubik,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.emb header{display:none}.emb main{padding-top:16px}
+</style><script>try{if(self!==top)document.documentElement.classList.add("emb")}catch(e){document.documentElement.classList.add("emb")}</script></head><body>
+<style>
+header{max-width:1240px;margin:auto;padding:22px 16px 14px}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{margin:8px 0 0;color:var(--mute);max-width:70ch}
+</style>
+<header>
+<h1>Ezekiel's temple in 3D</h1>
+<p>"He set me upon a very high mountain, by which was as the frame of a city on the south" (Ezekiel 40:2). Drag to turn, pinch or scroll to zoom, and tap a numbered part to fly to it.</p>
+</header>
+<style>
+main{max-width:1240px;margin:auto;padding:0 16px 32px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+#stage{position:relative;height:min(72vh,680px);min-height:400px;border-radius:14px;overflow:hidden;background:#b9cfdf}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#msg{position:absolute;inset:0;display:grid;place-items:center;color:#2b3540;font-weight:500}
+.pin{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid #fff;background:#2a241a;color:#fff;font:500 12px Inter,sans-serif;cursor:pointer;padding:0}
+.pin.on{background:#c48a10}
+.bar{position:absolute;left:10px;bottom:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap}
+.bar button{min-height:44px;padding:0 14px;border-radius:10px;border:0;background:rgba(255,255,255,.92);color:#1f1b14;font-weight:500;cursor:pointer}
+.bar button[aria-pressed=true]{background:#2a241a;color:#fff}
+.bar .glory{background:#c48a10;color:#fff}
+aside{display:grid;gap:12px}
+#info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+#info h2{font-size:24px}
+#ref{color:var(--gold);font-weight:500;margin:6px 0 8px}
+#txt{margin:0}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#list button{min-height:44px;text-align:left;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:flex;gap:8px;align-items:center}
+#list button b{flex:none;width:24px;height:24px;border-radius:50%;background:#2a241a;color:#fff;font-size:12px;font-weight:500;display:grid;place-items:center}
+#list button.on{border-color:var(--gold)}
+#list button.on b{background:#c48a10}
+.note{font-size:13px;color:var(--mute);margin:0}
+</style>
+<main>
+<div id="stage"><div id="msg">Loading the 3D model…</div>
+<div class="bar"><button id="reset">Temple view</button><button id="mount">Mountain</button><button id="district">Holy district</button><button id="glory" class="glory">Glory returns</button><button id="inside" aria-pressed="false">See inside</button><button id="nums" aria-pressed="true">Numbers</button></div>
+</div>
+<aside>
+<div id="info"><h2 id="name">Choose a part</h2><p id="ref">Ezekiel 40–48</p><p id="txt">Ezekiel saw this temple in a vision in about 573 BC, set on a very high mountain, with an angelic guide measuring every gate, step and court with a reed. Tap a number on the model or a name below. "Mountain" and "Holy district" zoom out, and "Glory returns" plays Ezekiel 43.</p></div>
+<div id="list"></div>
+<p class="note">One common reconstruction, in cubits (about half a metre). The mountain's height, building heights and layouts the text doesn't give are estimates, and the river and land are shortened to fit.</p>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script>
+{
+const Hs=1000;
+const P=[
+{id:1,name:'Outer wall',ref:'Ezekiel 40:5; 42:15–20',txt:'A wall one reed thick and one reed high (a reed is six long cubits, about 3 m), around a square of 500 cubits, broken only by the three gates. Its purpose: "to make a separation between the sanctuary and the profane place" (42:20).',a:[-100,13,-247],d:170,c:1},
+{id:2,name:'Outer court',ref:'Ezekiel 40:17–18',txt:'The great open court, raised seven steps above the mountain top, with a stone pavement along the walls and thirty chambers built on it. This is where the people gathered for worship.',a:[130,7,-120],d:280,c:1},
+{id:3,name:'Outer gates',ref:'Ezekiel 40:6–27',txt:'Three gatehouses, 50 cubits long and 25 wide, each reached by seven steps. Inside the passage are three guard rooms on each side, each a reed square, five cubits apart, then a porch of eight cubits. Palm trees are carved on the posts.',a:[0,22,-225],d:140,c:1},
+{id:4,name:'East gate, shut',ref:'Ezekiel 43:1–5; 44:1–3',txt:'The gate facing the sunrise. The glory of God returns through it, and afterwards its doors stay shut "because the LORD, the God of Israel, hath entered in by it." Only the prince may sit in it to eat bread before the LORD.',a:[225,22,0],d:140,c:1},
+{id:5,name:'Inner court and gates',ref:'Ezekiel 40:28–37, 47',txt:'A raised court, 100 cubits square, reached by eight steps through three inner gates lined up with the outer ones. Their porches face the outer court. Here the priests served at the altar.',a:[35,10,-35],d:200,c:1},
+{id:6,name:'Altar',ref:'Ezekiel 43:13–17',txt:'Built in tiers: a base one cubit high with a gutter around it, a ledge two cubits high, a ledge four cubits high, then the hearth, four cubits high and twelve square, with a horn at each corner. Its stairs face east, so the priest climbing them faces the temple.',a:[0,20,0],d:80,c:1},
+{id:7,name:'Porch and holy place',ref:'Ezekiel 40:48–41:4, 22–26',txt:'Ten steps lead up to the porch, flanked by two pillars. Folding double doors open into the holy place, 40 cubits long and 20 wide, with the wooden altar, the "table that is before the LORD," three cubits high. Tap "See inside" to look through the walls.',a:[-56,47,0],d:150,c:1},
+{id:8,name:'Most holy place',ref:'Ezekiel 41:3–4',txt:'A room 20 by 20 cubits, shown in gold, behind its own folding doors. The guide went in alone and said, "This is the most holy place." Ezekiel himself did not enter.',a:[-118,43,0],d:120,c:1},
+{id:9,name:"Priests' chambers",ref:'Ezekiel 42:1–14; 46:19–20',txt:'Three-storey buildings north and south of the temple, each storey stepped back behind a gallery, with a ten-cubit walkway in front. Here the priests ate the most holy offerings and changed their holy garments. Their own cooking place sits at the west end.',a:[-100,26,-70],d:170,c:1},
+{id:10,name:'Separate building',ref:'Ezekiel 41:12–15',txt:'A large building at the west end, 70 by 90 cubits inside walls five cubits thick. The text gives its size but not its use.',a:[-200,28,0],d:170,c:1},
+{id:11,name:'Kitchens',ref:'Ezekiel 46:21–24',txt:'Four small walled courts, 40 by 30 cubits, one in each corner of the outer court, with boiling places along their walls, where the sacrifices of the people were cooked.',a:[222,14,-227],d:110,c:1},
+{id:12,name:'Life-giving river',ref:'Ezekiel 47:1–7, 12',txt:'Water comes out from under the threshold, past the south side of the altar and out to the east, then runs down the mountain. Every thousand cubits the guide measures it: ankle-deep, knee-deep, waist-deep, then a river too deep to cross. Trees on both banks bear fruit every month, and their leaves are for healing.',a:[1250,0,16],d:1500,r:1},
+{id:13,name:'Tables for sacrifices',ref:'Ezekiel 40:38–43',txt:'Eight tables by the inner north gate, four on each side, where the burnt offerings were prepared. Four are of hewn stone, a cubit and a half square and a cubit high, for the instruments.',a:[0,12,-45],d:80,c:1},
+{id:14,name:"Singers' and priests' rooms",ref:'Ezekiel 40:44–46',txt:'Rooms in the inner court beside the north and east gates, for the singers and for the priests who keep charge of the house and of the altar, the sons of Zadok.',a:[-38,18,-44],d:90,c:1},
+{id:15,name:'Side rooms',ref:'Ezekiel 41:5–11',txt:'Three storeys of side rooms wrap the temple, thirty on each floor. The rooms grow wider going up as the wall steps in, and a winding stair joins the floors. The whole house stands on a platform "a full reed" high.',a:[-146,39,-22],d:130,c:1},
+{id:16,name:'Carvings',ref:'Ezekiel 41:17–20, 25',txt:'The walls inside are panelled in wood and carved from floor to ceiling with cherubim and palm trees, a palm between each cherub. Each cherub has two faces: a man\'s toward one palm and a young lion\'s toward the other. Tap "See inside" to view them.',a:[-93,30,0],d:70,c:1},
+{id:17,name:'Glory returns',ref:'Ezekiel 43:1–5',txt:'"The glory of the God of Israel came from the way of the east... and the earth shined with his glory." It enters by the east gate and fills the house. This is the glory Ezekiel had seen leave the old temple in chapters 10 and 11.',a:[250,40,0],d:700,c:1},
+{id:18,name:'Holy district',ref:'Ezekiel 45:1–8; 48:8–22',txt:'The temple stands in the middle of a holy portion 25,000 cubits square: a strip for the priests with the sanctuary at its centre, a strip for the Levites, and a strip for the city with its farmland. The prince\'s land lies east and west.',a:[0,0,-2500],d:45000,far:1},
+{id:19,name:'The LORD is there',ref:'Ezekiel 48:15–20, 30–35',txt:'A city 4,500 cubits square with open land around it and twelve gates, three on each side, named for the tribes of Israel. It lies below the mountain to the south. The book ends with its new name: "The LORD is there."',a:[0,0,7500],d:9000,far:1},
+{id:20,name:'Dead Sea healed',ref:'Ezekiel 47:8–10',txt:'The river runs down to the Dead Sea and makes its waters fresh. "Every thing shall live whither the river cometh," and fishermen spread their nets along its shore from En-gedi to En-eglaim.',a:[31000,0,0],d:20000,far:1},
+{id:21,name:'A very high mountain',ref:'Ezekiel 40:2; Isaiah 2:2; Micah 4:1',txt:'Ezekiel is set "upon a very high mountain," with the city on the south. Isaiah and Micah foresee the mountain of the LORD\'s house "established in the top of the mountains." Some read this literally, others as a picture of God\'s presence lifted above all. The height here is an estimate.',a:[0,500,0],d:9000,far:1}
+];
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),msg=$('#msg'),list=$('#list');
+list.innerHTML=P.map(p=>`<button data-id="${p.id}"><b>${p.id}</b><span>${p.name}</span></button>`).join('');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!window.THREE||!THREE.OrbitControls||!THREE.Sky){msg.textContent='The 3D library could not load. Check your connection and reload.'}
+else{
+msg.remove();
+const hw=x=>x<750?4:x<1500?7:x<2500?13:x<3500?25:x<4500?45:80;
+const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+function hash(i,j){const s=Math.sin(i*127.1+j*311.7)*43758.5453;return s-Math.floor(s)}
+function vn(x,z){const i=Math.floor(x),j=Math.floor(z),fx=x-i,fz=z-j,u=fx*fx*(3-2*fx),w=fz*fz*(3-2*fz),a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*u+(c-a)*w+(a-b-c+d)*u*w}
+function fbm(x,z,o){let s=0,a=1,f=1,n=0;for(let k=0;k<o;k++){s+=a*(vn(x*f+k*17.3,z*f-k*9.1)*2-1);n+=a;a*=.5;f*=2.07}return s/n}
+function Hraw(x,z){const r=Math.hypot(x,z);if(r<=430)return Hs;if(r>5600)return 0;const q=fbm(x/2600,z/2600,3);const t=(r-430+(r-430)*.3*q)/3800;if(t>=1)return 0;const b=Hs*(1-sm(t));const ridge=1-Math.abs(fbm(x/700,z/700,4));return b+Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(t,1))),.8)*(230*(ridge-.5)+60*fbm(x/180,z/180,3))}
+function H(x,z){let h=Hraw(x,z);if(x>250&&x<4400){const w=hw(x+250)+12,dz=(z-16)/w;h-=7*Math.exp(-dz*dz)*sm((x-250)/60)}return h}
+const R=new THREE.WebGLRenderer({antialias:true,logarithmicDepthBuffer:true,preserveDrawingBuffer:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.44;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(R.domElement);
+const S=new THREE.Scene();S.fog=new THREE.Fog(new THREE.Color('#c3d1dc').convertSRGBToLinear(),1000,4000);
+const C=new THREE.PerspectiveCamera(45,1,1,700000);
+const CEN=new THREE.Vector3(0,Hs,0);
+const home={p:new THREE.Vector3(380,Hs+330,520),t:new THREE.Vector3(-20,Hs,0)};
+C.position.copy(home.p);
+const O=new THREE.OrbitControls(C,R.domElement);O.target.copy(home.t);O.enableDamping=true;O.maxPolarAngle=1.5;O.minDistance=20;O.maxDistance=95000;
+const sunDir=new THREE.Vector3(.72,.5,.48).normalize();
+function makeSky(s){const k=new THREE.Sky();k.scale.setScalar(s);const u=k.material.uniforms;u.turbidity.value=5;u.rayleigh.value=1.4;u.mieCoefficient.value=.005;u.mieDirectionalG.value=.8;u.sunPosition.value.copy(sunDir);return k}
+S.add(makeSky(450000));
+{const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene();es.add(makeSky(10000));S.environment=pm.fromScene(es).texture}
+S.add(new THREE.HemisphereLight(new THREE.Color('#dfe9f3').convertSRGBToLinear(),new THREE.Color('#8a7650').convertSRGBToLinear(),.25));
+const sun=new THREE.DirectionalLight('#fff1dc',2.3);sun.position.copy(CEN).addScaledVector(sunDir,900);sun.target.position.copy(CEN);S.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sc=sun.shadow.camera;sc.left=-420;sc.right=420;sc.top=420;sc.bottom=-420;sc.near=100;sc.far=2000;sun.shadow.bias=-0.0004;sun.shadow.normalBias=.4;S.add(sun);
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const M=(c,o)=>{const m=new THREE.MeshStandardMaterial(Object.assign({roughness:.9},o));m.color.copy(lin(c));if(o&&o.emissive)m.emissive.copy(lin(o.emissive));return m};
+function tex(draw,w,h){const c=document.createElement('canvas');c.width=w;c.height=h||w;draw(c.getContext('2d'),c.width,c.height);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function speck(g,w,h,n,a){for(let i=0;i<n;i++){const v=rnd()<.5?0:255;g.fillStyle=`rgba(${v},${v},${v},${a*rnd()})`;g.fillRect(rnd()*w,rnd()*h,1+rnd()*2,1+rnd()*2)}}
+function ashlar(base,rows,joint){return tex((g,w,h)=>{g.fillStyle=joint;g.fillRect(0,0,w,h);const ch=h/rows;for(let r=0;r<rows;r++){let x=-rnd()*120;while(x<w){const bw=110+rnd()*170;const L=(rnd()-.5)*16;g.fillStyle=`hsl(${base[0]+(rnd()-.5)*6},${base[1]}%,${base[2]+L}%)`;g.fillRect(x+2,r*ch+2,bw-4,ch-4);if(x+bw>w){g.fillRect(x+2-w,r*ch+2,bw-4,ch-4)}x+=bw}}speck(g,w,h,9000,.12)},512)}
+function slabs(base,n){return tex((g,w,h)=>{g.fillStyle='#8f8470';g.fillRect(0,0,w,h);const s=w/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){g.fillStyle=`hsl(${base[0]},${base[1]}%,${base[2]+(rnd()-.5)*12}%)`;g.fillRect(i*s+1.5,j*s+1.5,s-3,s-3)}speck(g,w,h,7000,.12)},512)}
+const tStone=ashlar([38,30,70],4,'#7d705a'),tWall=ashlar([36,26,62],4,'#6a5e4a'),tDark=ashlar([34,22,54],4,'#574d3d'),tPave=slabs([38,22,64],8);
+const tFloor=slabs([38,18,66],6);
+const tile=(t,c,s,o)=>{const m=M(c,Object.assign({map:t,bumpMap:t,bumpScale:.6},o));m.userData.tile=s;return m};
+const stone=tile(tStone,'#ffffff',16),wallM=tile(tWall,'#ffffff',16),dark=tile(tDark,'#ffffff',16),pave=tile(tPave,'#ffffff',16),room=tile(tDark,'#b9ab95',16),floor=tile(tFloor,'#ffffff',24);
+const gold=M('#d9ad45',{roughness:.28,metalness:1}),wood=M('#8d5e34',{roughness:.7}),bronze=M('#9a7433',{roughness:.35,metalness:1}),water=M('#2f6d8c',{roughness:.06,metalness:.25}),fire=M('#5a2a0c',{emissive:'#ff7a1a',emissiveIntensity:2.5});
+function carve(bg,fg,palmsOnly){return tex((g)=>{g.fillStyle=bg;g.fillRect(0,0,256,128);g.strokeStyle=fg;g.lineWidth=5;g.lineCap='round';
+const palm=x=>{g.beginPath();g.moveTo(x,120);g.lineTo(x,46);g.stroke();[[-1,-.2],[-1,.5],[1,-.2],[1,.5],[0,-1]].forEach(([dx,dy])=>{g.beginPath();g.moveTo(x,46);g.quadraticCurveTo(x+dx*22,32+dy*20,x+dx*36,52+dy*26);g.stroke()})};
+palm(64);if(palmsOnly)palm(192);else{g.beginPath();g.arc(180,42,11,0,7);g.stroke();g.beginPath();g.arc(206,42,11,0,7);g.stroke();g.beginPath();g.moveTo(184,58);g.lineTo(202,58);g.lineTo(208,114);g.lineTo(178,114);g.closePath();g.stroke();g.beginPath();g.moveTo(184,64);g.quadraticCurveTo(140,36,150,100);g.stroke();g.beginPath();g.moveTo(202,64);g.quadraticCurveTo(246,36,236,100);g.stroke()}},256,128)}
+const cWood=r=>{const t=carve('#a8743f','#5a3715');t.repeat.set(r,1);return M('#ffffff',{map:t,bumpMap:t,bumpScale:.8,roughness:.75})};
+const cGold=r=>{const t=carve('#d9ad45','#7a5410');t.repeat.set(r,1);return M('#ffffff',{map:t,bumpMap:t,bumpScale:.8,roughness:.35,metalness:.9})};
+const cPalm=()=>{const t=carve('#cdbb96','#5e7a3a',1);return M('#ffffff',{map:t,bumpMap:t,bumpScale:.8})};
+function uvs(g,w,h,d,s){const uv=g.attributes.uv;for(let f=0;f<6;f++){const [a,b]=f<2?[d,h]:f<4?[w,d]:[w,h];for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*a/s,uv.getY(j)*b/s)}}}
+const groups={},shell=[];P.forEach(p=>groups[p.id]=[]);
+const G0=new THREE.Group();G0.position.y=Hs;S.add(G0);
+function add(k,part,ns,par){k.castShadow=!ns;k.receiveShadow=true;k.userData.e=k.material.emissive.clone();k.userData.ei=k.material.emissiveIntensity;(par||S).add(k);if(part)groups[part].push(k);return k}
+function mk(x0,x1,z0,z1,y0,h,m){const g=new THREE.BoxGeometry(x1-x0,h,z1-z0);if(m.userData.tile)uvs(g,x1-x0,h,z1-z0,m.userData.tile);const k=new THREE.Mesh(g,m.clone());k.position.set((x0+x1)/2,y0+h/2,(z0+z1)/2);return k}
+function wbox(x0,x1,z0,z1,y0,h,m,part,ns){return add(mk(x0,x1,z0,z1,y0,h,m),part,ns,S)}
+function box(x0,x1,z0,z1,y0,h,m,part,ns){return add(mk(x0-250,x1-250,z0-250,z1-250,y0,h,m),part,ns,G0)}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function label(t,w,x,y,z){const c=document.createElement('canvas'),g=c.getContext('2d'),f='600 56px Inter, Arial, sans-serif';g.font=f;c.width=Math.ceil(g.measureText(t).width+56);c.height=90;g.font=f;g.fillStyle='rgba(31,27,20,.84)';rr(g,0,0,c.width,c.height,24);g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(t,28,47);const mt=new THREE.CanvasTexture(c);mt.encoding=THREE.sRGBEncoding;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:mt,depthWrite:false,toneMapped:false,fog:false}));s.scale.set(w,w*c.height/c.width,1);s.position.set(x,y,z);S.add(s);return s}
+const labs=[];const lab=(a,b,...r)=>{const s=label(...r);labs.push([s,a,b]);return s};
+const zone=(x,z)=>{const ax=Math.abs(x);if(ax>=12500&&ax<22000&&z>-15000&&z<10000)return'#8fa35c';if(ax<12500){if(z>-15000&&z<-5000)return'#b3ab72';if(z>=-5000&&z<5000)return'#bfb183';if(z>=5000&&z<10000){if(ax>2500)return'#88a052';if(ax<2250&&z>5250&&z<9750)return'#cfc3a2';return'#c6b890'}}return'#b39e76'};
+function terrain(size,segs,hole){const g=new THREE.PlaneGeometry(size,size,segs,segs);g.rotateX(-Math.PI/2);const p=g.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color(),rock=new THREE.Color('#9c917f'),scrub=new THREE.Color('#7f8650'),lime=new THREE.Color('#b9ad90');
+for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);let h=H(x,z);if(hole&&Math.abs(x)<4499&&Math.abs(z)<4499)h-=40;p.setY(i,h);
+const sl=Math.hypot(H(x+8,z)-H(x-8,z),H(x,z+8)-H(x,z-8))/16;c.set(zone(x,z));const hf=Math.min(1,Math.max(0,Hraw(x,z)/40));if(hf>0){c.lerp(scrub,hf*.85);c.lerp(rock,Math.min(.7,sl*1.1)*hf)}if(Math.hypot(x,z)<440)c.copy(lime);const nv=1+(rnd()-.5)*.06;c.multiplyScalar(nv).convertSRGBToLinear();col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));m.receiveShadow=true;S.add(m);return m}
+terrain(9000,300,0);terrain(140000,280,1);
+[[-2250,2250,5230,5270],[-2250,2250,9730,9770],[-2270,-2230,5250,9750],[2230,2270,5250,9750]].forEach(k=>wbox(...k,0,60,wallM,19,1));
+const tribes=[['Reuben',-1500,5250,0,-1],['Judah',0,5250,0,-1],['Levi',1500,5250,0,-1],['Joseph',2250,6000,1,0],['Benjamin',2250,7500,1,0],['Dan',2250,9000,1,0],['Simeon',-1500,9750,0,1],['Issachar',0,9750,0,1],['Zebulun',1500,9750,0,1],['Gad',-2250,6000,-1,0],['Asher',-2250,7500,-1,0],['Naphtali',-2250,9000,-1,0]];
+tribes.forEach(([n,x,z,dx,dz])=>{wbox(x-70,x+70,z-70,z+70,0,110,dark,19,1);lab(3000,70000,n,900,x+dx*650,260,z+dz*650)});
+{const hs=[];for(let x=-2150;x<2150;x+=62)for(let z=5350;z<9650;z+=62){const near=[-1500,0,1500].some(a=>Math.abs(x-a)<45)||[6000,7500,9000].some(a=>Math.abs(z-a)<45)||(Math.abs(x)<260&&Math.abs(z-7500)<260);if(!near&&rnd()<.88)hs.push([x+rnd()*10,z+rnd()*10,26+rnd()*22,24+rnd()*22,8+rnd()*18])}
+const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),M('#ffffff',{roughness:.95}),hs.length),o=new THREE.Object3D(),c=new THREE.Color();
+hs.forEach(([x,z,w,d,h],i)=>{o.position.set(x,h/2,z);o.scale.set(w,h,d);o.updateMatrix();im.setMatrixAt(i,o.matrix);c.setHSL(.1,.25+rnd()*.15,.68+rnd()*.12).convertSRGBToLinear();im.setColorAt(i,c)});S.add(im)}
+lab(14000,1e9,"Levites' portion",5200,0,300,-10000);lab(14000,1e9,"Priests' portion",4600,-7500,400,-2500);lab(14000,1e9,"Prince's land",4200,-17250,300,-2500);lab(14000,1e9,"Prince's land",4200,17250,300,-2500);lab(5000,1e9,'The city: "The LORD is there"',4200,0,500,7500);
+box(-60,560,-60,560,-6,6,stone,2,1);
+box(0,500,0,500,0,3.5,floor,2);
+box(6,494,6,56,3.5,.3,pave,2);box(444,494,6,494,3.5,.3,pave,2);box(6,494,444,494,3.5,.3,pave,2);
+[[0,237.5,0,6],[262.5,500,0,6],[0,237.5,494,500],[262.5,500,494,500],[0,6,0,500],[494,500,0,237.5],[494,500,262.5,500]].forEach(k=>box(...k,0,9.5,wallM,1));
+function gbox(G,u0,u1,v0,v1,y0,h,m,part){const px=-G.dz,pz=G.dx,xs=[G.ex+G.dx*u0+px*v0,G.ex+G.dx*u1+px*v1],zs=[G.ez+G.dz*u0+pz*v0,G.ez+G.dz*u1+pz*v1];return box(Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),y0,h,m,part)}
+function gate(G,b,n,part,inner){
+const U=(a,c)=>inner?[50-c,50-a]:[a,c];
+if(inner)gbox(G,0,50,-12.5,12.5,3.5,4,stone,part);
+[[0,6],[12,17],[23,28],[34,40],[48,50]].forEach(([a,c])=>{gbox(G,...U(a,c),-12.5,-6.5,b,16,dark,part);gbox(G,...U(a,c),6.5,12.5,b,16,dark,part)});
+[[6,12],[17,23],[28,34]].forEach(([a,c])=>{gbox(G,...U(a,c),-12.5,-7.5,b,11,room,part);gbox(G,...U(a,c),7.5,12.5,b,11,room,part)});
+gbox(G,...U(40,48),-12.5,-10.5,b,16,dark,part);gbox(G,...U(40,48),10.5,12.5,b,16,dark,part);
+[[48,50],[0,6]].forEach(([a,c])=>{gbox(G,...U(a,c),-6.6,-6.45,b+2,11,cPalm(),part);gbox(G,...U(a,c),6.45,6.6,b+2,11,cPalm(),part)});
+const g0=b-n*.5;for(let k=1;k<n;k++)gbox(G,-k,-(k-1),-6.5,6.5,g0,.5*(n-k),stone,part)}
+const GN={ex:250,ez:0,dx:0,dz:1},GS={ex:250,ez:500,dx:0,dz:-1},GE={ex:500,ez:250,dx:-1,dz:0};
+gate(GN,3.5,7,3);gate(GS,3.5,7,3);gate(GE,3.5,7,4);
+gbox(GE,5.6,6.4,-6.5,6.5,3.5,14,bronze,4);
+const cx=[70,105,140,175,210,290,325,360,395,430];
+cx.forEach(x=>{box(x-10,x+10,10,22,3.8,8,wallM,2);box(x-10,x+10,478,490,3.8,8,wallM,2);box(478,490,x-10,x+10,3.8,8,wallM,2)});
+function court(x0,x1,z0,z1,b,part,hz){box(x0,x1,z0,z0+1,b,6,wallM,part);box(x0,x1,z1-1,z1,b,6,wallM,part);box(x0,x0+1,z0,z1,b,6,wallM,part);box(x1-1,x1,z0,z1,b,6,wallM,part);const zz=hz>0?z1-5:z0+2;for(let x=x0+4;x<x1-6;x+=12)box(x,x+3,zz,zz+3,b,2,fire,part,1)}
+[[8,48,8,38,1],[452,492,8,38,1],[452,492,462,492,-1],[8,48,462,492,-1]].forEach(([a,b,c,d,s])=>court(a,b,c,d,3.5,11,s));
+box(100,300,200,300,3.5,4,floor,5);
+gate({ex:250,ez:150,dx:0,dz:1},7.5,8,5,1);gate({ex:250,ez:350,dx:0,dz:-1},7.5,8,5,1);gate({ex:350,ez:250,dx:-1,dz:0},7.5,8,5,1);
+[[225,203],[230,203],[225,208],[230,208]].forEach(([x,z])=>box(x,x+1.5,z,z+1.5,7.5,1,stone,13));
+[[266,203],[272,203],[266,209],[272,209]].forEach(([x,z])=>box(x,x+3,z,z+3,7.5,2,wood,13));
+box(203,221,202,210,7.5,8,wallM,14);box(284,298,270,284,7.5,8,wallM,14);
+box(240.5,259.5,240.5,259.5,7.5,.4,dark,6);
+[[241,259,1],[242,258,2],[243,257,4],[244,256,4]].reduce((y,[a,b,h])=>{box(a,b,a,b,y,h,stone,6);return y+h},7.5);
+[[244,244],[255,244],[244,255],[255,255]].forEach(([x,z])=>box(x,x+1,z,z+1,18.5,1.5,stone,6));
+for(let k=0;k<10;k++)box(257+k,258+k,247,253,7.5,(10-k)*.7,stone,6);
+const T=13.5;
+box(96,204,221,279,7.5,6,stone,15);
+for(let k=0;k<10;k++)box(204+k,205+k,244,256,7.5,(10-k)*.6,stone,7);
+shell.push(box(109,115,234,266,T,30,stone,7),box(115,177,234,240,T,30,stone,7),box(115,177,260,266,T,30,stone,7),box(177,183,234,245,T,30,stone,7),box(177,183,255,266,T,30,stone,7),box(177,183,245,255,T+20,10,stone,7),box(109,183,234,266,T+30,1.5,stone,7));
+for(let s=0;s<3;s++){const y=T+6*s;shell.push(box(100,183,225,234,y,6,wallM,15),box(100,183,266,275,y,6,wallM,15),box(100,109,234,266,y,6,wallM,15));shell.push(box(99.5,183.5,224.5,234,y+5.6,.6,dark,15),box(99.5,183.5,266,275.5,y+5.6,.6,dark,15),box(99.5,109,234,266,y+5.6,.6,dark,15))}
+const st=new THREE.Mesh(new THREE.CylinderGeometry(4,4,18,12),wallM.clone());st.position.set(181-250,T+9,229-250);shell.push(add(st,15,0,G0));
+shell.push(box(183,195,234,240,T,24,stone,7),box(183,195,260,266,T,24,stone,7),box(183,195,234,266,T+24,1.5,stone,7));
+[238,262].forEach(z=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(2,2,22,24),bronze.clone());k.position.set(199-250,T+11,z-250);add(k,7,0,G0)});
+box(115,177,240,260,T,.2,wood,7);
+box(137,177,240,240.5,T,20,cWood(2),16);box(137,177,259.5,260,T,20,cWood(2),16);
+box(135,137,240,247,T,20,cWood(.35),16);box(135,137,253,260,T,20,cWood(.35),16);
+box(138,140,249,251,T,3,wood,7);
+box(115,135,240,260,T+.05,.2,gold,8);box(115,135,240,240.5,T,20,cGold(1),8);box(115,135,259.5,260,T,20,cGold(1),8);box(115,115.5,240,260,T,20,cGold(1),8);
+function door(hx,hz,len,a,part){const k=new THREE.Mesh(new THREE.BoxGeometry(.4,16,len),wood.clone());const dx=-Math.sin(a),dz=Math.cos(a);k.position.set(hx-250+dx*len/2,T+8,hz-250+dz*len/2);k.rotation.y=-a;return add(k,part,0,G0)}
+door(183,245,5,.6,7);door(183,255,5,Math.PI-.6,7);door(136,247,3,.6,8);door(136,253,3,Math.PI-.6,8);
+box(10,90,200,300,3.5,20,wallM,10);
+[[180,200,183,186,170,180,160,170,158,160],[300,320,317,314,320,330,330,340,340,342]].forEach(([a,b,c2,c3,w0,w1,o0,o1,l0,l1],i)=>{
+box(100,200,a,b,3.5,6,wallM,9);box(100,200,i?a:c2,i?c2:b,9.5,6,wallM,9);box(100,200,i?a:c3,i?c3:b,15.5,6,wallM,9);
+box(100,200,w0,w1,3.5,.3,pave,9);box(150,200,o0,o1,3.5,6,wallM,9);box(150,200,l0,l1,3.5,4,dark,9)});
+court(86,100,160,178,3.5,9,-1);court(86,100,322,340,3.5,9,1);
+box(214,300,264,268,7.5,.15,water,12);box(300,494,263.5,269.5,3.5,.15,water,12);
+{const pos=[],idx=[];let x=244,n=0;while(x<25000){const w=hw(x+250),y=x<4300?H(x,16)+4:1.5;pos.push(x,y,16-w,x,y,16+w);if(n)idx.push(2*n-2,2*n-1,2*n,2*n-1,2*n+1,2*n);n++;x+=x<6000?12:150}
+const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();add(new THREE.Mesh(g,water.clone()),12,1)}
+const lake=new THREE.Mesh(new THREE.CircleGeometry(1,64),water.clone());lake.rotation.x=-Math.PI/2;lake.scale.set(6000,9000,1);lake.position.set(31000,1.5,0);add(lake,20,1);
+for(let i=0;i<6;i++)wbox(27000+i*900,27060+i*900,-2500+i*700,-2480+i*700,1.5,10,wood,20,1);
+{const tr=[],fr=[];
+for(let x=1250;x<=8000;x+=110)[-1,1].forEach(s=>{const z=16+s*(hw(x+250)+26+rnd()*14),xx=x+rnd()*40;const sz=9+rnd()*4;tr.push([xx,z,sz,1]);for(let f=0;f<4;f++){const an=rnd()*6.3;fr.push([xx+Math.cos(an)*sz*.8,H(xx,z)+sz*1.2+rnd()*sz*.8,z+Math.sin(an)*sz*.8])}});
+for(let i=0;i<2600;i++){const r=560+rnd()*3600,an=rnd()*6.283,x=Math.cos(an)*r,z=Math.sin(an)*r;if(x>200&&Math.abs(z-16)<hw(x+250)+50)continue;const sl=Math.hypot(H(x+5,z)-H(x-5,z),H(x,z+5)-H(x,z-5))/10;if(sl>.75)continue;tr.push([x,z,5+rnd()*5,0])}
+const o=new THREE.Object3D(),c=new THREE.Color();
+const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(.5,.8,1,6),M('#5b4631'),tr.length);
+const can=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),tr.length);
+tr.forEach(([x,z,s,river],i)=>{const y=H(x,z);o.position.set(x,y+s*.45,z);o.scale.set(s*.25,s*.9,s*.25);o.rotation.set(0,0,0);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);o.position.set(x,y+s*1.25,z);o.scale.set(s,s*.75,s);o.rotation.y=rnd()*3;o.updateMatrix();can.setMatrixAt(i,o.matrix);c.setHSL(river?.27:.2+rnd()*.05,river?.45:.22+rnd()*.12,river?.3:.33+rnd()*.08).convertSRGBToLinear();can.setColorAt(i,c)});
+trunk.castShadow=can.castShadow=true;S.add(trunk,can);groups[12].push(can);can.userData.e=can.material.emissive.clone();can.userData.ei=1;
+const fm=new THREE.InstancedMesh(new THREE.SphereGeometry(1.3,8,6),M('#d9822b',{roughness:.6}),fr.length);fr.forEach(([x,y,z],i)=>{o.position.set(x,y,z);o.scale.set(1,1,1);o.rotation.set(0,0,0);o.updateMatrix();fm.setMatrixAt(i,o.matrix)});S.add(fm);
+const rk=[];for(let i=0;i<700;i++){const r=500+rnd()*3700,an=rnd()*6.283,x=Math.cos(an)*r,z=Math.sin(an)*r;if(x>200&&Math.abs(z-16)<hw(x+250)+30)continue;rk.push([x,z,2+rnd()*7])}
+const rm=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),M('#9a8f7e',{flatShading:true}),rk.length);rk.forEach(([x,z,s],i)=>{o.position.set(x,H(x,z)+s*.3,z);o.scale.set(s,s*.6,s*.9);o.rotation.set(rnd()*3,rnd()*3,0);o.updateMatrix();rm.setMatrixAt(i,o.matrix)});rm.castShadow=true;S.add(rm)}
+[['Ankle-deep (1,000)',1250],['Knee-deep (2,000)',2250],['Waist-deep (3,000)',3250],['Too deep to cross (4,000)',4250]].forEach(([t,x])=>lab(400,16000,t,320,x,H(x,-60)+80,-60));
+lab(18000,1e9,'Dead Sea, made fresh',6000,31000,900,0);
+const glowC=document.createElement('canvas');glowC.width=glowC.height=128;{const g=glowC.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,240,1)');gr.addColorStop(.35,'rgba(255,214,120,.8)');gr.addColorStop(1,'rgba(255,200,90,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
+const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(glowC),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));glow.scale.set(110,110,1);glow.visible=false;S.add(glow);
+const gl=new THREE.PointLight('#ffd27a',0,700,1.2);S.add(gl);
+const path=[[2400,90,0],[600,60,0],[250,22,0],[75,22,0],[0,32,0],[-55,30,0],[-115,26,0]].map(a=>new THREE.Vector3(a[0],a[1]+Hs,a[2]));
+let glory=null;
+shell.forEach(k=>{k.material.transparent=true});
+P.forEach(p=>{if(p.c)p.a[1]+=Hs;if(p.r)p.a[1]=H(p.a[0],p.a[2])+12});
+const pins=P.map(p=>{const b=document.createElement('button');b.className='pin';b.textContent=p.id;b.setAttribute('aria-label',p.name);b.dataset.id=p.id;stage.appendChild(b);return{b,v:new THREE.Vector3(...p.a),far:!!p.far}});
+let cur=null,tw=null;
+const HL=lin('#c48a10');
+function applyHL(){Object.entries(groups).forEach(([k,ms])=>ms.forEach(m=>{if(!m.material.emissive)return;if(k==cur){m.material.emissive.copy(HL);m.material.emissiveIntensity=.45}else{m.material.emissive.copy(m.userData.e);m.material.emissiveIntensity=m.userData.ei}}))}
+function pick(id){
+cur=id;const p=P.find(q=>q.id==id);
+$('#name').textContent=p.name;$('#ref').textContent=p.ref;$('#txt').textContent=p.txt;
+applyHL();
+document.querySelectorAll('#list button,.pin').forEach(b=>b.classList.toggle('on',b.dataset.id==id));
+if(p.id===17){startGlory();return}
+const t=new THREE.Vector3(...p.a);let dir=C.position.clone().sub(O.target).normalize();if(p.far)dir=new THREE.Vector3(.55,.5,.67);dir.y=Math.max(dir.y,.4);dir.normalize();
+fly(t,t.clone().add(dir.multiplyScalar(p.d)));
+}
+function fly(t,p){if(reduced){O.target.copy(t);C.position.copy(p);return}tw={s:performance.now(),t0:O.target.clone(),p0:C.position.clone(),t,p}}
+function startGlory(){fly(new THREE.Vector3(120,Hs+20,0),new THREE.Vector3(780,Hs+320,620));glory={s:performance.now()+(reduced?-7000:900)}}
+stage.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b)pick(b.dataset.id)});
+list.addEventListener('click',e=>{const b=e.target.closest('button');if(b){pick(b.dataset.id);if(innerWidth<900)stage.scrollIntoView({behavior:reduced?'auto':'smooth'})}});
+$('#reset').addEventListener('click',()=>fly(home.t.clone(),home.p.clone()));
+$('#mount').addEventListener('click',()=>pick(21));
+$('#district').addEventListener('click',()=>pick(18));
+$('#glory').addEventListener('click',()=>pick(17));
+$('#inside').addEventListener('click',e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);shell.forEach(k=>{k.material.opacity=on?.15:1;k.material.depthWrite=!on;k.castShadow=!on})});
+let showPins=true;
+$('#nums').addEventListener('click',e=>{showPins=!showPins;e.currentTarget.setAttribute('aria-pressed',showPins)});
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe(stage);size();
+const v=new THREE.Vector3();
+function frame(now){
+if(tw){const k=Math.min(1,(now-tw.s)/1000),e=1-(1-k)**3;O.target.lerpVectors(tw.t0,tw.t,e);C.position.lerpVectors(tw.p0,tw.p,e);if(k===1)tw=null}
+if(glory){const t=(now-glory.s)/7000;
+if(t>=0&&t<1){const f=t*(path.length-1),i=Math.floor(f);glow.position.lerpVectors(path[i],path[i+1],f-i);glow.visible=true;gl.position.copy(glow.position);gl.intensity=4}
+else if(t>=1&&t<1.9){glow.position.copy(path[path.length-1]);gl.position.copy(glow.position);const s=Math.sin((t-1)/.9*Math.PI);gl.intensity=4*s+.5;shell.forEach(k=>{k.material.emissive.copy(HL);k.material.emissiveIntensity=.9*s})}
+else if(t>=1.9){glow.visible=false;gl.intensity=0;glory=null;applyHL()}}
+O.update();
+const dist=C.position.distanceTo(O.target);S.fog.near=dist*3;S.fog.far=dist*18+4000;
+const w=stage.clientWidth,h=stage.clientHeight,cd=C.position.distanceTo(CEN);labs.forEach(([s,a,b])=>{s.visible=cd>a&&cd<b});
+R.render(S,C);
+pins.forEach(({b,v:a,far})=>{v.copy(a).project(C);const vis=showPins&&(far?cd>3000:cd<5000)&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;b.style.display=vis?'block':'none';if(vis)b.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px)`})}
+window.__view=(t,p)=>{O.target.set(...t);C.position.set(...p);O.update();frame(performance.now())};
+if(!window.__still){const loop=now=>{frame(now);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+}
+}
+</script>
+</body></html>
