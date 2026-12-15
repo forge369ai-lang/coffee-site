@@ -520,7 +520,8 @@ function show(k,scroll){if(!TABS.some(t=>t[0]===k))k='journey';$$('.panel').forE
 /* ===== Journey ===== */
 const fmt=t=>t.toLocaleDateString('en-ZA',{day:'numeric',month:'long',year:'numeric'});
 const STOPS=[
- {t:D(2026,11,15),title:'Inquiry begins',kind:'period',when:'15 December 2026 · first OCIA class',p:'The period of evangelisation, or inquiry. Questions are welcome and nothing is decided yet. You hear the Gospel, meet the community and ask whether God is calling you here. You can step back at any point before baptism.'},
+ {t:D(2026,11,13),title:'Your first Mass as a family',kind:'day',when:'Sunday 13 December 2026 · Gaudete Sunday',p:'The Third Sunday of Advent. "Gaudete" means "Rejoice": the priest wears rose, and the Church rejoices that the Lord is near. You came to St Boniface together, all four of you, before any class had begun.'},
+ {t:D(2026,11,15),title:'Inquiry begins',kind:'period',when:'Tuesday 15 December 2026 · first OCIA class',p:'The period of evangelisation, or inquiry. Questions are welcome and nothing is decided yet. You hear the Gospel, meet the community and ask whether God is calling you here. You can step back at any point before baptism.'},
  {t:null,title:'Rite of Acceptance into the Order of Catechumens',kind:'rite',when:'Date set by the parish · often Advent or early in the new year',p:'The first public rite. At the church door you say you want to become a Christian, and you are signed with the cross on your forehead, ears, eyes, lips, heart and shoulders. From that day you are a catechumen: already part of the household of faith, and able to be married or buried as a Christian.'},
  {t:D(2027,0,4),title:'The Catechumenate',kind:'period',when:'Weeks of formation',p:'You learn the faith, pray, come to Sunday Mass and begin living as a disciple. There are blessings, and minor exorcisms, which are short prayers for freedom from evil. They are especially fitting for someone leaving the lodge and esoteric practices behind.'},
  {t:D(2027,1,10),title:'Ash Wednesday',kind:'day',when:fmt(D(2027,1,10)),p:'Lent begins. Ashes on your forehead: "Repent, and believe in the Gospel."'},
@@ -533,7 +534,7 @@ const STOPS=[
  {t:D(2027,2,28),title:'Mystagogy',kind:'period',when:'Easter season · until Pentecost, '+fmt(D(2027,4,16)),p:'"Mystagogy" means being led into the mysteries. As a neophyte (newly baptised) you reflect on what happened to you, and keep sitting with your fellow neophytes at Sunday Mass through the Easter season.'},
  {t:D(2027,4,16),title:'Pentecost and beyond',kind:'day',when:fmt(D(2027,4,16)),p:'The Easter season ends. Your first year as a Catholic continues. Many parishes gather neophytes again around the anniversary of their baptism.'}];
 function journey(){
- const days=Math.max(0,diff(NOW,VIGIL)),since=diff(D(2026,11,15),NOW),cls=Math.max(0,Math.ceil(days/7));
+ const days=Math.max(0,diff(NOW,VIGIL)),since=diff(D(2026,11,13),NOW),cls=Math.max(0,Math.ceil(days/7));
  const st=(STOPS.filter(s=>s.t&&s.t<=NOW).pop()||STOPS[0]);
  $('#jstats').innerHTML=[[days,'days until the Vigil'],[Math.max(0,since)+1,'days on the road'],['~'+cls,'weeks of formation left'],['4','of your family being baptised']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
  let hereIdx=-1;STOPS.forEach((s,i)=>{if(s.t&&s.t<=NOW)hereIdx=i});
@@ -552,7 +553,7 @@ function journey(){
  $('#saints').innerHTML=SAINTS.map(([a,b])=>`<div class="saint"><b>${a}</b><span>${b}</span></div>`).join('');
  // notes
  let N=store.get('cath-notes',[]);$('#ndate').value=new Date(NOW-NOW.getTimezoneOffset()*6e4).toISOString().slice(0,10);
- const drawN=()=>{$('#nlist').innerHTML=N.length?N.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(n=>`<div class="note-item"><div class="d"><span>${esc(n.d)}${n.t?' · '+esc(n.t):''}</span><button data-id="${n.id}">Delete</button></div>${esc(n.x)}</div>`).join(''):'<p class="mute" style="margin-top:12px">No notes yet. Your first class was 15 December 2026.</p>';store.set('cath-notes',N)};drawN();
+ const drawN=()=>{$('#nlist').innerHTML=N.length?N.slice().sort((a,b)=>b.d.localeCompare(a.d)).map(n=>`<div class="note-item"><div class="d"><span>${esc(n.d)}${n.t?' · '+esc(n.t):''}</span><button data-id="${n.id}">Delete</button></div>${esc(n.x)}</div>`).join(''):'<p class="mute" style="margin-top:12px">No notes yet. Your first Mass was 13 December and your first class 15 December 2026.</p>';store.set('cath-notes',N)};drawN();
  $('#nsave').onclick=()=>{const x=$('#ntext').value.trim();if(!x)return;N.push({id:Date.now(),d:$('#ndate').value,t:$('#ntitle').value.trim(),x});$('#ntext').value='';$('#ntitle').value='';drawN()};
  $('#nlist').onclick=e=>{const id=e.target.dataset.id;if(id&&confirm('Delete this note?')){N=N.filter(n=>String(n.id)!==id);drawN()}};
  $('#nexport').onclick=()=>{const txt=N.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(n=>`${n.d}${n.t?' · '+n.t:''}\n${n.x}\n`).join('\n')||'No notes yet.';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));a.download='OCIA-notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
