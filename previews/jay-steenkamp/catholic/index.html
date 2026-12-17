@@ -508,7 +508,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 </main>
 
 <div id="pm" role="dialog" aria-modal="true" aria-labelledby="pmt"><div class="bar"><button class="btn sm" id="pmx">✕ Close</button><span class="sp"></span><span class="tg" id="pmlang" hidden><button data-l="en" class="on">English</button><button data-l="la">Latin</button></span><button class="btn sm" id="pmstar" aria-pressed="false">☆ Favourite</button><button class="btn sm" id="pmcopy">Copy</button></div><div class="scroll"><div class="inner"><div class="flame"></div><div class="cat" id="pmc"></div><h3 id="pmt"></h3><div class="src" id="pms"></div><div class="txt" id="pmtx"></div><div class="nt" id="pmn"></div><label id="pmlearn" style="display:inline-flex;gap:8px;align-items:center;margin-top:20px;color:var(--gold2);cursor:pointer"><input type="checkbox" id="pml" style="accent-color:var(--gold);width:18px;height:18px"> I know this one by heart</label></div></div><div class="foot"><button class="btn sm" id="pmp">← Previous</button><span class="mute" id="pmi" style="align-self:center;font-size:14px"></span><button class="btn sm" id="pmnx">Next →</button></div></div>
-<footer><div class="wrap">A personal study page for Jay Steenkamp, compiled from the Catechism of the Catholic Church (CCC), the Code of Canon Law and the Rite of Christian Initiation of Adults. It's a study aid, not an official parish document. Where something depends on the parish, ask Fr Raphael. Scripture is cited by reference. Prayers are in their traditional public-domain English. · <a href="/signs">Signs and wonders →</a></div></footer>
+<footer><div class="wrap">A personal study page for Jay Steenkamp, compiled from the Catechism of the Catholic Church (CCC), the Code of Canon Law and the Rite of Christian Initiation of Adults. It's a study aid, not an official parish document. Where something depends on the parish, ask Fr Raphael. Scripture is cited by reference. Prayers are in their traditional public-domain English. · <a href="/bookshelf">Your bookshelf →</a> · <a href="/signs">Signs and wonders →</a></div></footer>
 </div>
 
 <script>
@@ -612,7 +612,7 @@ function countdown(){const ms=VIGILT-new Date();const el=$('#count');if(ms<=0){e
 
 /* ===== Tabs ===== */
 const TABS=[['journey','Your OCIA journey'],['mass','The Mass'],['sacraments','Sacraments'],['believe','Believe'],['pray','Rosary and prayer'],['library','Prayer library'],['year','Church year'],['live','Live it'],['ask','Questions'],['defend','Defend the faith']];
-function tabs(){const bar=$('#tabbar');bar.innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="false" aria-controls="t-${k}">${l}</button>`).join('')+'<a href="/signs">Signs and wonders →</a>';
+function tabs(){const bar=$('#tabbar');bar.innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="false" aria-controls="t-${k}">${l}</button>`).join('')+'<a href="/bookshelf">Bookshelf →</a><a href="/signs" style="margin-left:0">Signs and wonders →</a>';
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t,true)});
  $$('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
  addEventListener('hashchange',()=>show(location.hash.slice(1),false));

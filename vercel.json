@@ -401,6 +401,36 @@
       "dest": "/previews/jay-steenkamp/catholic/index.html"
     },
     {
+      "src": "/bookshelf/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/bookshelf/index.html"
+    },
+    {
+      "src": "/bookshelf/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/bookshelf/index.html"
+    },
+    {
+      "src": "/bookshelf/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/bookshelf/index.html"
+    },
+    {
       "handle": "filesystem"
     }
   ]
