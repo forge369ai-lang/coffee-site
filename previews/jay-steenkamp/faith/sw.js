@@ -1,5 +1,5 @@
 // Service worker for Jay's faith pages: offline access for /catholic, /bookshelf and /signs.
-const V='faith-v2';
+const V='faith-v3';
 const PRE=['/catholic','/previews/jay-steenkamp/catholic/world.json','/bookshelf','/signs','/signs/temple','/previews/jay-steenkamp/faith/manifest.webmanifest','/previews/jay-steenkamp/faith/icon-192.png','/previews/jay-steenkamp/faith/apple-touch-icon.png'];
 const MINE=/^\/(catholic|bookshelf|signs)(\/|$)|^\/previews\/jay-steenkamp\/(catholic|bookshelf|signs|faith)\/|^\/previews\/jay-steenkamp\/favicon/;
 const CDN=/(^|\.)(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|wikimedia\.org)$/;
