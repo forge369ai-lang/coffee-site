@@ -1,0 +1,23 @@
+{
+  "id": "/catholic",
+  "name": "The Catholic Faith",
+  "short_name": "Faith",
+  "description": "Jay's journey to the Easter Vigil: OCIA, the Mass, prayer, the Rosary, foundations and defending the faith.",
+  "start_url": "/catholic?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07080f",
+  "theme_color": "#07080f",
+  "icons": [
+    {"src": "/previews/jay-steenkamp/faith/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/previews/jay-steenkamp/faith/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/previews/jay-steenkamp/faith/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Pray the Rosary", "url": "/catholic#pray"},
+    {"name": "Prayer library", "url": "/catholic#library"},
+    {"name": "Your bookshelf", "url": "/bookshelf"},
+    {"name": "Signs and wonders", "url": "/signs"}
+  ]
+}

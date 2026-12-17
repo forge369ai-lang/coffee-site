@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Catholic faith · Jay's journey home</title>
+<link rel="manifest" href="/previews/jay-steenkamp/faith/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Faith">
+<link rel="apple-touch-icon" href="/previews/jay-steenkamp/faith/apple-touch-icon.png">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/faith-sw.js',{scope:'/'}).catch(()=>{}))</script>
+
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#07080f">
 <link rel="icon" href="/previews/jay-steenkamp/favicon.svg" type="image/svg+xml">
@@ -369,7 +375,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 .reveal.vis{opacity:1;transform:none}
 </style></head><body>
 
-<div id="gate"><form id="gf"><div class="kick">A private study</div><h1>The Catholic faith</h1><p>Enter the password to continue.</p><label for="pw" style="position:absolute;left:-9999px">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button class="btn solid" type="submit">Enter</button><div id="err" role="alert"></div></form></div>
+<div id="gate"><form id="gf"><div class="kick">A private study</div><h1>The Catholic faith</h1><p>Enter the password to continue.</p><label for="pw" style="position:absolute;left:-9999px">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button class="btn solid" type="submit">Enter</button><div id="err" role="alert"></div><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:15px;color:#a7a194;cursor:pointer"><input type="checkbox" id="rem" checked style="accent-color:#d9b26a;width:17px;height:17px"> Remember me on this device</label></form></div>
 
 <div id="app" hidden>
 <header class="hero" id="top">
@@ -380,7 +386,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
     <h1>The <em>Catholic</em> faith</h1>
     <p class="sub">Your road from the first OCIA class to the waters of baptism, and everything you need along the way.</p>
     <div class="count" id="count" aria-label="Time until the Easter Vigil"></div>
-    <div class="acts"><button class="btn solid" data-go="journey">Begin your journey</button><button class="btn" data-go="pray">Pray the Rosary</button><button class="btn" data-go="mass">Walk through the Mass</button></div>
+    <div class="acts"><button class="btn solid" data-go="journey">Begin your journey</button><button class="btn" data-go="pray">Pray the Rosary</button><button class="btn" data-go="mass">Walk through the Mass</button><button class="btn" id="install" hidden>📲 Install the app</button></div>
   </div>
   <div class="scrollcue">Scroll</div>
 </header>
@@ -543,6 +549,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 </main>
 
 <div id="pm" role="dialog" aria-modal="true" aria-labelledby="pmt"><div class="bar"><button class="btn sm" id="pmx">✕ Close</button><span class="sp"></span><span class="tg" id="pmlang" hidden><button data-l="en" class="on">English</button><button data-l="la">Latin</button></span><button class="btn sm" id="pmstar" aria-pressed="false">☆ Favourite</button><button class="btn sm" id="pmcopy">Copy</button></div><div class="scroll"><div class="inner"><div class="flame"></div><div class="cat" id="pmc"></div><h3 id="pmt"></h3><div class="src" id="pms"></div><div class="txt" id="pmtx"></div><div class="nt" id="pmn"></div><label id="pmlearn" style="display:inline-flex;gap:8px;align-items:center;margin-top:20px;color:var(--gold2);cursor:pointer"><input type="checkbox" id="pml" style="accent-color:var(--gold);width:18px;height:18px"> I know this one by heart</label></div></div><div class="foot"><button class="btn sm" id="pmp">← Previous</button><span class="mute" id="pmi" style="align-self:center;font-size:14px"></span><button class="btn sm" id="pmnx">Next →</button></div></div>
+<div id="ioshelp" role="dialog" aria-modal="true" aria-labelledby="ioh" style="position:fixed;inset:0;z-index:120;background:rgba(0,0,0,.75);display:none;place-items:center;padding:20px"><div class="card" style="max-width:420px"><span class="tag">Install on iPhone</span><h4 id="ioh">Add Faith to your home screen</h4><ol style="padding-left:20px;color:#d4ccbd;margin:8px 0 14px"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol><p class="mute" style="font-size:15px">The Faith icon then opens full screen like any other app, and works offline.</p><button class="btn sm solid" id="iosclose">Got it</button></div></div>
 <footer><div class="wrap">A personal study page for Jay Steenkamp, compiled from the Catechism of the Catholic Church (CCC), the Code of Canon Law and the Rite of Christian Initiation of Adults. It's a study aid, not an official parish document. Where something depends on the parish, ask Fr Raphael. Scripture is cited by reference. Prayers are in their traditional public-domain English. · <a href="/bookshelf">Your bookshelf →</a> · <a href="/signs">Signs and wonders →</a></div></footer>
 </div>
 
@@ -557,7 +564,7 @@ function unlock(){$('#gate').remove();$('#app').hidden=false;start()}
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 $('#gf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#pw').value.trim();if(!v){err.textContent='Enter the password first.';return}
 let h='';try{h=await sha(v)}catch(x){err.textContent="This browser can't check the password here.";return}
-if(h===HASH){try{sessionStorage.setItem('sw-ok',HASH)}catch(x){}unlock()}else{err.textContent="That password isn't right.";$('#pw').select()}});
+if(h===HASH){try{sessionStorage.setItem('sw-ok',HASH);try{const r=document.getElementById('rem');if(!r||r.checked)localStorage.setItem('sw-ok',HASH)}catch(_){}}catch(x){}unlock()}else{err.textContent="That password isn't right.";$('#pw').select()}});
 $('#pw').addEventListener('input',()=>err.textContent='');
 
 /* ===== Liturgical engine ===== */
@@ -1017,7 +1024,14 @@ function sound(){const b=$('#sound');b.onclick=()=>{const a=ctx();if(!a)return;i
  a.resume();const g=a.createGain();g.gain.value=0;const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=700;f.Q.value=.6;g.connect(a.destination);f.connect(g);
  const o=[];[73.42,110,146.83,220,293.66,329.63].forEach((hz,i)=>{[-.15,.15].forEach(dt=>{const x=a.createOscillator();x.type=i<2?'sine':'triangle';x.frequency.value=hz*(1+dt/100);const xg=a.createGain();xg.gain.value=[.5,.35,.22,.14,.08,.05][i];const l=a.createOscillator(),lg=a.createGain();l.frequency.value=.05+i*.03;lg.gain.value=xg.gain.value*.4;l.connect(lg).connect(xg.gain);l.start();x.connect(xg).connect(f);x.start();o.push(x,l)})});
  g.gain.setTargetAtTime(.12,a.currentTime,1.5);drone={g,o};b.textContent='♪ Sanctuary tone: on';b.setAttribute('aria-pressed','true')}}
-try{if(sessionStorage.getItem('sw-ok')===HASH)unlock()}catch(e){}
+/* ===== Install ===== */
+(function(){const b=$('#install');if(!b)return;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(standalone)return;let ev=null;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(ios)b.hidden=false;
+ b.onclick=async()=>{if(ev){ev.prompt();try{await ev.userChoice}catch(_){}ev=null;b.hidden=true}else{$('#ioshelp').style.display='grid'}};
+ $('#iosclose').onclick=()=>$('#ioshelp').style.display='none';addEventListener('appinstalled',()=>b.hidden=true)})();
+
+try{if((sessionStorage.getItem('sw-ok')===HASH||localStorage.getItem('sw-ok')===HASH))unlock()}catch(e){}
 })();
 </script>
 </body></html>

@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Catholic bookshelf · Jay</title>
+<link rel="manifest" href="/previews/jay-steenkamp/faith/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Faith">
+<link rel="apple-touch-icon" href="/previews/jay-steenkamp/faith/apple-touch-icon.png">
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('/faith-sw.js',{scope:'/'}).catch(()=>{}))</script>
+
 <meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#0b0907">
 <link rel="icon" href="/previews/jay-steenkamp/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -68,7 +74,7 @@ section.grp{padding-top:36px}section.grp>h2{font-size:clamp(32px,4.5vw,46px);col
 .apps .card h4{font-size:22px;color:#fbf3e2}.apps .card p{font-size:16px;color:#d6ccb9;margin:4px 0 0}
 footer{border-top:1px solid var(--line);margin-top:60px;padding:28px 0 50px;color:var(--mute);font-size:15px}
 </style></head><body>
-<div id="gate"><form id="gf"><div class="kick">A private study</div><h1>Your bookshelf</h1><p>Enter the password to continue.</p><label for="pw" style="position:absolute;left:-9999px">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button class="btn solid" type="submit">Enter</button><div id="err" role="alert"></div></form></div>
+<div id="gate"><form id="gf"><div class="kick">A private study</div><h1>Your bookshelf</h1><p>Enter the password to continue.</p><label for="pw" style="position:absolute;left:-9999px">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Password"><button class="btn solid" type="submit">Enter</button><div id="err" role="alert"></div><label style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:15px;color:#a7a194;cursor:pointer"><input type="checkbox" id="rem" checked style="accent-color:#d9b26a;width:17px;height:17px"> Remember me on this device</label></form></div>
 <div id="app" hidden>
 <header class="top"><div class="wrap"><a href="/catholic">← The Catholic faith</a><a href="/signs">Signs and wonders →</a></div></header>
 <div class="hero wrap"><div class="kick">Catholic Bibles and books</div><h1>Your <em>bookshelf</em></h1>
@@ -105,7 +111,7 @@ const STATES=[['want','Want it'],['own','Own it'],['reading','Reading'],['read',
 let S=store.get('cath-books',{}),F='All';
 async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function unlock(){$('#gate').remove();$('#app').hidden=false;start()}
-$('#gf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#pw').value.trim();if(!v){$('#err').textContent='Enter the password first.';return}let h='';try{h=await sha(v)}catch(x){$('#err').textContent="This browser can't check the password here.";return}if(h===HASH){try{sessionStorage.setItem('sw-ok',HASH)}catch(x){}unlock()}else{$('#err').textContent="That password isn't right."}});
+$('#gf').addEventListener('submit',async e=>{e.preventDefault();const v=$('#pw').value.trim();if(!v){$('#err').textContent='Enter the password first.';return}let h='';try{h=await sha(v)}catch(x){$('#err').textContent="This browser can't check the password here.";return}if(h===HASH){try{sessionStorage.setItem('sw-ok',HASH);try{const r=document.getElementById('rem');if(!r||r.checked)localStorage.setItem('sw-ok',HASH)}catch(_){}}catch(x){}unlock()}else{$('#err').textContent="That password isn't right."}});
 const owned=id=>['own','reading','read'].includes(S[id]);
 function start(){
  const secs=[...new Set(BOOKS.map(b=>b.sec))];
@@ -127,6 +133,6 @@ function draw(){
  const vis=BOOKS.filter(b=>F==='All'||b.sec===F||(F==='Start here'&&b.tier==='Start here')||(F==='On my list'&&S[b.id]==='want')||(F==='Owned'&&owned(b.id)));
  const secs=[...new Set(vis.map(b=>b.sec))];
  $('#groups').innerHTML=vis.length?secs.map(s=>`<section class="grp"><h2>${esc(s)}</h2>${vis.filter(b=>b.sec===s).map(b=>`<article class="item ${owned(b.id)?'own':''}" id="b-${b.id}"><div class="bar" style="background:${b.col}"></div><div><div class="tier">${esc(b.tier)}</div><h4>${esc(b.t)}</h4><div class="au">${esc(b.a)}</div><p>${esc(b.why)}</p>${b.tip?`<p class="tip">${esc(b.tip)}</p>`:''}</div><div class="st" role="group" aria-label="Status of ${esc(b.t)}">${STATES.map(([k,l])=>`<button data-id="${b.id}" data-s="${k}" class="${S[b.id]===k?'on':''}" aria-pressed="${S[b.id]===k}">${l}</button>`).join('')}</div></article>`).join('')}</section>`).join(''):'<p class="mute" style="padding:30px 0">Nothing here yet.</p>'}
-try{if(sessionStorage.getItem('sw-ok')===HASH)unlock()}catch(e){}
+try{if((sessionStorage.getItem('sw-ok')===HASH||localStorage.getItem('sw-ok')===HASH))unlock()}catch(e){}
 })();
 </script></body></html>

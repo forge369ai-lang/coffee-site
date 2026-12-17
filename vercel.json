@@ -431,6 +431,48 @@
       "dest": "/previews/jay-steenkamp/bookshelf/index.html"
     },
     {
+      "src": "/faith-sw.js",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "headers": {
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/"
+      },
+      "dest": "/previews/jay-steenkamp/faith/sw.js"
+    },
+    {
+      "src": "/faith-sw.js",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "headers": {
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/"
+      },
+      "dest": "/previews/jay-steenkamp/faith/sw.js"
+    },
+    {
+      "src": "/faith-sw.js",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "headers": {
+        "Cache-Control": "no-cache",
+        "Service-Worker-Allowed": "/"
+      },
+      "dest": "/previews/jay-steenkamp/faith/sw.js"
+    },
+    {
       "handle": "filesystem"
     }
   ]
