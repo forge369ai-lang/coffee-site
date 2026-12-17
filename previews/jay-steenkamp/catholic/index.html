@@ -372,7 +372,7 @@ details.pr .body label{display:inline-flex;gap:8px;align-items:center;font:15px 
 .fq .opts button:disabled{cursor:default}
 
 /* history */
-.hmode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.hmode{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:14px}
 .hmode button{border:0;background:none;padding:8px 16px;font-size:15px;color:var(--mute)}.hmode button.on{background:var(--gold);color:#1b1408;font-weight:600}
 .mapwrap{position:relative;background:radial-gradient(ellipse at 50% 40%,#101a2c,#070a12 75%);border:1px solid var(--line);border-radius:20px;overflow:hidden}
 #wmap{display:block;width:100%;height:auto}
@@ -387,7 +387,7 @@ details.pr .body label{display:inline-flex;gap:8px;align-items:center;font:15px 
 .evcard h4{font-size:26px;color:#fbf3e2;margin:2px 0 4px}.evcard p{margin:0;color:#d4ccbd;font-size:16.5px}
 .evcard .ctl{display:flex;gap:8px}
 #evrange{width:100%;margin-top:14px;accent-color:var(--gold)}
-.mlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:14.5px;color:var(--mute)}.mlegend span{display:inline-flex;gap:7px;align-items:center}.mlegend i{width:12px;height:12px;border-radius:3px}
+.mlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:14.5px;color:var(--mute)}.mlegend span{display:inline-flex;gap:7px;align-items:center}.mlegend i{width:14px;height:14px;border-radius:3px;border:1px solid rgba(255,255,255,.15)}
 .treewrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:#0a0c16;-webkit-overflow-scrolling:touch}
 #tree{display:block}
 #tree .lane{cursor:pointer;outline:none}#tree .lane:focus-visible .bar{stroke-width:9}
@@ -541,10 +541,10 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 <section class="panel" id="t-history" hidden><div class="wrap">
   <div class="phead"><div class="kick">Two thousand years</div><h2>Faith through history</h2><p>How the Gospel spread from an upper room in Jerusalem to every continent, and how the Christian family tree branched over twenty centuries, all the way to your own path into the Church.</p></div>
   <div class="sec" style="margin-top:0"><h3>The faith spreads</h3><p class="lead">Press play, or drag the slider, to watch the Gospel travel the world. Lit countries are lands where the faith had taken root by that date. The dates are approximate, and some places later lost their Christian majority.</p>
-   <div class="hmode" id="hmode"><button data-m="spread" class="on">Through history</button><button data-m="today">Today</button></div>
+   <div class="hmode" id="hmode" role="group" aria-label="Map view"><button data-m="spread" class="on">Through history</button><button data-m="christian">Christian traditions</button><button data-m="faiths">World religions</button></div>
    <div class="mapwrap"><svg id="wmap" role="img" aria-label="World map"></svg><div class="mapyear" id="myear"></div></div>
    <div id="mapctl"><input type="range" id="evrange" min="0" value="0" aria-label="Timeline"><div class="evcard"><div><span class="kick" id="evk"></span><h4 id="evt"></h4><p id="evd"></p></div><div class="ctl"><button class="btn sm" id="evp" aria-label="Previous">←</button><button class="btn sm solid" id="evplay">▶ Play</button><button class="btn sm" id="evn" aria-label="Next">→</button></div></div></div>
-   <div class="mlegend" id="mleg" hidden></div>
+   <div class="mlegend" id="mleg"></div>
   </div>
   <div class="sec"><h3>The family tree</h3><p class="lead">Every major branch of Christianity, and its two sister faiths, on one timeline. Tap any branch to learn about it. Scroll sideways on a phone. The time scale stretches after 1500 to make room for the many Protestant branches.</p>
    <div class="treewrap"><svg id="tree" role="img" aria-label="Family tree of Christianity"></svg></div>
@@ -1064,21 +1064,36 @@ function history(){
  let loaded=false;const go=()=>{if(loaded)return;loaded=true;fetch('/previews/jay-steenkamp/catholic/world.json').then(r=>r.json()).then(map).catch(()=>{$('#wmap').outerHTML='<p class="mute" style="padding:30px">The map needs a connection the first time it loads.</p>'})};
  new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){go();o.disconnect()}}).observe($('.mapwrap'))}
 function map(M){const svg=$('#wmap');svg.setAttribute('viewBox',`0 0 ${M.W} ${M.H}`);
- const TC={cath:['#d9b26a','Catholic'],prot:['#4f9d69','Protestant'],orth:['#c2413f','Eastern Orthodox'],orient:['#4a79c4','Oriental Orthodox'],mixed:['#a08a5a','Christian and Muslim, about even'],islam:['#2f6a50','Islam'],hindu:['#c0702a','Hinduism'],buddh:['#b0a060','Buddhism'],jew:['#5b8fd6','Judaism'],none:['#4a4f63','No religion or folk religion']};
- svg.innerHTML=`<g id="ctry">${M.C.map((c,i)=>`<path data-i="${i}" d="${c.d}"><title>${esc(c.n)}</title></path>`).join('')}</g><g id="pins"></g>`;
- const paths=$$('#ctry path');let mode='spread',k=0,timer=null;
- const R=$('#evrange');R.max=M.P.length-1;
- function draw(){if(mode==='today'){paths.forEach((p,i)=>{const c=M.C[i];p.style.fill=c.c?TC[c.c][0]:'#1a1e2c'});$('#pins').innerHTML='';$('#myear').textContent='Today';return}
+ const NONE='#1a1e2c',CTX='#2b3042';
+ const ERAS=[[100,'Apostolic age (to AD 100)','#9dc8f7'],[500,'Early Church (100 to 500)','#84b9f3'],[1000,'Early Middle Ages (500 to 1000)','#519ced'],[1500,'Middle Ages (1000 to 1500)','#257de0'],[1800,'Age of exploration (1500 to 1800)','#1b64be'],[3000,'Modern missions (1800 to today)','#1757ac']];
+ const era=y=>ERAS.find(e=>y<=e[0]);
+ const VIEWS={christian:{cath:['#338ced','Catholic'],prot:['#e76624','Protestant'],orth:['#00a888','Orthodox (Eastern and Oriental)'],orient:['#00a888',null],mixed:['url(#stripeP)','About half Christian, half Muslim']},
+  faiths:{islam:['#338ced','Islam'],hindu:['#e76624','Hinduism or Buddhism'],buddh:['#e76624',null],none:['#00a888','No religion or folk religion'],mixed:['url(#stripeI)','About half Muslim, half Christian'],jew:['url(#stripeJ)','Judaism (Israel)']}};
+ const CNAME={cath:'Catholic',prot:'Protestant',orth:'Eastern Orthodox',orient:'Oriental Orthodox',mixed:'Christian and Muslim, about even',islam:'Islam',hindu:'Hinduism',buddh:'Buddhism',jew:'Judaism',none:'No religion or folk religion'};
+ const CHR=new Set(['cath','prot','orth','orient']);
+ svg.innerHTML=`<defs><pattern id="stripeP" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${CTX}"/><rect width="3" height="6" fill="#e76624"/></pattern><pattern id="stripeI" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="${CTX}"/><rect width="3" height="6" fill="#338ced"/></pattern><pattern id="stripeJ" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><rect width="5" height="5" fill="${CTX}"/><rect width="2" height="5" fill="#efe6d6"/></pattern><pattern id="stripeC" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><rect width="6" height="6" fill="#1f2333"/><rect width="1.5" height="6" fill="#4a5068"/></pattern></defs><g id="ctry">${M.C.map((c,i)=>`<path data-i="${i}" d="${c.d}"/>`).join('')}</g><g id="pins"></g>`;
+ const paths=$$('#ctry path');let mode='spread',k=0,timer=null;const R=$('#evrange');R.max=M.P.length-1;
+ const tip=document.createElement('div');tip.style.cssText='position:absolute;pointer-events:none;background:rgba(7,8,15,.92);border:1px solid #3a3f5c;border-radius:10px;padding:6px 10px;font-size:14px;color:#efe6d6;display:none;max-width:240px;z-index:3';$('.mapwrap').appendChild(tip);
+ const desc=i=>{const c=M.C[i];if(mode==='spread'){const e=M.P[k];if(c.y==null||c.y>e.y)return`<b>${esc(c.n)}</b><br><span style="color:#a7a194">Not yet reached in this story</span>`;const ev=M.P.find(q=>q.y===c.y);return`<b>${esc(c.n)}</b><br>From about ${c.y<1000?'AD ':''}${c.y}: ${esc(ev?ev.t:'')}`}return`<b>${esc(c.n)}</b><br>${c.c?esc(CNAME[c.c]):'No data'}`};
+ const showTip=(ev,i)=>{const r=$('.mapwrap').getBoundingClientRect();tip.innerHTML=desc(i);tip.style.display='block';let x=ev.clientX-r.left+12,y=ev.clientY-r.top+12;if(x>r.width-200)x-=210;tip.style.left=x+'px';tip.style.top=y+'px'};
+ svg.addEventListener('pointermove',e=>{const p=e.target.closest('#ctry path');if(p)showTip(e,+p.dataset.i);else tip.style.display='none'});
+ svg.addEventListener('pointerleave',()=>tip.style.display='none');svg.addEventListener('click',e=>{const p=e.target.closest('#ctry path');if(p)showTip(e,+p.dataset.i)});
+ function legend(){let items,note;
+  if(mode==='spread'){items=[['#f3d79b','Reached at this step'],...ERAS.map(e=>[e[2],e[1]]),[NONE,'Not yet reached']];note='Shaded by the era in which the faith took root. Tap a country for its story.'}
+  else{const V=VIEWS[mode];items=Object.values(V).filter(v=>v[1]).map(v=>[v[0].startsWith('url')?(v[0].includes('J')?'repeating-linear-gradient(135deg,#efe6d6 0 2px,#2b3042 2px 5px)':v[0].includes('I')?'repeating-linear-gradient(45deg,#338ced 0 3px,#2b3042 3px 6px)':'repeating-linear-gradient(45deg,#e76624 0 3px,#2b3042 3px 6px)'):v[0],v[1]]);
+   items.push(mode==='christian'?[CTX,'Not mainly Christian (see World religions)']:['repeating-linear-gradient(135deg,#4a5068 0 1.5px,#1f2333 1.5px 6px)','Mainly Christian (see Christian traditions)']);note='The largest religious group in each country, approximate. Tap a country for details.'}
+  $('#mleg').innerHTML=items.map(([c,l])=>`<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')+`<span class="mute" style="flex-basis:100%">${note}</span>`}
+ function draw(){legend();tip.style.display='none';
+  if(mode!=='spread'){const V=VIEWS[mode];paths.forEach((p,i)=>{const c=M.C[i].c;p.style.fill=V[c]?V[c][0]:(mode==='faiths'&&CHR.has(c)?'url(#stripeC)':c?CTX:NONE)});$('#pins').innerHTML='';$('#myear').textContent='Today';return}
   const e=M.P[k],yr=e.y;
-  paths.forEach((p,i)=>{const c=M.C[i];p.style.fill=c.y!=null&&c.y<=yr?(c.y===yr?'#f3d79b':'#b8914a'):'#1a1e2c'});
+  paths.forEach((p,i)=>{const c=M.C[i];p.style.fill=c.y!=null&&c.y<=yr?(c.y===yr?'#f3d79b':era(c.y)[2]):NONE});
   $('#pins').innerHTML=M.P.slice(0,k+1).map((q,j)=>j===k?`<circle class="pulse" cx="${q.x}" cy="${q.yy}" r="8"/><circle class="pin cur" cx="${q.x}" cy="${q.yy}" r="5"/>`:`<circle class="pin" cx="${q.x}" cy="${q.yy}" r="3"><title>${q.y}: ${esc(q.t)}</title></circle>`).join('');
   $('#myear').textContent=yr<0?'c. '+(-yr)+' BC':(yr<1000?'AD ':'')+yr;
   $('#evk').textContent=(k+1)+' of '+M.P.length;$('#evt').textContent=e.t;$('#evd').textContent=e.d;R.value=k;$('#evp').disabled=!k;$('#evn').disabled=k===M.P.length-1}
  const stop=()=>{clearInterval(timer);timer=null;$('#evplay').textContent='▶ Play'};
  $('#evplay').onclick=()=>{if(timer){stop();return}if(k===M.P.length-1)k=0;$('#evplay').textContent='❚❚ Pause';timer=setInterval(()=>{if(k>=M.P.length-1){stop();return}k++;draw()},2600);draw()};
  $('#evp').onclick=()=>{stop();if(k){k--;draw()}};$('#evn').onclick=()=>{stop();if(k<M.P.length-1){k++;draw()}};R.oninput=()=>{stop();k=+R.value;draw()};
- $('#hmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stop();mode=b.dataset.m;$$('#hmode button').forEach(x=>x.classList.toggle('on',x===b));$('#mapctl').hidden=mode==='today';$('#mleg').hidden=mode!=='today';draw()};
- $('#mleg').innerHTML=Object.values(TC).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')+'<span class="mute" style="flex-basis:100%">Largest religious group in each country, approximate. For Christian countries, the largest tradition.</span>';
+ $('#hmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stop();mode=b.dataset.m;$$('#hmode button').forEach(x=>x.classList.toggle('on',x===b));$('#mapctl').hidden=mode!=='spread';draw()};
  draw()}
 /* ===== Year wheel ===== */
 function year(){const y=NOW.getFullYear();let s0=advent1(y);if(NOW<s0)s0=advent1(y-1);const s1=advent1(s0.getFullYear()+1);const N=diff(s0,s1);
