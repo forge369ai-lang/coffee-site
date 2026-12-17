@@ -370,6 +370,37 @@ details.pr .body label{display:inline-flex;gap:8px;align-items:center;font:15px 
 .fq .opts button.ok{border-color:#4f9d69;background:rgba(79,157,105,.18)}
 .fq .opts button.no{border-color:#c2413f;background:rgba(194,65,63,.15)}
 .fq .opts button:disabled{cursor:default}
+
+/* history */
+.hmode{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-bottom:14px}
+.hmode button{border:0;background:none;padding:8px 16px;font-size:15px;color:var(--mute)}.hmode button.on{background:var(--gold);color:#1b1408;font-weight:600}
+.mapwrap{position:relative;background:radial-gradient(ellipse at 50% 40%,#101a2c,#070a12 75%);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#wmap{display:block;width:100%;height:auto}
+#wmap path{stroke:#07080f;stroke-width:.5;transition:fill .6s}
+#wmap .pin{fill:var(--gold2);stroke:#1b1408;stroke-width:1}
+#wmap .pin.cur{fill:#fff}
+#wmap .pulse{fill:none;stroke:var(--gold2);stroke-width:2;animation:pulse 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(2.6)}}
+.mapyear{position:absolute;left:18px;top:12px;font:600 clamp(34px,6vw,64px)/1 "Cormorant Garamond",serif;color:#fbf3e2;text-shadow:0 2px 20px #000;pointer-events:none}
+.evcard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:14px;padding:18px 20px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+@media (max-width:640px){.evcard{grid-template-columns:1fr}}
+.evcard h4{font-size:26px;color:#fbf3e2;margin:2px 0 4px}.evcard p{margin:0;color:#d4ccbd;font-size:16.5px}
+.evcard .ctl{display:flex;gap:8px}
+#evrange{width:100%;margin-top:14px;accent-color:var(--gold)}
+.mlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px;font-size:14.5px;color:var(--mute)}.mlegend span{display:inline-flex;gap:7px;align-items:center}.mlegend i{width:12px;height:12px;border-radius:3px}
+.treewrap{overflow-x:auto;border:1px solid var(--line);border-radius:20px;background:#0a0c16;-webkit-overflow-scrolling:touch}
+#tree{display:block}
+#tree .lane{cursor:pointer;outline:none}#tree .lane:focus-visible .bar{stroke-width:9}
+#tree .lane:hover .bar,#tree .lane.on .bar{stroke-width:9}
+#tree .lane.on text.nm{fill:#fff}
+#tree text{font-family:Spectral,serif}
+.tinfo{margin-top:14px}
+.adh{display:grid;gap:10px}
+.adh .row{display:grid;grid-template-columns:190px 1fr;gap:14px;align-items:center}
+@media (max-width:640px){.adh .row{grid-template-columns:1fr;gap:4px}}
+.adh .nm{font-size:16px;color:#e6dece}.adh .nm small{display:block;color:var(--mute);font-size:13px}
+.adh .bar{height:26px;border-radius:6px;position:relative;min-width:4px}
+.adh .bar span{position:absolute;left:calc(100% + 8px);top:2px;white-space:nowrap;font-size:14.5px;color:var(--gold2)}
 footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);font-size:15px}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}
 .reveal.vis{opacity:1;transform:none}
@@ -505,6 +536,24 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
   <p class="refs" style="margin-top:26px">Texts are traditional public-domain English, the King James or Douay-Rheims Bible, or wording written for this page. Each one is labelled. Where the Mass uses a newer translation, the prayer says so.</p>
 </div></section>
 
+
+<!-- HISTORY -->
+<section class="panel" id="t-history" hidden><div class="wrap">
+  <div class="phead"><div class="kick">Two thousand years</div><h2>Faith through history</h2><p>How the Gospel spread from an upper room in Jerusalem to every continent, and how the Christian family tree branched over twenty centuries, all the way to your own path into the Church.</p></div>
+  <div class="sec" style="margin-top:0"><h3>The faith spreads</h3><p class="lead">Press play, or drag the slider, to watch the Gospel travel the world. Lit countries are lands where the faith had taken root by that date. The dates are approximate, and some places later lost their Christian majority.</p>
+   <div class="hmode" id="hmode"><button data-m="spread" class="on">Through history</button><button data-m="today">Today</button></div>
+   <div class="mapwrap"><svg id="wmap" role="img" aria-label="World map"></svg><div class="mapyear" id="myear"></div></div>
+   <div id="mapctl"><input type="range" id="evrange" min="0" value="0" aria-label="Timeline"><div class="evcard"><div><span class="kick" id="evk"></span><h4 id="evt"></h4><p id="evd"></p></div><div class="ctl"><button class="btn sm" id="evp" aria-label="Previous">←</button><button class="btn sm solid" id="evplay">▶ Play</button><button class="btn sm" id="evn" aria-label="Next">→</button></div></div></div>
+   <div class="mlegend" id="mleg" hidden></div>
+  </div>
+  <div class="sec"><h3>The family tree</h3><p class="lead">Every major branch of Christianity, and its two sister faiths, on one timeline. Tap any branch to learn about it. Scroll sideways on a phone. The time scale stretches after 1500 to make room for the many Protestant branches.</p>
+   <div class="treewrap"><svg id="tree" role="img" aria-label="Family tree of Christianity"></svg></div>
+   <div class="card glow tinfo" id="tinfo"></div></div>
+  <div class="sec"><h3>How many today?</h3><p class="lead">Rounded estimates. Religious counts vary between sources, so treat these as approximate.</p>
+   <div class="card"><span class="tag">The Christian family</span><div class="adh" id="adh1" style="margin-top:12px"></div></div>
+   <div class="card" style="margin-top:14px"><span class="tag">World religions, 2020</span><div class="adh" id="adh2" style="margin-top:12px"></div></div>
+   <p class="refs" style="margin-top:12px">Catholics: Annuario Pontificio 2026 (baptised Catholics at the end of 2024). World religions: Pew Research Center, "How the Global Religious Landscape Changed From 2010 to 2020" (2025). Other Christian figures: denominational bodies and the Center for the Study of Global Christianity, rounded.</p></div>
+</div></section>
 <!-- DEFEND -->
 <section class="panel" id="t-defend" hidden><div class="wrap">
   <div class="phead"><div class="kick">Apologetics · 1 Peter 3:15</div><h2>Defend the faith</h2><p>The common objections to Catholicism, especially the ones taught in anti-Catholic ministries, answered from the Bible, the early Church and the Catechism. Each one starts with a line you can say back, then opens into the full case.</p></div>
@@ -607,7 +656,7 @@ function start(){
  $('#today').textContent='Today: '+ld.label+' · '+(ld.col==='white'?'white & gold':ld.col);
  $('#ynow').textContent=ld.label+', and the colour is '+(ld.col==='white'?'white':ld.col);
  rose(c);countdown();setInterval(countdown,1000);
- tabs();journey();mass();sacraments();creed();rosary();prayers();candles();library();year();colours();live();ask();defend();foundations();sound();
+ tabs();journey();mass();sacraments();creed();rosary();prayers();candles();library();year();colours();live();ask();defend();foundations();history();sound();
 }
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 
@@ -653,7 +702,7 @@ function countdown(){const ms=VIGILT-new Date();const el=$('#count');if(ms<=0){e
  el.innerHTML=[[d,'days'],[h,'hours'],[m,'minutes'],[s,'seconds']].map(([v,l])=>`<div><b>${String(v).padStart(l==='days'?1:2,'0')}</b><span>${l}</span></div>`).join('')+'';el.setAttribute('aria-label',d+' days until the Easter Vigil on 27 March 2027')}
 
 /* ===== Tabs ===== */
-const TABS=[['journey','Your OCIA journey'],['mass','The Mass'],['sacraments','Sacraments'],['believe','Believe'],['foundations','Foundations'],['pray','Rosary and prayer'],['library','Prayer library'],['year','Church year'],['live','Live it'],['ask','Questions'],['defend','Defend the faith']];
+const TABS=[['journey','Your OCIA journey'],['mass','The Mass'],['sacraments','Sacraments'],['believe','Believe'],['foundations','Foundations'],['pray','Rosary and prayer'],['library','Prayer library'],['year','Church year'],['live','Live it'],['history','History'],['ask','Questions'],['defend','Defend the faith']];
 function tabs(){const bar=$('#tabbar');bar.innerHTML=TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="false" aria-controls="t-${k}">${l}</button>`).join('')+'<a href="/bookshelf">Bookshelf →</a><a href="/signs" style="margin-left:0">Signs and wonders →</a>';
  bar.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t,true)});
  $$('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
@@ -969,6 +1018,68 @@ function foundations(){let K=store.get('cath-found',{});
   $$('#fquiz .opts button').forEach(b=>b.onclick=()=>{tot++;const ok=b.textContent===Q.a;if(ok)score++;$$('#fquiz .opts button').forEach(x=>{x.disabled=true;if(x.textContent===Q.a)x.classList.add('ok')});if(!ok)b.classList.add('no');$('#fqr').innerHTML=(ok?'Right! ':'Not quite. ')+`From <a href="#f-${Q.from.id}" data-j="${Q.from.id}">${esc(Q.from.title)}</a>.`;$('#fquiz .kick').textContent=`Quiz yourself · ${score} of ${tot} right`});
   $('#fqn').onclick=show;$('#fqr').onclick=e=>{const a=e.target.closest('a');if(a){e.preventDefault();document.getElementById('f-'+a.dataset.j).scrollIntoView({behavior:'smooth'})}}}
  show()}
+
+/* ===== History ===== */
+const LANES=[
+ {id:'judaism',n:'Judaism',f:-40,c:'#5b8fd6',info:'The faith of Abraham, Moses and the prophets, and of Jesus, Mary and the Apostles. After the Temple was destroyed in AD 70, Rabbinic Judaism developed around the synagogue and the Talmud.',num:'About 15 million',rel:'Our "elder brothers in faith." The Church teaches that God\'s covenant with the Jewish people has never been revoked (CCC 839; Romans 11:29).',dots:[[70,'The Temple is destroyed']]},
+ {id:'catholic',n:'Catholic Church',f:33,c:'#d9b26a',info:'The Church founded on Peter and the Apostles at Pentecost, in communion with the Bishop of Rome. It claims unbroken continuity from the apostolic Church.',num:'1.42 billion',rel:'Your Church from 27 March 2027.',dots:[[325,'Nicaea'],[451,'Chalcedon'],[1054,'Great Schism'],[1545,'Council of Trent'],[1870,'Vatican I'],[1962,'Vatican II'],[2025,'Pope Leo XIV']]},
+ {id:'eastcath',n:'Eastern Catholic Churches',f:1182,p:'catholic',c:'#f0d590',info:'Twenty-three Eastern churches (Maronite, Ukrainian Greek Catholic, Melkite, Chaldean, Syro-Malabar and others) with their own ancient liturgies, in full communion with the Pope. The Maronites never broke communion at all.',num:'About 18 million',rel:'Fully Catholic: the same faith and sacraments, with Eastern traditions. Married priests are normal here.',dots:[[1182,'Maronites'],[1552,'Chaldeans'],[1596,'Union of Brest (Ukrainians)'],[1724,'Melkites']]},
+ {id:'orthodox',n:'Eastern Orthodox',f:1054,p:'catholic',c:'#c2413f',info:'The churches of the Byzantine East (Greek, Russian, Serbian, Romanian and others) that broke communion with Rome in 1054, chiefly over the authority of the Pope and the words added to the Creed. They also claim continuity with the apostolic Church.',num:'About 220 million',rel:'The closest of all to Catholics: true sacraments and apostolic succession (CCC 838). The excommunications of 1054 were lifted in 1965.',dots:[[1453,'Fall of Constantinople'],[1589,'Moscow Patriarchate'],[1965,'Excommunications lifted']]},
+ {id:'oriental',n:'Oriental Orthodox',f:451,p:'catholic',c:'#4a79c4',info:'The Coptic, Ethiopian, Eritrean, Armenian, Syriac and Malankara churches, which did not accept the Council of Chalcedon\'s wording about Christ\'s two natures. They are some of the most ancient churches on earth.',num:'About 60 million',rel:'True sacraments and apostolic succession. In 1973 Pope Paul VI and Pope Shenouda III signed a common declaration of faith in Christ.',dots:[[1973,'Common declaration with Rome']]},
+ {id:'east',n:'Church of the East',f:431,p:'catholic',c:'#7fb3d5',info:'The great church of Persia, which after the Council of Ephesus went its own way and once stretched along the Silk Road to China and India.',num:'Fewer than 1 million',rel:'In 1994 Pope John Paul II and Patriarch Dinkha IV declared that they share the same faith in Christ.',dots:[[635,'Reaches China'],[1994,'Common declaration']]},
+ {id:'arian',n:'Arianism',f:325,t:700,p:'catholic',c:'#777',dash:1,info:'Taught that the Son was a created being, not truly God. Condemned at Nicaea in 325, it survived among the Goths and Lombards before dying out.',num:'Extinct',rel:'Its central idea returns in some modern movements.',dots:[]},
+ {id:'lutheran',n:'Lutheran',f:1517,p:'catholic',c:'#4f9d69',info:'Began with Martin Luther\'s 95 Theses in Wittenberg. It kept much of the liturgy, and belief in Christ\'s presence in the Eucharist.',num:'About 77 million',rel:'In 1999 Lutherans and Catholics signed the Joint Declaration on the Doctrine of Justification.',dots:[[1530,'Augsburg Confession'],[1999,'Joint Declaration']]},
+ {id:'reformed',n:'Reformed and Presbyterian',f:1519,p:'catholic',c:'#e08a3a',info:'Zwingli in Zurich, then Calvin in Geneva and Knox in Scotland. Includes the Dutch Reformed churches brought to South Africa in 1652.',num:'About 100 million',rel:'Valid baptism. Separated brethren.',dots:[[1536,'Calvin\'s Institutes'],[1560,'Scotland'],[1652,'Arrives at the Cape']]},
+ {id:'anabaptist',n:'Anabaptists',f:1525,p:'reformed',c:'#9a8a60',info:'The "radical Reformation": believers\' baptism only, and nonviolence. Includes the Mennonites and the Amish.',num:'About 2 million',rel:'Separated brethren.',dots:[[1536,'Menno Simons'],[1693,'Amish']]},
+ {id:'anglican',n:'Anglican',f:1534,p:'catholic',c:'#9a6ac0',info:'Began when Henry VIII broke with Rome. It mixes Catholic forms with Protestant teaching. Includes the Church of England and the Anglican Church of Southern Africa.',num:'About 85 million',rel:'Since 2009, groups of Anglicans can enter the Catholic Church with their own traditions (the Ordinariates).',dots:[[1549,'Book of Common Prayer'],[2009,'Ordinariates']]},
+ {id:'baptist',n:'Baptists',f:1609,p:'anglican',c:'#6aa0c0',info:'English Separatists who rejected infant baptism. Today one of the largest Protestant families, especially in the USA.',num:'About 50 million (Baptist World Alliance)',rel:'Separated brethren.',dots:[]},
+ {id:'methodist',n:'Methodists',f:1738,p:'anglican',c:'#c06a8a',info:'John and Charles Wesley\'s revival within the Church of England, which became separate churches after 1784.',num:'About 80 million',rel:'Separated brethren.',dots:[[1784,'Separate church']]},
+ {id:'apostolic',n:'Apostolic churches',f:1832,p:'reformed',c:'#c9b458',info:'Began with the Catholic Apostolic Church in London (1832), which appointed new "apostles." It gave rise to the New Apostolic Church (1863), and in 1926 to the Old Apostolic Church in Cape Town.',num:'Several million, mostly in Africa',rel:'Your childhood church. The Catholic Church holds that apostolic authority passes by succession from the Twelve, not by new appointment.',dots:[[1863,'New Apostolic'],[1926,'Old Apostolic (Cape Town)']],me:1},
+ {id:'pentecostal',n:'Pentecostal and charismatic',f:1906,p:'methodist',c:'#e0608a',info:'Born at Azusa Street, Los Angeles, from the Holiness movement: an emphasis on the gifts of the Spirit. Many independent and charismatic churches belong to this family.',num:'Hundreds of millions, fast-growing in Africa and Latin America',rel:'Separated brethren. Since 1967 there has also been a Catholic Charismatic Renewal.',dots:[[1914,'Assemblies of God'],[1967,'Catholic Charismatic Renewal']]},
+ {id:'nontrin',n:'Non-Trinitarian movements',f:1830,c:'#888',dash:1,info:'The Latter-day Saints (1830) and the Jehovah\'s Witnesses (1870s). Both deny the Trinity as defined at Nicaea.',num:'About 25 million together',rel:'Not counted as Christian by the historic churches. Their baptism isn\'t recognised by the Catholic Church.',dots:[]},
+ {id:'islam',n:'Islam',f:610,c:'#2f8a5a',info:'Founded by Muhammad in Arabia from 610. Muslims worship the one God, honour Abraham, Mary and Jesus as a prophet, but deny that Jesus is God or that He died on the cross.',num:'About 2 billion',rel:'The Church says Muslims "together with us adore the one, merciful God" (CCC 841), while proclaiming Christ as Lord.',dots:[[622,'The Hijra']]}];
+function history(){
+ // tree
+ const X=y=>12+(y<1500?(y+40)*0.5:770+(y-1500)*1.6),RH=46,TOP=44,W=Math.ceil(X(2032))+70,H=TOP+LANES.length*RH+20;
+ const svg=$('#tree');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('width',W);svg.setAttribute('height',H);
+ const idx={};LANES.forEach((l,i)=>idx[l.id]=i);const Y=i=>TOP+i*RH+28;
+ let h='';[0,500,1000,1500,1600,1700,1800,1900,2000].forEach(y=>{h+=`<line x1="${X(y)}" y1="${TOP-6}" x2="${X(y)}" y2="${H-10}" stroke="#1d2133" stroke-width="1"/><text x="${X(y)}" y="${TOP-14}" fill="#8f8a80" font-size="12" text-anchor="middle">${y===0?'AD 1':y}</text>`});
+ const now=new Date().getFullYear();h+=`<line x1="${X(now)}" y1="${TOP-6}" x2="${X(now)}" y2="${H-10}" stroke="#d9b26a" stroke-dasharray="3 5"/><text x="${X(now)}" y="${TOP-14}" fill="#d9b26a" font-size="12" text-anchor="middle">Today</text>`;
+ LANES.forEach((l,i)=>{const y=Y(i),x0=X(l.f),x1=X(l.t||now);
+  if(l.p!=null){const py=Y(idx[l.p]);h+=`<path d="M${x0-14} ${py} C${x0-2} ${py},${x0-12} ${y},${x0} ${y}" fill="none" stroke="${l.c}" stroke-width="3" opacity=".8"/>`}
+  h+=`<g class="lane" data-i="${i}" tabindex="0" role="button" aria-label="${esc(l.n)}"><rect x="${x0-6}" y="${y-26}" width="${x1-x0+12}" height="40" fill="transparent"/><line class="bar" x1="${x0}" y1="${y}" x2="${x1}" y2="${y}" stroke="${l.c}" stroke-width="6" stroke-linecap="round" ${l.dash?'stroke-dasharray="6 7"':''}/>`+
+   `<text class="nm" x="${x0+2}" y="${y-10}" fill="${l.me?'#f3d79b':'#e6dece'}" font-size="15" font-weight="600">${esc(l.n)}${l.me?' · your childhood':''}</text>`+
+   l.dots.map(([dy,dl])=>`<circle cx="${X(dy)}" cy="${y}" r="5" fill="#0a0c16" stroke="${l.c}" stroke-width="2.5"><title>${dy}: ${esc(dl)}</title></circle>`).join('')+`</g>`});
+ // your path
+ const ya=Y(idx.apostolic),yc=Y(idx.catholic),xp=X(2027);
+ h+=`<path d="M${X(1990)} ${ya} C${xp+30} ${ya},${xp+30} ${yc},${xp} ${yc}" fill="none" stroke="#f3d79b" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/><circle cx="${xp}" cy="${yc}" r="8" fill="#f3d79b"/><text x="${xp-10}" y="${yc+26}" fill="#f3d79b" font-size="13" text-anchor="end" font-weight="600">Your path · 2027</text>`;
+ svg.innerHTML=h;
+ const pick=i=>{const l=LANES[i];$$('#tree .lane').forEach(g=>g.classList.toggle('on',+g.dataset.i===i));$('#tinfo').innerHTML=`<span class="tag" style="color:${l.c}">${l.f<0?'Ancient':l.f}${l.t?' to about '+l.t:' to today'}</span><h4>${esc(l.n)}</h4><p>${esc(l.info)}</p><p><b style="color:#fbf3e2">Today:</b> ${esc(l.num)}</p><p class="mute" style="margin-bottom:0"><b style="color:var(--gold2)">With the Catholic Church:</b> ${esc(l.rel)}</p>${l.dots.length?`<p class="refs" style="margin:8px 0 0">${l.dots.map(d=>d[0]+': '+esc(d[1])).join(' · ')}</p>`:''}`};
+ svg.addEventListener('click',e=>{const g=e.target.closest('.lane');if(g)pick(+g.dataset.i)});svg.addEventListener('keydown',e=>{const g=e.target.closest('.lane');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(+g.dataset.i)}});pick(idx.catholic);
+ // adherents
+ const bars=(el,rows,max)=>{$(el).innerHTML=rows.map(([n,sub,v,c,lab])=>`<div class="row"><div class="nm">${n}${sub?`<small>${sub}</small>`:''}</div><div><div class="bar" style="width:calc(${Math.max(.4,v/max*100)}% - 90px);background:${c}"><span>${lab}</span></div></div></div>`).join('')};
+ bars('#adh1',[['Catholic','including Eastern Catholics',1422,'#d9b26a','1.42 billion'],['Protestant and independent','incl. Anglican and Pentecostal; estimates vary widely',900,'#4f9d69','~900 million'],['Eastern Orthodox','',220,'#c2413f','~220 million'],['Oriental Orthodox','',60,'#4a79c4','~60 million'],['Church of the East','',0.5,'#7fb3d5','under 1 million']],1422);
+ bars('#adh2',[['Christianity','',2300,'#d9b26a','2.3 billion'],['Islam','',2000,'#2f8a5a','2.0 billion'],['No religion','',1900,'#5a5f73','1.9 billion'],['Hinduism','',1200,'#e08a3a','1.2 billion'],['Buddhism','',324,'#c9b458','324 million'],['Judaism','',15,'#5b8fd6','15 million']],2300);
+ // map (lazy)
+ let loaded=false;const go=()=>{if(loaded)return;loaded=true;fetch('/previews/jay-steenkamp/catholic/world.json').then(r=>r.json()).then(map).catch(()=>{$('#wmap').outerHTML='<p class="mute" style="padding:30px">The map needs a connection the first time it loads.</p>'})};
+ new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){go();o.disconnect()}}).observe($('.mapwrap'))}
+function map(M){const svg=$('#wmap');svg.setAttribute('viewBox',`0 0 ${M.W} ${M.H}`);
+ const TC={cath:['#d9b26a','Catholic'],prot:['#4f9d69','Protestant'],orth:['#c2413f','Eastern Orthodox'],orient:['#4a79c4','Oriental Orthodox'],mixed:['#a08a5a','Christian and Muslim, about even'],islam:['#2f6a50','Islam'],hindu:['#c0702a','Hinduism'],buddh:['#b0a060','Buddhism'],jew:['#5b8fd6','Judaism'],none:['#4a4f63','No religion or folk religion']};
+ svg.innerHTML=`<g id="ctry">${M.C.map((c,i)=>`<path data-i="${i}" d="${c.d}"><title>${esc(c.n)}</title></path>`).join('')}</g><g id="pins"></g>`;
+ const paths=$$('#ctry path');let mode='spread',k=0,timer=null;
+ const R=$('#evrange');R.max=M.P.length-1;
+ function draw(){if(mode==='today'){paths.forEach((p,i)=>{const c=M.C[i];p.style.fill=c.c?TC[c.c][0]:'#1a1e2c'});$('#pins').innerHTML='';$('#myear').textContent='Today';return}
+  const e=M.P[k],yr=e.y;
+  paths.forEach((p,i)=>{const c=M.C[i];p.style.fill=c.y!=null&&c.y<=yr?(c.y===yr?'#f3d79b':'#b8914a'):'#1a1e2c'});
+  $('#pins').innerHTML=M.P.slice(0,k+1).map((q,j)=>j===k?`<circle class="pulse" cx="${q.x}" cy="${q.yy}" r="8"/><circle class="pin cur" cx="${q.x}" cy="${q.yy}" r="5"/>`:`<circle class="pin" cx="${q.x}" cy="${q.yy}" r="3"><title>${q.y}: ${esc(q.t)}</title></circle>`).join('');
+  $('#myear').textContent=yr<0?'c. '+(-yr)+' BC':(yr<1000?'AD ':'')+yr;
+  $('#evk').textContent=(k+1)+' of '+M.P.length;$('#evt').textContent=e.t;$('#evd').textContent=e.d;R.value=k;$('#evp').disabled=!k;$('#evn').disabled=k===M.P.length-1}
+ const stop=()=>{clearInterval(timer);timer=null;$('#evplay').textContent='▶ Play'};
+ $('#evplay').onclick=()=>{if(timer){stop();return}if(k===M.P.length-1)k=0;$('#evplay').textContent='❚❚ Pause';timer=setInterval(()=>{if(k>=M.P.length-1){stop();return}k++;draw()},2600);draw()};
+ $('#evp').onclick=()=>{stop();if(k){k--;draw()}};$('#evn').onclick=()=>{stop();if(k<M.P.length-1){k++;draw()}};R.oninput=()=>{stop();k=+R.value;draw()};
+ $('#hmode').onclick=e=>{const b=e.target.closest('button');if(!b)return;stop();mode=b.dataset.m;$$('#hmode button').forEach(x=>x.classList.toggle('on',x===b));$('#mapctl').hidden=mode==='today';$('#mleg').hidden=mode!=='today';draw()};
+ $('#mleg').innerHTML=Object.values(TC).map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')+'<span class="mute" style="flex-basis:100%">Largest religious group in each country, approximate. For Christian countries, the largest tradition.</span>';
+ draw()}
 /* ===== Year wheel ===== */
 function year(){const y=NOW.getFullYear();let s0=advent1(y);if(NOW<s0)s0=advent1(y-1);const s1=advent1(s0.getFullYear()+1);const N=diff(s0,s1);
  const segs=[];let cur=null;for(let k=0;k<N;k++){const t=add(s0,k),ld=litDay(t),key=ld.season+'|'+(ld.col==='rose'||ld.col==='red'&&ld.season!=='Ordinary Time'?ld.col:'');const col=(ld.season==='Ordinary Time')?'green':ld.season==='Advent'||ld.season==='Lent'?'violet':ld.season==='Triduum'?'red':'white';if(!cur||cur.col!==col||cur.s!==ld.season){cur={s:ld.season,col,a:k,b:k+1};segs.push(cur)}else cur.b=k+1}
