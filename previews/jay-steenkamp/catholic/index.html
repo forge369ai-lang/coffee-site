@@ -566,7 +566,27 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
 
   <div class="sec"><h3>The prayers to know by heart</h3><div class="lbar"><div class="bar"><i id="lbar"></i></div><span id="lcount" class="mute"></span></div><p class="lead">Mark each one once you know it by heart. Your progress is saved in this browser. For more than 60 prayers, open the <a href="#library">Prayer library</a>.</p><div id="prayers"></div></div>
 
-  <div class="sec"><h3>A daily rhythm</h3><p class="lead">Start small. A Catholic day is stitched together with short prayers, not long hours.</p>
+  <div class="sec"><h3>Kinds of prayer</h3><p class="lead">The Catechism names five forms of prayer, which are what we say to God, and three ways of praying, which are how we pray (CCC 2626–2643, 2700–2724). A healthy prayer life uses all of them.</p>
+ <div class="grid">
+  <div class="card"><span class="tag">Form 1</span><h4>Blessing and adoration</h4><p>Acknowledging God as God, and bowing before Him. The creature before the Creator.</p><p class="refs">Example: the Gloria, or kneeling at the consecration · Psalm 95:6</p></div>
+  <div class="card"><span class="tag">Form 2</span><h4>Petition</h4><p>Asking for what we need, beginning with forgiveness. Jesus told us to ask, seek and knock.</p><p class="refs">Example: "Give us this day our daily bread," or the Act of Contrition · Matthew 7:7</p></div>
+  <div class="card"><span class="tag">Form 3</span><h4>Intercession</h4><p>Asking on behalf of others: family, the sick, the Church, even enemies. It is Christ's own work, since He "ever liveth to make intercession."</p><p class="refs">Example: the Prayer of the Faithful, or lighting a candle · Hebrews 7:25</p></div>
+  <div class="card"><span class="tag">Form 4</span><h4>Thanksgiving</h4><p>Gratitude for every gift. "Eucharist" itself means thanksgiving.</p><p class="refs">Example: grace after meals · 1 Thessalonians 5:18</p></div>
+  <div class="card"><span class="tag">Form 5</span><h4>Praise</h4><p>Glorifying God simply because He is God, not for anything He gives.</p><p class="refs">Example: the Glory Be, or the Psalms · Psalm 150</p></div>
+ </div>
+ <div class="drill" style="margin-top:22px" id="acts"></div>
+ <div class="grid" style="margin-top:6px">
+  <div class="card"><span class="tag">Way 1</span><h4>Vocal prayer</h4><p>Set words, said aloud or silently: the Our Father, the Rosary, grace. Where everyone starts, and never outgrown. Jesus Himself taught words to pray.</p><p class="refs">CCC 2700–2704</p></div>
+  <div class="card"><span class="tag">Way 2</span><h4>Meditation</h4><p>Thinking prayerfully about Scripture or a mystery of faith, as in the mysteries of the Rosary or Lectio Divina. The mind, heart and will all engage.</p><p class="refs">CCC 2705–2708</p></div>
+  <div class="card"><span class="tag">Way 3</span><h4>Contemplation</h4><p>Wordless, loving attention to God. A farmer described it to St John Vianney: "I look at Him and He looks at me." It grows over time.</p><p class="refs">CCC 2709–2719</p></div>
+ </div>
+ <div class="card" style="margin-top:16px"><span class="tag">A way of meditating</span><h4>Lectio Divina: praying with Scripture</h4><p>Take a short passage, such as the day's Gospel or a few verses, and move through four steps. Ten to fifteen minutes is plenty.</p>
+  <ol class="vigilsteps" style="margin-top:10px"><li><b>Read (lectio)</b>Read the passage slowly, twice. Notice the word or phrase that stands out.</li><li><b>Reflect (meditatio)</b>Chew on it. What is God saying to you, today, through it?</li><li><b>Respond (oratio)</b>Speak to God about it in your own words: thanks, sorrow, a request.</li><li><b>Rest (contemplatio)</b>Be quiet with Him. No more words needed.</li></ol></div>
+ <div class="grid" style="margin-top:16px">
+  <div class="card"><span class="tag">Setting</span><h4>Liturgical prayer</h4><p>The Church's official public prayer: the Mass above all, and the Liturgy of the Hours, prayed around the world every day. When you pray it, you pray with the whole Church.</p></div>
+  <div class="card"><span class="tag">Setting</span><h4>Personal and devotional prayer</h4><p>The Rosary, the Stations, the Angelus, the examen, and your own words. They feed into the liturgy and flow out from it.</p></div>
+ </div></div>
+<div class="sec"><h3>A daily rhythm</h3><p class="lead">Start small. A Catholic day is stitched together with short prayers, not long hours.</p>
   <div class="rhythm">
    <div class="card"><span class="ico">Waking</span><h4>Morning Offering</h4><p>Before your phone. Give the whole day to God: the school run, the gym, the work. Then a Sign of the Cross.</p></div>
    <div class="card"><span class="ico">6 · 12 · 6</span><h4>The Angelus</h4><p>Traditionally prayed at 6 am, noon and 6 pm. Set an alarm for noon to start. It takes a minute.</p></div>
@@ -718,7 +738,7 @@ function start(){
  $('#today').textContent='Today: '+ld.label+' · '+(ld.col==='white'?'white & gold':ld.col);
  $('#ynow').textContent=ld.label+', and the colour is '+(ld.col==='white'?'white':ld.col);
  rose(c);countdown();setInterval(countdown,1000);
- guided();tabs();journey();mass();sacraments();creed();rosary();prayers();candles();library();year();colours();live();ask();defend();foundations();historyTab();sound();
+ guided();tabs();journey();mass();sacraments();creed();rosary();prayers();acts();candles();library();year();colours();live();ask();defend();foundations();historyTab();sound();
 }
 function hexA(h,a){const n=parseInt(h.slice(1),16);return`rgba(${n>>16},${n>>8&255},${n&255},${a})`}
 
@@ -1214,6 +1234,13 @@ function guided(){const g=$('#guide');if(!('speechSynthesis' in window)){g.inner
  const stop=()=>{on=false;window.__bellOn=false;try{speechSynthesis.cancel()}catch(_){}try{wl&&wl.release()}catch(_){}wl=null;$('#gplay').textContent='🔊 Guided audio';$('#gplay').setAttribute('aria-pressed','false')};
  $('#gplay').onclick=async()=>{if(on){stop();return}on=true;window.__bellOn=true;$('#gplay').textContent='⏹ Stop';$('#gplay').setAttribute('aria-pressed','true');try{wl=await navigator.wakeLock.request('screen')}catch(_){}speechSynthesis.cancel();step()};
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){}});window.__stopGuide=stop}
+
+/* ===== ACTS guided prayer ===== */
+function acts(){const A=[['A','Adoration','Begin by simply worshipping God for who He is. You might use a line of Scripture: "Holy, holy, holy, Lord God Almighty." Tell Him what you see of His greatness, His beauty, His love.','Revelation 4:8'],['C','Contrition','Honestly name where you\'ve fallen short today: in thought, word, deed or what you failed to do. Then trust His mercy. You can finish with the Act of Contrition.','1 John 1:9'],['T','Thanksgiving','Thank Him for specific things: your wife, your sons, a good conversation, the OCIA class, the strength to train. Be concrete.','1 Thessalonians 5:18'],['S','Supplication','Now ask, for yourself and for others: your family\'s road to baptism, someone who is sick, a decision ahead, the world. Then leave it in His hands.','Philippians 4:6']];let i=-1;
+ const draw=()=>{const el=$('#acts');if(i<0){el.innerHTML=`<span class="kick">Pray it now · about 5 minutes</span><div class="cl" style="font-style:normal">A guided ACTS prayer</div><p class="mute">ACTS stands for Adoration, Contrition, Thanksgiving and Supplication. It's an easy shape for praying in your own words, and it uses four of the five forms. Nothing you pray here is saved.</p><div class="row"><button class="btn sm solid" id="acgo">Begin</button></div>`;$('#acgo').onclick=()=>{i=0;draw()};return}
+  if(i>=A.length){el.innerHTML=`<span class="kick">Amen</span><div class="cl" style="font-style:normal">Close with the Our Father and the Sign of the Cross.</div><div class="row"><button class="btn sm solid" id="acdone">Mark as prayed today ✓</button><button class="btn sm" id="acre">Start again</button></div>`;$('#acdone').onclick=()=>{markPrayer('morning');$('#acdone').textContent='Added to your streak ✓';$('#acdone').disabled=true};$('#acre').onclick=()=>{i=0;draw()};return}
+  const [l,n,t,r]=A[i];el.innerHTML=`<span class="kick">Step ${i+1} of 4</span><div class="cl" style="font-style:normal"><span style="color:var(--gold2);font-size:1.4em">${l}</span> · ${n}</div><p>${esc(t)}</p><p class="refs" style="margin-top:0">${bibleLinks(r)}</p><div class="rprog"><i style="width:${(i+1)*25}%"></i></div><div class="row" style="margin-top:14px"><button class="btn sm" id="acb" ${i?'':'disabled'}>← Back</button><button class="btn sm solid" id="acn">${i===3?'Finish':'Next →'}</button></div>`;
+  $('#acb').onclick=()=>{i--;draw()};$('#acn').onclick=()=>{i++;draw()}};draw()}
 /* ===== Year wheel ===== */
 function year(){const y=NOW.getFullYear();let s0=advent1(y);if(NOW<s0)s0=advent1(y-1);const s1=advent1(s0.getFullYear()+1);const N=diff(s0,s1);
  const segs=[];let cur=null;for(let k=0;k<N;k++){const t=add(s0,k),ld=litDay(t),key=ld.season+'|'+(ld.col==='rose'||ld.col==='red'&&ld.season!=='Ordinary Time'?ld.col:'');const col=(ld.season==='Ordinary Time')?'green':ld.season==='Advent'||ld.season==='Lent'?'violet':ld.season==='Triduum'?'red':'white';if(!cur||cur.col!==col||cur.s!==ld.season){cur={s:ld.season,col,a:k,b:k+1};segs.push(cur)}else cur.b=k+1}
