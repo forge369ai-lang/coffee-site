@@ -63,13 +63,36 @@ button{cursor:pointer}
 #sound{position:absolute;top:18px;right:18px;z-index:2}
 
 /* tabs */
-nav.tabs{position:sticky;top:0;z-index:20;background:rgba(7,8,15,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-top:8px;padding-bottom:8px}
-nav.tabs .wrap::-webkit-scrollbar{display:none}
-nav.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;color:var(--mute);font-size:16px;white-space:nowrap;transition:color .2s,background .2s}
-nav.tabs button:hover{color:var(--ink)}
-nav.tabs button[aria-selected=true]{color:#120d05;background:var(--gold);font-weight:600}
-nav.tabs a{flex:none;margin-left:auto;padding:10px 14px;color:var(--mute);font-size:15px;white-space:nowrap}
+nav.tabs{position:sticky;top:0;z-index:20;background:rgba(7,8,15,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.navtop{display:flex;align-items:center;gap:14px;padding-top:10px;padding-bottom:8px}
+.grp{display:flex;gap:4px;flex:1;justify-content:center}
+.grp .g,.bnav .g{display:inline-flex;align-items:center;gap:8px;border:0;background:none;color:var(--mute);border-radius:999px;padding:9px 18px 9px 14px;font-size:16.5px;white-space:nowrap;transition:color .2s,background .2s}
+.g svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.grp .g:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.grp .g[aria-current=true]{color:#120d05;background:var(--gold);font-weight:600}
+.navsub{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:2px;padding-bottom:10px;justify-content:center}
+.navsub::-webkit-scrollbar{display:none}
+.navsub[hidden]{display:none}
+.navsub .gl{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-right:8px;white-space:nowrap}
+.navsub button,.navsub a{flex:none;border:1px solid transparent;background:none;padding:6px 14px;border-radius:999px;color:var(--mute);font-size:15px;white-space:nowrap;text-decoration:none;transition:all .2s}
+.navsub button:hover,.navsub a:hover{color:var(--ink);border-color:var(--line)}
+.navsub button[aria-selected=true]{color:var(--gold2);border-color:rgba(217,178,106,.55);background:rgba(217,178,106,.1)}
+.navsub a{color:#8f897d;font-size:14.5px}
+.navsub .sep{width:1px;height:18px;background:var(--line);margin:0 6px;flex:none}
+.bnav{display:none}
+@media(max-width:760px){
+ .navtop .grp{display:none}.navtop{padding-top:8px;padding-bottom:6px}
+ .navtop .gname{display:block}
+ .navsub{justify-content:flex-start;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
+ .navsub .gl{display:none}
+ .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(9,10,18,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .bnav .g{flex-direction:column;gap:3px;padding:6px 2px;font-size:11.5px;letter-spacing:.02em;border-radius:14px;position:relative}
+ .bnav .g svg{width:24px;height:24px}
+ .bnav .g[aria-current=true]{color:var(--gold2)}
+ .bnav .g[aria-current=true]::before{content:"";position:absolute;top:-7px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--gold);box-shadow:0 0 12px var(--gold)}
+ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+.gname{display:none;font:600 22px/1 "Cormorant Garamond",Georgia,serif;color:var(--gold2);flex:1}
 
 /* panels */
 .panel{padding:64px 0 90px;animation:rise .55s ease both}
@@ -403,7 +426,7 @@ details.pr .body label{display:inline-flex;gap:8px;align-items:center;font:15px 
 .adh .bar span{position:absolute;left:calc(100% + 8px);top:2px;white-space:nowrap;font-size:14.5px;color:var(--gold2)}
 
 /* today + profiles + guide + polish */
-.who{display:inline-flex!important;align-items:center;gap:8px;border:1px solid rgba(217,178,106,.45)!important;color:var(--gold2)!important;padding:6px 14px 6px 6px!important;margin-right:6px}
+.who{flex:none;background:none;border-radius:999px;font-size:16px;cursor:pointer;display:inline-flex!important;align-items:center;gap:8px;border:1px solid rgba(217,178,106,.45)!important;color:var(--gold2)!important;padding:6px 14px 6px 6px!important;margin-right:6px}
 .who i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:#1b1408;font:600 15px/1 Spectral;font-style:normal}
 .tgrid{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:980px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -437,7 +460,6 @@ details.pr .body label{display:inline-flex;gap:8px;align-items:center;font:15px 
 .guide input[type=range]{accent-color:var(--gold);width:90px}
 .ros>div:last-child{min-width:0}
 .phead h2::after{content:"";display:block;width:min(260px,60%);height:5px;margin-top:16px;border-radius:5px;background:linear-gradient(90deg,#1d3c8c 0 20%,#8f1a30 20% 40%,#c9952f 40% 60%,#1b6e49 60% 80%,var(--lit) 80%);box-shadow:0 0 18px var(--litsoft);-webkit-mask:linear-gradient(90deg,#000 70%,transparent);mask:linear-gradient(90deg,#000 70%,transparent)}
-nav.tabs .wrap{-webkit-mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent);mask:linear-gradient(90deg,transparent,#000 18px,#000 calc(100% - 18px),transparent)}
 .btn:active,.chips button:active{transform:scale(.96)}
 @media (display-mode:standalone){nav.tabs{padding-top:env(safe-area-inset-top)}.hero{min-height:78svh}}
 .rv{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}.rv.in{opacity:1;transform:none}
@@ -519,7 +541,8 @@ footer{border-top:1px solid var(--line);padding:30px 0 50px;color:var(--mute);fo
   <div class="scrollcue">Scroll</div>
 </header>
 
-<nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist" id="tabbar"></div></nav>
+<nav class="tabs" aria-label="Sections"><div class="wrap"><div class="navtop"><button class="who" id="who" aria-label="Switch person"></button><span class="gname" id="gname"></span><div class="grp" id="grpTop"></div></div><div class="navsub" role="tablist" id="tabbar"></div></div></nav>
+<nav class="bnav" id="grpBot" aria-label="Sections"></nav>
 
 <main>
 <!-- TODAY -->
@@ -859,14 +882,28 @@ function countdown(){const ms=VIGILT-new Date();const el=$('#count');if(ms<=0){e
  el.innerHTML=[[d,'days'],[h,'hours'],[m,'minutes'],[s,'seconds']].map(([v,l])=>`<div><b>${String(v).padStart(l==='days'?1:2,'0')}</b><span>${l}</span></div>`).join('')+'';el.setAttribute('aria-label',d+' days until the Easter Vigil on 27 March 2027')}
 
 /* ===== Tabs ===== */
-const TABS=[['today','Today'],['journey','Your OCIA journey'],['mass','The Mass'],['sacraments','Sacraments'],['believe','Believe'],['foundations','Foundations'],['bible','Bible Study'],['pray','Rosary and prayer'],['library','Prayer library'],['year','Church year'],['live','Live it'],['history','History'],['ask','Questions'],['defend','Defend the faith']];
-function tabs(){const bar=$('#tabbar');bar.innerHTML=`<button class="who" id="who" aria-label="Switch person"><i>${esc(ME().name.charAt(0))}</i>${esc(ME().name)}</button>`+TABS.map(([k,l])=>`<button role="tab" data-t="${k}" aria-selected="false" aria-controls="t-${k}">${l}</button>`).join('')+'<a href="/bookshelf">Bookshelf →</a><a href="/signs" style="margin-left:0">Signs and wonders →</a>';
- bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='who'){openProfiles();return}show(b.dataset.t,true)});
+const TABS=[['today','Today'],['journey','OCIA journey'],['mass','The Mass'],['sacraments','Sacraments'],['believe','Believe'],['foundations','Foundations'],['bible','Bible Study'],['pray','Rosary and prayer'],['library','Prayer library'],['year','Church year'],['live','Live it'],['history','History'],['ask','Your questions'],['defend','Defend the faith']];
+const GI={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+ road:'<path d="M6 20.5c0-4 12-3 12-8.5S8 8.5 8 4.5"/><circle cx="8" cy="3.5" r="1.4"/><path d="M4 20.5h4"/><path d="M16.5 6.5l2-2m0 0v2.6m0-2.6h-2.6"/>',
+ book:'<path d="M3 5.5c3-1.2 6-1 9 1.2v13c-3-2.2-6-2.4-9-1.2z"/><path d="M21 5.5c-3-1.2-6-1-9 1.2v13c3-2.2 6-2.4 9-1.2z"/>',
+ candle:'<path d="M9.5 10.5h5V21h-5z"/><path d="M12 2.8c1.8 2.2 1.8 4 0 5.6-1.8-1.6-1.8-3.4 0-5.6z"/><path d="M7 21h10"/>',
+ shield:'<path d="M12 2.8l7.5 3v5.4c0 4.8-3.2 8.4-7.5 10-4.3-1.6-7.5-5.2-7.5-10V5.8z"/><path d="M12 7.5v8M9 10.5h6"/>'};
+const GROUPS=[{id:'today',n:'Today',s:'Today',i:'sun',t:['today']},{id:'journey',n:'My journey',s:'Journey',i:'road',t:['journey','foundations','ask']},{id:'learn',n:'Learn',s:'Learn',i:'book',t:['bible','mass','sacraments','believe','history'],links:1},{id:'pray',n:'Pray',s:'Pray',i:'candle',t:['pray','library','year']},{id:'live',n:'Live and defend',s:'Live',i:'shield',t:['live','defend']}];
+const GLAST={};const grpOf=k=>GROUPS.find(g=>g.t.includes(k))||GROUPS[0];
+function tabs(){const gb=(g,short)=>`<button class="g" data-g="${g.id}" aria-current="false"><svg viewBox="0 0 24 24" aria-hidden="true">${GI[g.i]}</svg><span>${short?g.s:g.n}</span></button>`;
+ $('#who').innerHTML=`<i>${esc(ME().name.charAt(0))}</i>${esc(ME().name)}`;$('#who').onclick=openProfiles;
+ $('#grpTop').innerHTML=GROUPS.map(g=>gb(g)).join('');$('#grpBot').innerHTML=GROUPS.map(g=>gb(g,1)).join('');
+ const gclick=e=>{const b=e.target.closest('.g');if(!b)return;const g=GROUPS.find(x=>x.id===b.dataset.g);show(GLAST[g.id]||g.t[0],true)};
+ $('#grpTop').addEventListener('click',gclick);$('#grpBot').addEventListener('click',gclick);
+ $('#tabbar').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(b)show(b.dataset.t,true)});
  $$('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go,true)));
  addEventListener('hashchange',()=>show(location.hash.slice(1),false));
  show(location.hash.slice(1)||'today',false)}
-function show(k,scroll){if(!TABS.some(t=>t[0]===k))k='today';if(k!=='pray'&&window.__stopGuide)window.__stopGuide();$$('.panel').forEach(p=>p.hidden=p.id!=='t-'+k);$$('#tabbar button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));
- const b=$(`#tabbar [data-t="${k}"]`);b&&b.scrollIntoView({block:'nearest',inline:'center'});
+function navSet(k){const g=grpOf(k);GLAST[g.id]=k;const L=Object.fromEntries(TABS);
+ $$('.g').forEach(b=>b.setAttribute('aria-current',b.dataset.g===g.id));$('#gname').textContent=g.n;
+ $('#tabbar').hidden=g.t.length<2;$('#tabbar').innerHTML=`<span class="gl">${esc(g.n)}</span>`+g.t.map(t=>`<button role="tab" data-t="${t}" aria-selected="${t===k}" aria-controls="t-${t}">${esc(L[t])}</button>`).join('')+(g.links?'<span class="sep"></span><a href="/bookshelf">Bookshelf ↗</a><a href="/signs">Signs and wonders ↗</a>':'')}
+function show(k,scroll){if(!TABS.some(t=>t[0]===k))k='today';if(k!=='pray'&&window.__stopGuide)window.__stopGuide();$$('.panel').forEach(p=>p.hidden=p.id!=='t-'+k);navSet(k);
+ const b=$(`#tabbar [data-t="${k}"]`);b&&b.scrollIntoView({block:'nearest',inline:'nearest'});
  if(location.hash.slice(1)!==k)history.replaceState(null,'','#'+k);
  if(scroll)$('nav.tabs').scrollIntoView({behavior:'smooth'});
  if(k==='journey')requestAnimationFrame(roadFill);if(k==='today')today();if(k==='bible'&&window.__bible)requestAnimationFrame(window.__bible);reveal()}
