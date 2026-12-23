@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Games by Jay & Sons</title>
+<meta name="description" content="Games Jay builds with his sons. Start in the Creature Lab and design your own reptile.">
+<link rel="icon" href="/previews/jay-steenkamp/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1a12;--panel:#13261b;--panel2:#1a3324;--line:#2b4a36;--ink:#eef6e6;--mute:#9db7a2;--lime:#b8f24c;--amber:#ffb53c}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(1000px 500px at 50% -10%,#1c3a26 0,transparent 70%),var(--bg)}
+.wrap{max-width:1040px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+.back{font-weight:800;text-decoration:none;color:var(--mute);font-size:14px}
+h1{font-family:Bungee,Nunito,sans-serif;font-weight:400;font-size:clamp(34px,6vw,60px);line-height:1.05;margin:18px 0 8px;color:var(--lime);text-shadow:0 4px 0 #0a3b16;text-wrap:balance}
+.lead{color:var(--mute);max-width:60ch;margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.game{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden;transition:.15s}
+a.game:hover{transform:translateY(-3px);border-color:var(--lime)}
+.thumb{height:190px;background:linear-gradient(180deg,#24452f 0%,#1a3826 62%,#3b3425 63%,#2e281c 100%);display:grid;place-items:center;padding:14px}
+.thumb svg{width:100%;height:100%}
+.body{padding:16px 18px 20px}
+.tag{display:inline-block;font-weight:900;font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:999px;padding:3px 10px;background:var(--amber);color:#2a1800}
+.tag.soon{background:var(--panel2);color:var(--mute);border:1px solid var(--line)}
+.game h2{font-family:Bungee,sans-serif;font-weight:400;font-size:22px;margin:10px 0 4px;color:var(--ink)}
+.game p{margin:0;color:var(--mute);font-size:15px}
+.cta{display:inline-block;margin-top:12px;font-weight:900;color:var(--lime)}
+.soonbox{opacity:.85}
+.soonbox .thumb{filter:grayscale(.4) brightness(.8)}
+footer{color:var(--mute);font-size:13px;text-align:center;margin-top:36px}
+footer a{color:var(--lime)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← jaysteenkamp.com</a>
+  <h1>Games by Jay &amp; Sons</h1>
+  <p class="lead">Games my boys and I dream up and build together. First up: design your own reptile in the Creature Lab, then take it into the game.</p>
+  <div class="grid">
+    <a class="game" href="/games/creature-lab">
+      <div class="thumb" id="t1"></div>
+      <div class="body"><span class="tag">Play now · Phase 1</span><h2>Creature Lab</h2><p>Pick from 10 reptiles, from geckos to cobras, and make it yours with colours, patterns, spikes, wings and super skills.</p><span class="cta" id="cta1">Start designing →</span></div>
+    </a>
+    <div class="game soonbox" aria-label="Coming soon">
+      <div class="thumb" id="t2"></div>
+      <div class="body"><span class="tag soon">Coming soon · Phase 2</span><h2>The Creature Game</h2><p>Take the creature you designed on an adventure and use its skills to win.</p></div>
+    </div>
+  </div>
+  <footer>Made by Jay and his youngest · <a href="/">jaysteenkamp.com</a></footer>
+</div>
+<script src="/previews/jay-steenkamp/games/creature-engine.js"></script>
+<script>
+(function(){
+  const E=window.CreatureEngine;let mine=null;
+  try{mine=JSON.parse(localStorage.getItem(E.ACTIVE_KEY));}catch(e){}
+  const demo=E.defaultCharacter('chameleon');demo.seed=4242;demo.addons.wings=true;demo.addons.spikes=true;demo.colors.accent='#ffb53c';demo.tail='flame';
+  const a=mine&&E.SPECIES[mine.species]?mine:demo;
+  document.getElementById('t1').innerHTML=E.render(a,{pad:16});
+  if(mine&&mine.name)document.getElementById('cta1').textContent='Keep designing '+mine.name+' →';
+  const b=E.defaultCharacter('cobra');b.seed=99;b.addons.horns=true;b.colors.accent='#b8f24c';
+  document.getElementById('t2').innerHTML=E.render(b,{pad:16});
+})();
+</script>
+</body>
+</html>

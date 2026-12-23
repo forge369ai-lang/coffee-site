@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Creature Lab · Games by Jay & Sons</title>
+<meta name="description" content="Pick a reptile and design your own creature: colours, patterns, spikes, wings and super skills. Then take it into the game.">
+<link rel="icon" href="/previews/jay-steenkamp/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c1a12;--panel:#13261b;--panel2:#1a3324;--line:#2b4a36;--ink:#eef6e6;--mute:#9db7a2;--lime:#b8f24c;--amber:#ffb53c;--red:#ff6b4a;--glass:rgba(184,242,76,.08)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 50% -10%,#1c3a26 0,transparent 70%),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:var(--lime)}
+.wrap{max-width:1380px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 16px}
+header .back{font-weight:800;text-decoration:none;color:var(--mute);font-size:14px}
+header h1{font-family:Bungee,Nunito,sans-serif;font-weight:400;font-size:clamp(28px,4vw,44px);margin:0;letter-spacing:.5px;color:var(--lime);text-shadow:0 3px 0 #0a3b16,0 0 24px rgba(184,242,76,.25)}
+header .tag{font-weight:800;background:var(--amber);color:#2a1800;border-radius:999px;padding:4px 12px;font-size:13px;text-transform:uppercase;letter-spacing:1px}
+header p{flex-basis:100%;margin:0;color:var(--mute);font-size:15px}
+
+.lab{display:grid;grid-template-columns:250px minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:1180px){.lab{grid-template-columns:minmax(0,1fr) 360px}.species{grid-column:1/-1}}
+@media (max-width:820px){.lab{grid-template-columns:minmax(0,1fr)}}
+
+.box{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.box h2{font-family:Bungee,sans-serif;font-weight:400;font-size:15px;letter-spacing:1px;margin:0 0 10px;color:var(--amber)}
+.step{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--amber);color:#2a1800;font-family:Nunito;font-weight:900;font-size:13px;margin-right:6px;vertical-align:2px}
+
+/* species list */
+.species-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:1180px){.species-grid{grid-template-columns:repeat(5,1fr)}}
+@media (max-width:640px){.species-grid{grid-template-columns:repeat(2,1fr)}}
+.sp{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:6px 6px 8px;text-align:center;transition:.15s}
+.sp:hover{border-color:var(--line);transform:translateY(-2px)}
+.sp[aria-pressed=true]{border-color:var(--lime);background:#21402c;box-shadow:0 0 0 3px rgba(184,242,76,.15)}
+.sp svg{width:100%;height:62px;display:block}
+.sp b{display:block;font-size:13px;line-height:1.15;font-weight:800}
+
+/* stage */
+.stagecol{display:flex;flex-direction:column;gap:12px;min-width:0}
+.stage{position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;min-height:300px;
+  background:linear-gradient(180deg,#24452f 0%,#1a3826 55%,#3b3425 56%,#2e281c 100%);box-shadow:inset 0 0 80px rgba(0,0,0,.5)}
+.stage .leaves{position:absolute;inset:0;pointer-events:none}
+.stage .glassline{position:absolute;inset:10px;border-radius:16px;border:2px solid rgba(255,255,255,.06);pointer-events:none;box-shadow:inset 30px 0 60px -40px rgba(255,255,255,.12)}
+.stage .creature{position:absolute;left:4%;right:4%;top:10%;bottom:5%;display:grid;place-items:center;cursor:pointer}
+.stage .creature svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plate{position:absolute;left:16px;top:14px;background:rgba(10,24,15,.75);border:1px solid var(--line);border-radius:12px;padding:6px 12px;backdrop-filter:blur(4px)}
+.plate .nm{font-family:Bungee,sans-serif;font-size:clamp(16px,2.2vw,24px);color:var(--lime);line-height:1.1;overflow-wrap:anywhere}
+.plate .spn{font-size:12px;color:var(--mute);font-weight:800;text-transform:uppercase;letter-spacing:1px}
+.hint{position:absolute;right:16px;bottom:12px;font-size:12px;color:rgba(238,246,230,.6);font-weight:700}
+.stagebtns{position:absolute;right:14px;top:14px;display:flex;gap:8px}
+.chip{background:rgba(10,24,15,.75);border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-weight:800;font-size:13px}
+.chip:hover{border-color:var(--lime)}
+@media (max-width:640px){.stage{aspect-ratio:4/3.4}.stagebtns{top:auto;bottom:10px;left:10px;right:auto}.hint{display:none}.stage .creature{top:22%;bottom:16%}.toast{width:max-content;max-width:90vw;text-align:center}}
+
+.statsbox{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media (max-width:640px){.statsbox{grid-template-columns:repeat(2,1fr)}}
+.stat .lbl{display:flex;justify-content:space-between;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:1px;color:var(--mute)}
+.stat .bar{height:10px;border-radius:6px;background:#0c1a12;overflow:hidden;margin-top:4px;border:1px solid var(--line)}
+.stat .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--lime),var(--amber));transition:width .35s}
+.skillchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.skillchips span{background:#2a2310;border:1px solid #6b5420;color:var(--amber);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800}
+
+/* controls */
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#0e1f15;border-radius:14px;padding:4px;margin-bottom:12px}
+.tabs button{border:0;background:transparent;border-radius:10px;padding:8px 2px;font-weight:900;font-size:12.5px;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--lime);color:#13260b}
+.pane[hidden]{display:none}
+.row{margin-bottom:14px}
+.row .lbl{font-weight:900;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--mute);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.sw{display:flex;flex-wrap:wrap;gap:6px}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.15);padding:0}
+.sw button[aria-pressed=true]{outline:3px solid var(--lime);outline-offset:2px}
+.sw label{position:relative;width:30px;height:30px;border-radius:50%;border:2px dashed var(--mute);display:grid;place-items:center;font-weight:900;font-size:16px;cursor:pointer;overflow:hidden}
+.sw input[type=color]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.opt{background:var(--panel2);border:2px solid transparent;border-radius:12px;padding:9px 6px;font-weight:800;font-size:13.5px;text-align:center}
+.opt:hover{border-color:var(--line)}
+.opt[aria-pressed=true]{border-color:var(--lime);background:#21402c}
+.opt small{display:block;color:var(--mute);font-weight:700;font-size:11.5px;margin-top:2px}
+.opt[disabled]{opacity:.35;cursor:not-allowed}
+.skills{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.skill{text-align:left;display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;padding:8px}
+.skill .ic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0e1f15;font-size:18px;color:var(--amber);font-weight:900}
+.skill b{font-size:13.5px;line-height:1.1;display:block}
+.seg{display:flex;gap:6px}
+.seg button{flex:1}
+input[type=text]{width:100%;background:#0e1f15;border:2px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--ink);font:800 20px Nunito,sans-serif}
+input[type=text]:focus{outline:none;border-color:var(--lime)}
+.namerow{display:flex;gap:8px}
+.big{border:0;border-radius:14px;padding:12px 16px;font-weight:900;font-size:15px}
+.big.go{background:var(--lime);color:#13260b;box-shadow:0 4px 0 #5d8a18}
+.big.go:active{transform:translateY(2px);box-shadow:0 2px 0 #5d8a18}
+.big.alt{background:var(--panel2);border:1px solid var(--line)}
+.big.amber{background:var(--amber);color:#2a1800;box-shadow:0 4px 0 #a86a12}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);visibility:hidden;background:var(--lime);color:#13260b;font-weight:900;padding:12px 20px;border-radius:999px;transition:.3s;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast.show{transform:translate(-50%,0);visibility:visible}
+
+.saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.card{position:relative;background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:6px;text-align:center}
+.card:hover{border-color:var(--line)}
+.card.active{border-color:var(--amber)}
+.card svg{width:100%;height:70px;display:block}
+.card b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .del{position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.45);font-weight:900;font-size:13px;line-height:1}
+.empty{color:var(--mute);font-size:14px;grid-column:1/-1;margin:0}
+.big[disabled]{opacity:.55;cursor:not-allowed;box-shadow:none}
+
+/* creature animations */
+.cl-breathe{animation:breathe 3.2s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.008,1.018)}}
+.cl-lid{animation:blink 5s infinite}
+@keyframes blink{0%,93%,100%{transform:scaleY(0)}95.5%{transform:scaleY(1)}}
+.cl-tongue{transform:scaleX(0)}
+.flick .cl-tongue{animation:flick .7s ease-out}
+@keyframes flick{0%{transform:scaleX(0)}35%{transform:scaleX(1)}60%{transform:scaleX(1)}100%{transform:scaleX(0)}}
+.cl-wing{animation:flap 2.4s ease-in-out infinite}
+@keyframes flap{50%{transform:rotate(-6deg) scaleY(.94)}}
+.cl-flame{animation:flame .35s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes flame{to{transform:scale(1.08,.9)}}
+@media (prefers-reduced-motion:reduce){.cl-breathe,.cl-lid,.cl-wing,.cl-flame{animation:none}}
+.no-anim *{animation:none!important}
+footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <a class="back" href="/games">← All games</a>
+  <span class="tag">Phase 1</span>
+  <h1>Creature Lab</h1>
+  <p>Pick a reptile, then make it yours: colours, patterns, spikes, wings and super skills. Save it, and it will be ready for the game.</p>
+</header>
+
+<div class="lab">
+  <section class="box species" aria-label="Choose your reptile">
+    <h2><span class="step">1</span>Pick a reptile</h2>
+    <div class="species-grid" id="species"></div>
+  </section>
+
+  <section class="stagecol">
+    <div class="stage" id="stage">
+      <svg class="leaves" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs><radialGradient id="lightg" cx="65%" cy="0%" r="70%"><stop offset="0" stop-color="#d9ff9a" stop-opacity=".22"/><stop offset="1" stop-color="#d9ff9a" stop-opacity="0"/></radialGradient></defs>
+        <rect width="1000" height="620" fill="url(#lightg)"/>
+        <g fill="#163021" opacity=".9">
+          <path d="M-20 0 C60 80 40 180 120 240 C60 160 90 80 30 -10Z"/><path d="M80 -10 C140 70 210 90 230 170 C200 90 150 50 120 -10Z"/>
+          <path d="M1020 40 C940 90 930 200 860 240 C930 190 900 100 990 20Z"/><path d="M930 -10 C880 60 820 70 800 150 C840 80 880 50 900 -10Z"/>
+          <path d="M0 330 C40 300 70 250 60 200 C90 260 60 320 0 360Z"/><path d="M1000 300 C960 280 930 230 945 180 C910 240 940 300 1000 340Z"/>
+        </g>
+        <g fill="#2a4a33" opacity=".55"><ellipse cx="150" cy="352" rx="110" ry="14"/><ellipse cx="820" cy="360" rx="150" ry="16"/></g>
+        <g fill="#4a3f2c"><ellipse cx="90" cy="600" rx="140" ry="40"/><ellipse cx="900" cy="610" rx="170" ry="46"/></g>
+        <g fill="#5b4e36" opacity=".8"><ellipse cx="300" cy="565" rx="40" ry="10"/><ellipse cx="640" cy="585" rx="60" ry="12"/><ellipse cx="480" cy="600" rx="30" ry="7"/></g>
+      </svg>
+      <div class="glassline"></div>
+      <div class="plate"><div class="nm" id="plateName">Your creature</div><div class="spn" id="plateSpecies"></div></div>
+      <div class="stagebtns"><button class="chip" id="surprise" type="button">🎲 Surprise me</button><button class="chip" id="reset" type="button">↺ Start over</button></div>
+      <div class="creature" id="creature" title="Tap me!"></div>
+      <div class="hint">Tap your creature</div>
+    </div>
+    <div class="box">
+      <h2>Power stats</h2>
+      <div class="statsbox" id="stats"></div>
+      <div class="skillchips" id="skillchips"></div>
+    </div>
+    <div class="box">
+      <h2>My creatures</h2>
+      <div class="saved" id="saved"></div>
+      <p class="note">Saved on this computer. The ⭐ one is the creature you will play with in the game.</p>
+    </div>
+  </section>
+
+  <section class="box controls" aria-label="Design your creature">
+    <h2><span class="step">2</span>Design it</h2>
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" aria-selected="true" data-pane="colours">Colours</button>
+      <button role="tab" aria-selected="false" data-pane="pattern">Pattern</button>
+      <button role="tab" aria-selected="false" data-pane="addons">Extras</button>
+      <button role="tab" aria-selected="false" data-pane="skills">Skills</button>
+      <button role="tab" aria-selected="false" data-pane="name">Name</button>
+    </div>
+    <div class="pane" id="pane-colours"></div>
+    <div class="pane" id="pane-pattern" hidden></div>
+    <div class="pane" id="pane-addons" hidden></div>
+    <div class="pane" id="pane-skills" hidden></div>
+    <div class="pane" id="pane-name" hidden></div>
+    <h2 style="margin-top:16px"><span class="step">3</span>Save it</h2>
+    <div class="actions">
+      <button class="big go" id="save" type="button">💾 Save creature</button>
+      <button class="big alt" id="download" type="button">⬇ Download picture</button>
+    </div>
+    <button class="big amber" id="play" type="button" style="width:100%;margin-top:8px" disabled title="Coming in phase 2">🎮 Play the game (coming soon)</button>
+  </section>
+</div>
+<footer>Made by Jay and his youngest · <a href="/">jaysteenkamp.com</a></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/previews/jay-steenkamp/games/creature-engine.js"></script>
+<script>
+(function(){
+const E=window.CreatureEngine,$=s=>document.querySelector(s);
+const PALETTE=['#46b84a','#2e7a3a','#b8f24c','#1f62c9','#3fc1d9','#7a4fd1','#e63b2e','#f08a24','#f2c230','#c9a26a','#7a4f2a','#2f2a24','#6e6a5a','#efe0bf','#f4f1ea','#ff6fae'];
+const COLOR_ROWS=[['body','Body'],['belly','Belly'],['pattern','Pattern'],['eye','Eyes'],['accent','Extras (spikes, wings, horns)']];
+const NAMES_A=['Spike','Ziggy','Blaze','Shadow','Rex','Turbo','Fang','Bolt','Viper','Moss','Ember','Storm','Jet','Rocky','Slick','Nova','Gizmo','Comet','Thunder','Pebble'];
+const NAMES_B=['the Brave','the Swift','the Mighty','the Sneaky','Jr','the Great','of the Forest','the Wild','Max','the Bold'];
+let c=load('jsgames.draft')||E.defaultCharacter('gecko');
+if(!E.SPECIES[c.species])c=E.defaultCharacter('gecko');
+
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200);}
+
+/* species list */
+function buildSpecies(){
+  $('#species').innerHTML=E.ORDER.map(sp=>{const d=E.defaultCharacter(sp);d.seed=777;
+    return '<button class="sp" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'">'+E.render(d,{pad:10,noShadow:true,attrs:'aria-hidden="true"'})+'<b>'+E.SPECIES[sp].name+'</b></button>';}).join('');
+  $('#species').querySelectorAll('svg').forEach(s=>s.classList.add('no-anim'));
+}
+$('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;
+  const keep={name:c.name,skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
+  for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
+  if(E.SPECIES[sp].plan!=='frog')c.tail=keep.tail;
+  update(true);});
+
+/* colours */
+function buildColours(){
+  $('#pane-colours').innerHTML=COLOR_ROWS.map(([k,l])=>'<div class="row"><div class="lbl">'+l+'</div><div class="sw" data-k="'+k+'">'+
+    PALETTE.map(p=>'<button type="button" style="background:'+p+'" data-c="'+p+'" aria-label="'+l+' colour '+p+'"></button>').join('')+
+    '<label title="Pick any colour">+<input type="color" data-k="'+k+'" aria-label="Pick any '+l+' colour"></label></div></div>').join('')+
+    '<button class="big alt" type="button" id="natural" style="width:100%">🌿 Back to natural colours</button>';
+}
+$('#pane-colours').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){c.colors[b.parentElement.dataset.k]=b.dataset.c;update();}
+  if(e.target.id==='natural'){c.colors=Object.assign({},E.SPECIES[c.species].colors);update();}});
+$('#pane-colours').addEventListener('input',e=>{if(e.target.type==='color'){c.colors[e.target.dataset.k]=e.target.value;update();}});
+
+/* pattern */
+function buildPattern(){
+  $('#pane-pattern').innerHTML='<div class="row"><div class="lbl">Pattern</div><div class="opts" id="patopts">'+
+    Object.keys(E.PATTERNS).map(p=>'<button class="opt" type="button" data-p="'+p+'">'+E.PATTERNS[p]+'</button>').join('')+'</div></div>'+
+    '<div class="row"><div class="lbl">Size</div><div class="seg" id="patsize">'+[['.7','Small'],['1','Medium'],['1.4','Big']].map(s=>'<button class="opt" type="button" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div></div>'+
+    '<button class="big alt" type="button" id="shuffle" style="width:100%">🔀 Shuffle the pattern</button>';
+}
+$('#pane-pattern').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p){c.pattern=b.dataset.p;}else if(b.dataset.s){c.patternSize=+b.dataset.s;}else if(b.id==='shuffle'){c.seed=Math.floor(Math.random()*1e9)+1;}update();});
+
+/* add-ons */
+function buildAddons(){
+  const frog=E.SPECIES[c.species].plan==='frog';
+  $('#pane-addons').innerHTML='<div class="row"><div class="lbl">Add to your creature</div><div class="opts">'+
+    Object.keys(E.ADDONS).map(a=>'<button class="opt" type="button" data-a="'+a+'">'+E.ADDONS[a].name+'<small>'+statText(E.ADDONS[a].stat)+'</small></button>').join('')+'</div></div>'+
+    '<div class="row"><div class="lbl">Tail tip'+(frog?' <small style="text-transform:none;letter-spacing:0">(frogs have no tail)</small>':'')+'</div><div class="opts">'+
+    Object.keys(E.TAILS).map(t=>'<button class="opt" type="button" data-t="'+t+'" '+(frog&&t!=='none'?'disabled':'')+'>'+E.TAILS[t]+'</button>').join('')+'</div></div>';
+}
+function statText(o){const p=[];for(const k in o)if(o[k])p.push((o[k]>0?'+':'')+o[k]+' '+k);return p.join(', ')||'Looks cool';}
+$('#pane-addons').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.a){c.addons[b.dataset.a]=!c.addons[b.dataset.a];}else if(b.dataset.t){c.tail=b.dataset.t;}update();});
+
+/* skills */
+function buildSkills(){
+  $('#pane-skills').innerHTML='<div class="row"><div class="lbl">Pick 3 super skills <span id="skillcount"></span></div><div class="skills">'+
+    Object.keys(E.SKILLS).map(k=>{const s=E.SKILLS[k];return '<button class="opt skill" type="button" data-k="'+k+'"><span class="ic">'+s.icon+'</span><span><b>'+s.name+'</b><small>'+s.desc+'</small></span></button>';}).join('')+'</div></div>';
+}
+$('#pane-skills').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=c.skills.indexOf(k);
+  if(i>=0)c.skills.splice(i,1);else{if(c.skills.length>=3){toast('Only 3 skills! Tap one to swap it out.');return;}c.skills.push(k);}update();});
+
+/* name */
+function buildName(){
+  $('#pane-name').innerHTML='<div class="row"><div class="lbl">Name your creature</div><div class="namerow"><input type="text" id="nameIn" maxlength="22" placeholder="e.g. Spike" autocomplete="off"><button class="big alt" type="button" id="dice" aria-label="Random name">🎲</button></div></div><p class="note">Pick a cool name, or tap the dice for ideas.</p>';
+  $('#nameIn').value=c.name||'';
+}
+$('#pane-name').addEventListener('input',e=>{if(e.target.id==='nameIn'){c.name=e.target.value.slice(0,22);update();}});
+$('#pane-name').addEventListener('click',e=>{if(e.target.closest('#dice')){const r=a=>a[Math.floor(Math.random()*a.length)];c.name=Math.random()<.5?r(NAMES_A):r(NAMES_A)+' '+r(NAMES_B);$('#nameIn').value=c.name;update();}});
+
+/* tabs */
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  $('#tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+b.dataset.pane);});
+
+/* stage */
+$('#creature').addEventListener('click',()=>{const el=$('#creature');el.classList.remove('flick');void el.offsetWidth;el.classList.add('flick');});
+$('#surprise').addEventListener('click',()=>{
+  const r=a=>a[Math.floor(Math.random()*a.length)],sp=r(E.ORDER);c=E.defaultCharacter(sp);
+  ['body','pattern','accent','eye'].forEach(k=>{if(Math.random()<.6)c.colors[k]=r(PALETTE);});
+  c.pattern=r(Object.keys(E.PATTERNS));c.patternSize=r([.7,1,1.4]);
+  Object.keys(c.addons).forEach(a=>{if(Math.random()<.3)c.addons[a]=true;});
+  if(E.SPECIES[sp].plan!=='frog'&&Math.random()<.5)c.tail=r(Object.keys(E.TAILS));
+  const ks=Object.keys(E.SKILLS).sort(()=>Math.random()-.5);c.skills=ks.slice(0,3);
+  c.name=r(NAMES_A);update(true);});
+$('#reset').addEventListener('click',()=>{c=E.defaultCharacter(c.species);update(true);});
+
+function update(rebuild){
+  if(rebuild){buildAddons();buildName();}
+  const S=E.SPECIES[c.species];
+  $('#creature').innerHTML=E.render(c,{pad:24});
+  $('#plateName').textContent=c.name||'Your '+S.name;
+  $('#plateSpecies').textContent=S.name+' · '+S.blurb;
+  document.querySelectorAll('.sp').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===c.species));
+  document.querySelectorAll('.sw').forEach(sw=>{const v=(c.colors[sw.dataset.k]||'').toLowerCase();sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===v));const ci=sw.querySelector('input');if(ci)ci.value=v;});
+  document.querySelectorAll('#patopts .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===c.pattern));
+  document.querySelectorAll('#patsize .opt').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===+c.patternSize));
+  document.querySelectorAll('#pane-addons [data-a]').forEach(b=>b.setAttribute('aria-pressed',!!c.addons[b.dataset.a]));
+  document.querySelectorAll('#pane-addons [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===c.tail));
+  document.querySelectorAll('#pane-skills [data-k]').forEach(b=>b.setAttribute('aria-pressed',c.skills.includes(b.dataset.k)));
+  const sc=$('#skillcount');if(sc)sc.textContent=c.skills.length+' / 3';
+  const st=E.computeStats(c);
+  $('#stats').innerHTML=E.STATS.map(k=>'<div class="stat"><div class="lbl"><span>'+k+'</span><span>'+st[k]+'</span></div><div class="bar"><i style="width:'+st[k]*10+'%"></i></div></div>').join('');
+  $('#skillchips').innerHTML=c.skills.length?c.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join(''):'<span style="background:none;border-color:var(--line);color:var(--mute)">No skills yet. Pick 3 in Skills.</span>';
+  store('jsgames.draft',c);
+}
+
+/* saving */
+function savedList(){return load(E.STORE_KEY)||[];}
+function renderSaved(){
+  const list=savedList(),active=load(E.ACTIVE_KEY);
+  $('#saved').innerHTML=list.length?list.map((x,i)=>'<div class="card'+(active&&active.id===x.id?' active':'')+'" data-i="'+i+'" role="button" tabindex="0" aria-label="Open '+esc(x.name||E.SPECIES[x.species].name)+'">'+
+    E.render(x,{pad:10,noShadow:true,attrs:'aria-hidden="true" class="no-anim"'})+'<b>'+(active&&active.id===x.id?'⭐ ':'')+esc(x.name||E.SPECIES[x.species].name)+'</b><button class="del" type="button" data-del="'+i+'" aria-label="Delete">✕</button></div>').join('')
+   :'<p class="empty">Nothing saved yet. Design a creature and tap Save.</p>';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+$('#saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');const list=savedList();
+  if(d){const i=+d.dataset.del;const nm=list[i].name||'this creature';const sure=e.target.dataset.sure;
+    if(!sure){e.target.dataset.sure='1';e.target.textContent='?';toast('Tap ✕ again to delete '+nm);setTimeout(()=>{if(e.target){e.target.dataset.sure='';e.target.textContent='✕';}},2500);return;}
+    const gone=list.splice(i,1)[0];store(E.STORE_KEY,list);const a=load(E.ACTIVE_KEY);if(a&&gone&&a.id===gone.id)localStorage.removeItem(E.ACTIVE_KEY);renderSaved();toast('Deleted');return;}
+  const card=e.target.closest('.card');if(!card)return;const x=list[+card.dataset.i];c=JSON.parse(JSON.stringify(x));store(E.ACTIVE_KEY,x);update(true);renderSaved();toast('⭐ '+(x.name||'Creature')+' is ready for the game');});
+$('#save').addEventListener('click',()=>{
+  if(!c.name){$('#tabs [data-pane=name]').click();$('#nameIn').focus();toast('Give your creature a name first!');return;}
+  const list=savedList();if(!c.id)c.id='c'+Date.now().toString(36);
+  c.stats=E.computeStats(c);c.saved=new Date().toISOString();
+  const i=list.findIndex(x=>x.id===c.id);if(i>=0)list[i]=JSON.parse(JSON.stringify(c));else list.unshift(JSON.parse(JSON.stringify(c)));
+  if(list.length>24)list.length=24;
+  if(!store(E.STORE_KEY,list)){toast('Could not save on this browser');return;}
+  store(E.ACTIVE_KEY,c);renderSaved();update();toast('Saved! '+c.name+' is ready for the game 🎉');});
+$('#download').addEventListener('click',async()=>{
+  const S=E.SPECIES[c.species],W=1600,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#24452f');bg.addColorStop(.62,'#1a3826');bg.addColorStop(.63,'#3b3425');bg.addColorStop(1,'#2e281c');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const svg=E.render(c,{pad:20,attrs:'width="1400" height="760"'}).replace('<svg ','<svg class="no-anim" ');
+  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  try{await img.decode();}catch(e){toast('Could not make the picture');return;}
+  g.drawImage(img,100,150,1400,760);
+  g.fillStyle='#b8f24c';g.font='64px Bungee, sans-serif';g.fillText(c.name||('My '+S.name),60,100);
+  g.fillStyle='#9db7a2';g.font='800 28px Nunito, sans-serif';g.fillText(S.name.toUpperCase()+(c.skills.length?'  ·  '+c.skills.map(k=>E.SKILLS[k].name).join(' · '):''),62,140);
+  g.font='800 22px Nunito, sans-serif';g.fillText('Creature Lab · jaysteenkamp.com/games',62,H-30);
+  cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=((c.name||S.name).replace(/[^a-z0-9 _-]/gi,'').trim()||'creature')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);},'image/png');
+});
+
+buildSpecies();buildColours();buildPattern();buildSkills();update(true);renderSaved();
+})();
+</script>
+</body>
+</html>

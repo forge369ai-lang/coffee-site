@@ -431,6 +431,66 @@
       "dest": "/previews/jay-steenkamp/bookshelf/index.html"
     },
     {
+      "src": "/games/creature-lab/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/creature-lab.html"
+    },
+    {
+      "src": "/games/creature-lab/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/creature-lab.html"
+    },
+    {
+      "src": "/games/creature-lab/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/creature-lab.html"
+    },
+    {
+      "src": "/games/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/index.html"
+    },
+    {
+      "src": "/games/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/index.html"
+    },
+    {
+      "src": "/games/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/index.html"
+    },
+    {
       "src": "/faith-sw.js",
       "has": [
         {
