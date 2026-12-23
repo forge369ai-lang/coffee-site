@@ -214,3 +214,20 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/games-sw.js'
   btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;if(r.outcome==='accepted'){box.hidden=true;toast('Installed! Look for Creature Lab on your home screen');}deferred=null;});
   addEventListener('appinstalled',()=>{box.hidden=true;});
 })();
+
+/* ---------- phone layout: move picker, stats and saved into tabs ---------- */
+(function(){
+  const mq=matchMedia('(max-width:820px)');
+  const parts=[['.species','#pane-creature'],['#statsBox','#pane-stats'],['#savedBox','#pane-saved']].map(([s,p])=>{const el=$(s);return{el,pane:$(p),parent:el.parentNode,next:el.nextSibling};});
+  function select(name){$('#tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x.dataset.pane===name));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+name);}
+  function apply(){
+    if(mq.matches){parts.forEach(x=>x.pane.appendChild(x.el));select('creature');}
+    else{parts.forEach(x=>x.parent.insertBefore(x.el,x.next&&x.next.parentNode===x.parent?x.next:null));const cur=$('#tabs [aria-selected=true]');if(!cur||cur.classList.contains('m-only'))select('colours');}
+    fit();
+  }
+  mq.addEventListener('change',apply);apply();
+  // picking a creature on phone: keep it in view
+  $('#species').addEventListener('click',()=>{if(mq.matches)window.scrollTo({top:0,behavior:'smooth'});});
+  // saving on phone: show it in the Saved tab
+  $('#save').addEventListener('click',()=>{if(mq.matches&&c.name)setTimeout(()=>select('saved'),50);});
+})();

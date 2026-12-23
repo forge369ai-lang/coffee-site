@@ -1,6 +1,6 @@
 /* Creature Lab offline support */
-const CACHE='creature-lab-v6';
-const CORE=['/games/creature-lab','/previews/jay-steenkamp/games/creature-lab.js?v=6','/previews/jay-steenkamp/games/creature3d.js?v=6',
+const CACHE='creature-lab-v7';
+const CORE=['/games/creature-lab','/previews/jay-steenkamp/games/creature-lab.js?v=7','/previews/jay-steenkamp/games/creature3d.js?v=6',
   '/previews/jay-steenkamp/games/vendor/three.module.min.js','/previews/jay-steenkamp/games/vendor/OrbitControls.js','/previews/jay-steenkamp/games/vendor/RoomEnvironment.js',
   '/previews/jay-steenkamp/games/icon-192.png','/previews/jay-steenkamp/games/icon-512.png','/previews/jay-steenkamp/games/manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});

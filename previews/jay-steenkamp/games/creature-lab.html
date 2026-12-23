@@ -134,6 +134,35 @@ input[type=text]:focus{outline:none;border-color:var(--lime)}
 .card img{height:76px}
 .sp .ph{height:64px;display:grid;place-items:center;color:var(--mute);font-size:11px}
 
+
+.m-only{display:none!important}
+@media (max-width:820px){
+  .wrap{padding-top:6px;padding-bottom:90px}
+  header{margin:2px 0 8px;gap:8px}header p,header .tag{display:none}header h1{font-size:24px}
+  .lab{display:block}
+  .stagecol{display:contents}
+  .stage{position:sticky;top:0;z-index:6;aspect-ratio:auto;height:46vh;min-height:250px;max-height:430px;margin:0 calc(-1*max(16px,env(safe-area-inset-left)));border-radius:0 0 20px 20px;border-left:0;border-right:0;border-top:0}
+  .plate{left:10px;top:max(8px,env(safe-area-inset-top));padding:4px 10px;max-width:calc(100% - 230px)}.plate .spn{display:none}.plate .nm{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stagebtns{top:max(8px,env(safe-area-inset-top));right:10px;bottom:auto;left:auto;gap:6px}
+  .viewbtns{left:10px;bottom:10px;gap:6px}
+  .stage .chip{padding:6px 10px;font-size:12px}
+  .hint{display:none}
+  .controls{margin-top:10px;padding:10px;border-radius:16px}
+  .controls>h2:first-child{display:none}
+  .tabs{display:flex;overflow-x:auto;gap:4px;position:sticky;top:calc(min(max(46vh,250px),430px) + 6px);z-index:5;scrollbar-width:none;margin:0 -2px 10px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:0 0 auto;padding:9px 14px;font-size:13.5px}
+  .m-only{display:block!important}.tabs .m-only{display:inline-block!important}.pane.m-only[hidden]{display:none!important}
+  .pane .box{background:none;border:0;padding:0}
+  .pane .box h2{display:none}
+  .pane .species-grid{grid-template-columns:repeat(3,1fr)}
+  .saveh,#play,.installbox .note+.note{display:none}
+  .actions{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(12,26,18,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
+  .actions .big{padding:11px 10px;font-size:14px}
+  .sw button,.sw label{width:34px;height:34px}
+  .statsbox{grid-template-columns:repeat(2,1fr)}
+}
+
 /* creature animations */
 .cl-breathe{animation:breathe 3.2s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.008,1.018)}}
@@ -177,33 +206,39 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
       <div class="viewbtns"><button class="chip" id="move" type="button" aria-pressed="true">🐾 Move</button><button class="chip" id="spin" type="button" aria-pressed="true">⟳ Auto spin</button><button class="chip" id="resetview" type="button">⌖ Reset view</button></div>
       <div class="hint">Drag to spin · Scroll or pinch to zoom · Tap to say hi</div>
     </div>
-    <div class="box">
+    <div class="box" id="statsBox">
       <h2>Power stats</h2>
       <div class="statsbox" id="stats"></div>
       <div class="skillchips" id="skillchips"></div>
     </div>
-    <div class="box">
+    <div class="box" id="savedBox">
       <h2>My creatures</h2>
       <div class="saved" id="saved"></div>
-      <p class="note">Saved on this computer. The ⭐ one is the creature you will play with in the game.</p>
+      <p class="note">Saved on this device. The ⭐ one is the creature you will play with in the game.</p>
     </div>
   </section>
 
   <section class="box controls" aria-label="Design your creature">
     <h2><span class="step">2</span>Design it</h2>
     <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" aria-selected="false" data-pane="creature" class="m-only">Creature</button>
       <button role="tab" aria-selected="true" data-pane="colours">Colours</button>
       <button role="tab" aria-selected="false" data-pane="pattern">Pattern</button>
       <button role="tab" aria-selected="false" data-pane="addons">Extras</button>
       <button role="tab" aria-selected="false" data-pane="skills">Skills</button>
       <button role="tab" aria-selected="false" data-pane="name">Name</button>
+      <button role="tab" aria-selected="false" data-pane="stats" class="m-only">Stats</button>
+      <button role="tab" aria-selected="false" data-pane="saved" class="m-only">Saved</button>
     </div>
     <div class="pane" id="pane-colours"></div>
     <div class="pane" id="pane-pattern" hidden></div>
     <div class="pane" id="pane-addons" hidden></div>
     <div class="pane" id="pane-skills" hidden></div>
     <div class="pane" id="pane-name" hidden></div>
-    <h2 style="margin-top:16px"><span class="step">3</span>Save it</h2>
+    <div class="pane m-only" id="pane-creature" hidden></div>
+    <div class="pane m-only" id="pane-stats" hidden></div>
+    <div class="pane m-only" id="pane-saved" hidden></div>
+    <h2 class="saveh" style="margin-top:16px"><span class="step">3</span>Save it</h2>
     <div class="actions">
       <button class="big go" id="save" type="button">💾 Save creature</button>
       <button class="big alt" id="download" type="button">⬇ Download picture</button>
@@ -220,6 +255,6 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=6"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=7"></script>
 </body>
 </html>
