@@ -1,0 +1,198 @@
+import * as E from './creature3d.js';
+import {OrbitControls} from './vendor/OrbitControls.js';
+
+const $=s=>document.querySelector(s);
+const PALETTE=['#46b84a','#2e7a3a','#b8f24c','#1f62c9','#3fc1d9','#7a4fd1','#e63b2e','#f08a24','#f2c230','#c9a26a','#7a4f2a','#2f2a24','#6e6a5a','#efe0bf','#f4f1ea','#ff6fae','#141416'];
+const COLOR_ROWS=[['body','Body'],['belly','Belly'],['pattern','Pattern'],['eye','Eyes'],['accent','Extras (spikes, wings, horns)']];
+const NAMES_A=['Spike','Ziggy','Blaze','Shadow','Rex','Turbo','Fang','Bolt','Viper','Moss','Ember','Storm','Jet','Rocky','Slick','Nova','Gizmo','Comet','Thunder','Pebble','Fuzz','Hairy Larry'];
+const NAMES_B=['the Brave','the Swift','the Mighty','the Sneaky','Jr','the Great','of the Forest','the Wild','Max','the Bold'];
+
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2200);}
+function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
+function clean(x){ // upgrade older saves
+  if(!x||!E.SPECIES[x.species])return null;
+  const d=E.defaultCharacter(x.species);const c=Object.assign(d,x);
+  c.colors=Object.assign({},d.colors,x.colors||{});c.addons=Object.assign({},d.addons,x.addons||{});
+  c.skills=(x.skills||[]).filter(k=>E.SKILLS[k]).slice(0,3);if(!E.PATTERNS[c.pattern])c.pattern=d.pattern;
+  if(!E.TAILS[c.tail])c.tail='none';return c;}
+
+let c=clean(load('jsgames.draft'))||E.defaultCharacter('gecko');
+
+/* ---------- 3D stage ---------- */
+const canvas=$('#view'),stageEl=$('#stage');
+const st=E.makeStage(canvas,{preserve:true,env:true,angle:.65});
+const controls=new OrbitControls(st.cam,canvas);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.autoRotate=true;controls.autoRotateSpeed=1.4;
+controls.maxPolarAngle=Math.PI*.49;controls.minPolarAngle=.15;controls.enablePan=false;
+let autoSpin=true,idleT=null;
+controls.addEventListener('start',()=>{controls.autoRotate=false;clearTimeout(idleT);});
+controls.addEventListener('end',()=>{clearTimeout(idleT);if(autoSpin)idleT=setTimeout(()=>controls.autoRotate=true,5000);});
+function fit(){const r=stageEl.getBoundingClientRect();st.resize(Math.max(1,r.width),Math.max(1,r.height));}
+new ResizeObserver(fit).observe(stageEl);fit();
+let current=null;
+function setView(reset){
+  const f=st.frame(current,.65);controls.target.copy(f.ctr);
+  controls.minDistance=f.d*.35;controls.maxDistance=f.d*2.2;controls.update();
+}
+let firstView=true,pending=false;
+function rebuild(){
+  if(pending)return;pending=true;
+  requestAnimationFrame(()=>{pending=false;
+    const keepCam=!firstView&&current&&current.userData.species===c.species;
+    const camPos=st.cam.position.clone(),tgt=controls.target.clone();
+    const obj=E.build(c);obj.userData.species=c.species;
+    st.set(obj);current=obj;
+    if(keepCam){st.cam.position.copy(camPos);controls.target.copy(tgt);controls.update();}
+    else{setView();firstView=false;}
+    $('#loading').classList.add('off');});
+}
+const clock={t0:performance.now()};
+function loop(){const t=(performance.now()-clock.t0)/1000;if(current)current.userData.update(t);controls.update();st.render();requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+// tap = tongue flick (only if it wasn't a drag)
+let down=null;
+canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&current)current.userData.flick((performance.now()-clock.t0)/1000);down=null;});
+$('#spin').addEventListener('click',()=>{autoSpin=!autoSpin;controls.autoRotate=autoSpin;$('#spin').setAttribute('aria-pressed',autoSpin);});
+$('#resetview').addEventListener('click',()=>{if(current)setView();});
+
+/* ---------- species list (thumbnails rendered one by one) ---------- */
+const thumbCache=new Map();
+function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
+  if(!thumbCache.has(key))thumbCache.set(key,E.snapshot(ch,w,h,.85));return thumbCache.get(key);}
+function buildSpecies(){
+  $('#species').innerHTML=E.ORDER.map(sp=>'<button class="sp" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+E.SPECIES[sp].name+'</b></button>').join('');
+  let i=0;const next=()=>{if(i>=E.ORDER.length){renderSaved();return;}const sp=E.ORDER[i++];const d=E.defaultCharacter(sp);d.seed=777;
+    const ph=$('#ph-'+sp);if(ph)ph.outerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};
+  setTimeout(next,60);
+}
+$('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;
+  const keep={name:c.name,skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
+  for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
+  if(E.hasTail(sp))c.tail=keep.tail;
+  update(true);});
+
+/* ---------- colours ---------- */
+function buildColours(){
+  $('#pane-colours').innerHTML=COLOR_ROWS.map(([k,l])=>'<div class="row"><div class="lbl">'+l+'</div><div class="sw" data-k="'+k+'">'+
+    PALETTE.map(p=>'<button type="button" style="background:'+p+'" data-c="'+p+'" aria-label="'+l+' colour '+p+'"></button>').join('')+
+    '<label title="Pick any colour">+<input type="color" data-k="'+k+'" aria-label="Pick any '+l+' colour"></label></div></div>').join('')+
+    '<button class="big alt" type="button" id="natural" style="width:100%">🌿 Back to natural colours</button>';
+}
+$('#pane-colours').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){c.colors[b.parentElement.dataset.k]=b.dataset.c;update();}
+  if(e.target.id==='natural'){c.colors=Object.assign({},E.SPECIES[c.species].colors);update();}});
+$('#pane-colours').addEventListener('input',e=>{if(e.target.type==='color'){c.colors[e.target.dataset.k]=e.target.value;update();}});
+
+/* ---------- pattern ---------- */
+function buildPattern(){
+  const spider=E.SPECIES[c.species].plan==='spider';
+  $('#pane-pattern').innerHTML='<div class="row"><div class="lbl">Pattern</div><div class="opts" id="patopts">'+
+    Object.keys(E.PATTERNS).filter(p=>p!=='knees'||spider).map(p=>'<button class="opt" type="button" data-p="'+p+'">'+E.PATTERNS[p]+'</button>').join('')+'</div></div>'+
+    '<div class="row"><div class="lbl">Size</div><div class="seg" id="patsize">'+[['.7','Small'],['1','Medium'],['1.4','Big']].map(s=>'<button class="opt" type="button" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div></div>'+
+    '<button class="big alt" type="button" id="shuffle" style="width:100%">🔀 Shuffle the pattern</button>';
+}
+$('#pane-pattern').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p){c.pattern=b.dataset.p;}else if(b.dataset.s){c.patternSize=+b.dataset.s;}else if(b.id==='shuffle'){c.seed=Math.floor(Math.random()*1e9)+1;}update();});
+
+/* ---------- add-ons ---------- */
+function statText(o){const p=[];for(const k in o)if(o[k])p.push((o[k]>0?'+':'')+o[k]+' '+k);return p.join(', ')||'Looks cool';}
+function buildAddons(){
+  const tail=E.hasTail(c.species),plan=E.SPECIES[c.species].plan;
+  $('#pane-addons').innerHTML='<div class="row"><div class="lbl">Add to your creature</div><div class="opts">'+
+    Object.keys(E.ADDONS).map(a=>'<button class="opt" type="button" data-a="'+a+'">'+E.ADDONS[a].name+'<small>'+statText(E.ADDONS[a].stat)+'</small></button>').join('')+'</div></div>'+
+    '<div class="row"><div class="lbl">Tail tip'+(tail?'':' <small style="text-transform:none;letter-spacing:0">('+(plan==='frog'?'frogs':'tarantulas')+' have no tail)</small>')+'</div><div class="opts">'+
+    Object.keys(E.TAILS).map(t=>'<button class="opt" type="button" data-t="'+t+'" '+(!tail&&t!=='none'?'disabled':'')+'>'+E.TAILS[t]+'</button>').join('')+'</div></div>';
+}
+$('#pane-addons').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.a){c.addons[b.dataset.a]=!c.addons[b.dataset.a];}else if(b.dataset.t){c.tail=b.dataset.t;}update();});
+
+/* ---------- skills ---------- */
+function buildSkills(){
+  $('#pane-skills').innerHTML='<div class="row"><div class="lbl">Pick 3 super skills <span id="skillcount"></span></div><div class="skills">'+
+    Object.keys(E.SKILLS).map(k=>{const s=E.SKILLS[k];return '<button class="opt skill" type="button" data-k="'+k+'"><span class="ic">'+s.icon+'</span><span><b>'+s.name+'</b><small>'+s.desc+'</small></span></button>';}).join('')+'</div></div>';
+}
+$('#pane-skills').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=c.skills.indexOf(k);
+  if(i>=0)c.skills.splice(i,1);else{if(c.skills.length>=3){toast('Only 3 skills! Tap one to swap it out.');return;}c.skills.push(k);}update(false,true);});
+
+/* ---------- name ---------- */
+function buildName(){
+  $('#pane-name').innerHTML='<div class="row"><div class="lbl">Name your creature</div><div class="namerow"><input type="text" id="nameIn" maxlength="22" placeholder="e.g. Spike" autocomplete="off"><button class="big alt" type="button" id="dice" aria-label="Random name">🎲</button></div></div><p class="note">Pick a cool name, or tap the dice for ideas.</p>';
+  $('#nameIn').value=c.name||'';
+}
+$('#pane-name').addEventListener('input',e=>{if(e.target.id==='nameIn'){c.name=e.target.value.slice(0,22);update(false,true);}});
+$('#pane-name').addEventListener('click',e=>{if(e.target.closest('#dice')){const r=a=>a[Math.floor(Math.random()*a.length)];c.name=Math.random()<.5?r(NAMES_A):r(NAMES_A)+' '+r(NAMES_B);$('#nameIn').value=c.name;update(false,true);}});
+
+/* ---------- tabs ---------- */
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  $('#tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+b.dataset.pane);});
+
+$('#surprise').addEventListener('click',()=>{
+  const r=a=>a[Math.floor(Math.random()*a.length)],sp=r(E.ORDER);c=E.defaultCharacter(sp);
+  ['body','pattern','accent','eye'].forEach(k=>{if(Math.random()<.6)c.colors[k]=r(PALETTE);});
+  const pats=Object.keys(E.PATTERNS).filter(p=>p!=='knees'||E.SPECIES[sp].plan==='spider');c.pattern=r(pats);c.patternSize=r([.7,1,1.4]);
+  Object.keys(c.addons).forEach(a=>{if(Math.random()<.28)c.addons[a]=true;});
+  if(E.hasTail(sp)&&Math.random()<.5)c.tail=r(Object.keys(E.TAILS));
+  c.skills=Object.keys(E.SKILLS).sort(()=>Math.random()-.5).slice(0,3);c.name=r(NAMES_A);update(true);});
+$('#reset').addEventListener('click',()=>{c=E.defaultCharacter(c.species);update(true);});
+
+/* ---------- update ---------- */
+let lastSpecies=null;
+function update(rebuildUI,textOnly){
+  if(rebuildUI||lastSpecies!==c.species){buildAddons();buildName();buildPattern();lastSpecies=c.species;}
+  const S=E.SPECIES[c.species];
+  if(!textOnly)rebuild();
+  $('#plateName').textContent=c.name||'Your '+S.name;
+  $('#plateSpecies').textContent=S.name+' · '+S.blurb;
+  document.querySelectorAll('.sp').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===c.species));
+  document.querySelectorAll('.sw').forEach(sw=>{const v=(c.colors[sw.dataset.k]||'').toLowerCase();sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===v));const ci=sw.querySelector('input');if(ci&&/^#[0-9a-f]{6}$/.test(v))ci.value=v;});
+  document.querySelectorAll('#patopts .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===c.pattern));
+  document.querySelectorAll('#patsize .opt').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===+c.patternSize));
+  document.querySelectorAll('#pane-addons [data-a]').forEach(b=>b.setAttribute('aria-pressed',!!c.addons[b.dataset.a]));
+  document.querySelectorAll('#pane-addons [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===c.tail));
+  document.querySelectorAll('#pane-skills [data-k]').forEach(b=>b.setAttribute('aria-pressed',c.skills.includes(b.dataset.k)));
+  const sc=$('#skillcount');if(sc)sc.textContent=c.skills.length+' / 3';
+  const stt=E.computeStats(c);
+  $('#stats').innerHTML=E.STATS.map(k=>'<div class="stat"><div class="lbl"><span>'+k+'</span><span>'+stt[k]+'</span></div><div class="bar"><i style="width:'+stt[k]*10+'%"></i></div></div>').join('');
+  $('#skillchips').innerHTML=c.skills.length?c.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join(''):'<span style="background:none;border-color:var(--line);color:var(--mute)">No skills yet. Pick 3 in Skills.</span>';
+  store('jsgames.draft',c);
+}
+
+/* ---------- saving ---------- */
+function savedList(){return(load(E.STORE_KEY)||[]).map(clean).filter(Boolean);}
+function renderSaved(){
+  const list=savedList(),active=load(E.ACTIVE_KEY);
+  $('#saved').innerHTML=list.length?list.map((x,i)=>'<div class="card'+(active&&active.id===x.id?' active':'')+'" data-i="'+i+'" role="button" tabindex="0" aria-label="Open '+esc(x.name||E.SPECIES[x.species].name)+'">'+
+    '<img alt="" src="'+thumb(x,260,160)+'"><b>'+(active&&active.id===x.id?'⭐ ':'')+esc(x.name||E.SPECIES[x.species].name)+'</b><button class="del" type="button" data-del="'+i+'" aria-label="Delete">✕</button></div>').join('')
+   :'<p class="empty">Nothing saved yet. Design a creature and tap Save.</p>';
+}
+$('#saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');const list=savedList();
+  if(d){const i=+d.dataset.del;const nm=list[i].name||'this creature';
+    if(!d.dataset.sure){d.dataset.sure='1';d.textContent='?';toast('Tap ✕ again to delete '+nm);setTimeout(()=>{d.dataset.sure='';d.textContent='✕';},2500);return;}
+    const gone=list.splice(i,1)[0];store(E.STORE_KEY,list);const a=load(E.ACTIVE_KEY);if(a&&gone&&a.id===gone.id)localStorage.removeItem(E.ACTIVE_KEY);renderSaved();toast('Deleted');return;}
+  const card=e.target.closest('.card');if(!card)return;const x=list[+card.dataset.i];c=JSON.parse(JSON.stringify(x));store(E.ACTIVE_KEY,x);firstView=true;update(true);renderSaved();toast('⭐ '+(x.name||'Creature')+' is ready for the game');});
+$('#save').addEventListener('click',()=>{
+  if(!c.name){$('#tabs [data-pane=name]').click();$('#nameIn').focus();toast('Give your creature a name first!');return;}
+  const list=savedList();if(!c.id)c.id='c'+Date.now().toString(36);
+  c.stats=E.computeStats(c);c.saved=new Date().toISOString();
+  const i=list.findIndex(x=>x.id===c.id);const copy=JSON.parse(JSON.stringify(c));if(i>=0)list[i]=copy;else list.unshift(copy);
+  if(list.length>24)list.length=24;
+  if(!store(E.STORE_KEY,list)){toast('Could not save on this browser');return;}
+  store(E.ACTIVE_KEY,c);renderSaved();update(false,true);toast('Saved! '+c.name+' is ready for the game 🎉');});
+$('#download').addEventListener('click',()=>{
+  const S=E.SPECIES[c.species],W=1600,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+  const bg=g.createRadialGradient(W/2,H*.3,50,W/2,H*.4,W*.7);bg.addColorStop(0,'#3a6a45');bg.addColorStop(.5,'#24452f');bg.addColorStop(1,'#152a1d');g.fillStyle=bg;g.fillRect(0,0,W,H);
+  const gr=g.createLinearGradient(0,H*.62,0,H);gr.addColorStop(0,'rgba(60,50,34,0)');gr.addColorStop(1,'rgba(46,40,28,.95)');g.fillStyle=gr;g.fillRect(0,H*.62,W,H*.38);
+  const shot=new Image();shot.onload=()=>{
+    const r=Math.min(1400/shot.width,780/shot.height),w=shot.width*r,h=shot.height*r;g.drawImage(shot,(W-w)/2,170+(780-h)/2,w,h);
+    g.fillStyle='#b8f24c';g.font='64px Bungee, sans-serif';g.fillText(c.name||('My '+S.name),60,100);
+    g.fillStyle='#9db7a2';g.font='800 28px Nunito, sans-serif';g.fillText(S.name.toUpperCase()+(c.skills.length?'  ·  '+c.skills.map(k=>E.SKILLS[k].name).join(' · '):''),62,140);
+    g.font='800 22px Nunito, sans-serif';g.fillText('Creature Lab · jaysteenkamp.com/games',62,H-30);
+    cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=((c.name||S.name).replace(/[^a-z0-9 _-]/gi,'').trim()||'creature')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);},'image/png');};
+  st.render();shot.src=canvas.toDataURL('image/png');
+});
+
+buildColours();buildSkills();update(true);buildSpecies();
