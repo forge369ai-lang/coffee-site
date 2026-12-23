@@ -1,4 +1,4 @@
-import * as E from './creature3d.js';
+import * as E from './creature3d.js?v=3';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -22,7 +22,7 @@ let c=clean(load('jsgames.draft'))||E.defaultCharacter('gecko');
 
 /* ---------- 3D stage ---------- */
 const canvas=$('#view'),stageEl=$('#stage');
-const st=E.makeStage(canvas,{preserve:true,env:true,angle:.65});
+const st=E.makeStage(canvas,{preserve:true,env:true,angle:.65,terrarium:true});
 const controls=new OrbitControls(st.cam,canvas);
 controls.enableDamping=true;controls.dampingFactor=.08;controls.autoRotate=true;controls.autoRotateSpeed=1.4;
 controls.maxPolarAngle=Math.PI*.49;controls.minPolarAngle=.15;controls.enablePan=false;
