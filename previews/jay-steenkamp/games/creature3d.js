@@ -9,6 +9,11 @@ export const SPECIES = {
     side:1.05,legs:{front:.20,back:.44,len:1.25,thick:.28,toes:5,pads:true},eye:1.2,pupil:'slit',head:.15,
     colors:{body:'#c9a26a',belly:'#efe0bf',pattern:'#6f4524',eye:'#e8c547',accent:'#e86a2c'},pattern:'spots',
     stats:{speed:6,jump:4,strength:3,stealth:7,defense:3},tongue:'short'},
+  tokay:{name:'Tokay Gecko',plan:'lizard',blurb:'Loud bark, big bite, super sticky feet.',L:5.4,W:.5,sway:.6,
+    profile:[[0,0,0],[.02,.48,.36],[.06,.92,.66],[.12,.98,.72],[.16,.64,.55],[.23,.88,.8],[.38,.92,.82],[.46,.66,.6],[.54,.56,.5],[.76,.3,.26],[1,.03,.03]],
+    side:1.15,legs:{front:.2,back:.44,len:1.25,thick:.3,toes:5,pads:true},eye:1.35,pupil:'slit',head:.16,
+    colors:{body:'#6b82a3',belly:'#d9dee6',pattern:'#ec7a2e',eye:'#cdb43c',accent:'#ec7a2e'},pattern:'spots',
+    stats:{speed:6,jump:4,strength:6,stealth:5,defense:4},tongue:'short'},
   chameleon:{name:'Chameleon',plan:'lizard',blurb:'Changes colour. Super long tongue.',L:4.6,W:.5,H:1.0,curl:true,
     profile:[[0,0,0],[.02,.50,.32],[.07,.95,.62],[.12,1.05,.60],[.15,.80,.55],[.22,1.20,.85],[.36,1.25,.90],[.46,.80,.60],[.54,.40,.36],[.75,.24,.22],[1,.08,.08]],
     side:.62,legs:{front:.21,back:.44,len:1.5,thick:.22,toes:2,mitten:true},eye:1.1,pupil:'turret',head:.16,casque:true,
@@ -70,7 +75,7 @@ export const SPECIES = {
     colors:{body:'#141416',belly:'#1d1d21',pattern:'#3a3a44',eye:'#0a0a0a',accent:'#6b6b7a'},pattern:'none',hair:'#4a4a55',
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
-export const ORDER=['gecko','chameleon','bearded','komodo','frilled','croc','python','cobra','viper','treefrog','dartfrog','redknee','goliath','blackspider'];
+export const ORDER=['gecko','tokay','chameleon','bearded','komodo','frilled','croc','python','cobra','viper','treefrog','dartfrog','redknee','goliath','blackspider'];
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
 export const ADDONS={spikes:{name:'Back spikes',stat:{defense:1}},horns:{name:'Horns',stat:{strength:1}},frill:{name:'Neck frill',stat:{defense:1}},
   wings:{name:'Dragon wings',stat:{jump:2}},crest:{name:'Head crest',stat:{}},beard:{name:'Spiky beard',stat:{defense:1}},glow:{name:'Glow',stat:{stealth:-1}}};
