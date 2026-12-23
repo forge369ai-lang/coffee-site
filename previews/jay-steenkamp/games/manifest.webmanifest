@@ -1,0 +1,17 @@
+{
+  "name": "Creature Lab",
+  "short_name": "Creature Lab",
+  "description": "Design your own 3D reptile or tarantula. Made by Jay and his youngest.",
+  "id": "/games/creature-lab",
+  "start_url": "/games/creature-lab",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1a12",
+  "theme_color": "#0c1a12",
+  "icons": [
+    {"src": "/previews/jay-steenkamp/games/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/previews/jay-steenkamp/games/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/previews/jay-steenkamp/games/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

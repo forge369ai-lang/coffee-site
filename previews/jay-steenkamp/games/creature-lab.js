@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=5';
+import * as E from './creature3d.js?v=6';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -198,3 +198,19 @@ $('#download').addEventListener('click',()=>{
 });
 
 buildColours();buildSkills();update(true);buildSpecies();
+
+/* ---------- phone app (install + offline) ---------- */
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});}
+(function(){
+  const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+  if(standalone)return;
+  const box=$('#installbox'),txt=$('#installtext'),btn=$('#installbtn');box.hidden=false;
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document);
+  if(ios)txt.innerHTML='On iPhone or iPad: open this page in <b>Safari</b>, tap the <b>Share</b> button (the square with an arrow), then <b>Add to Home Screen</b>.';
+  else if(/Android/.test(ua))txt.innerHTML='On Android: tap <b>Install the app</b> below. If you do not see it, open the <b>⋮</b> menu in Chrome and choose <b>Add to Home screen</b> or <b>Install app</b>.';
+  else txt.innerHTML='Open <b>jaysteenkamp.com/games/creature-lab</b> on your phone. On Android tap <b>Install the app</b>; on iPhone use Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.';
+  let deferred=null;
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;btn.hidden=false;});
+  btn.addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();const r=await deferred.userChoice;if(r.outcome==='accepted'){box.hidden=true;toast('Installed! Look for Creature Lab on your home screen');}deferred=null;});
+  addEventListener('appinstalled',()=>{box.hidden=true;});
+})();

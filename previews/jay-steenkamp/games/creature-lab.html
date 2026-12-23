@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Creature Lab · Games by Jay & Sons</title>
 <meta name="description" content="Pick a reptile and design your own creature: colours, patterns, spikes, wings and super skills. Then take it into the game.">
-<link rel="icon" href="/previews/jay-steenkamp/favicon.svg">
+<link rel="icon" href="/previews/jay-steenkamp/games/icon-192.png">
+<link rel="manifest" href="/previews/jay-steenkamp/games/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/previews/jay-steenkamp/games/apple-touch-icon.png">
+<meta name="theme-color" content="#0c1a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Creature Lab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +148,7 @@ input[type=text]:focus{outline:none;border-color:var(--lime)}
 @keyframes flame{to{transform:scale(1.08,.9)}}
 @media (prefers-reduced-motion:reduce){.cl-breathe,.cl-lid,.cl-wing,.cl-flame{animation:none}}
 .no-anim *{animation:none!important}
+.installbox{margin-top:16px}.installbox p{margin:0 0 10px}
 footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
 </style>
 </head>
@@ -203,10 +211,15 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
     <button class="big amber" id="play" type="button" style="width:100%;margin-top:8px" disabled title="Coming in phase 2">🎮 Play the game (coming soon)</button>
   </section>
 </div>
+<div class="box installbox" id="installbox" hidden>
+  <h2>📱 Put Creature Lab on your phone</h2>
+  <p class="note" id="installtext">Open this page on your phone, then add it to your home screen.</p>
+  <button class="big go" id="installbtn" type="button" hidden>Install the app</button>
+</div>
 <footer>Made by Jay and his youngest · <a href="/">jaysteenkamp.com</a></footer>
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=5"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=6"></script>
 </body>
 </html>
