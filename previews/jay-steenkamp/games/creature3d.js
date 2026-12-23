@@ -177,6 +177,11 @@ function paintSkin(c,S,opt){
     for(let y=0,row=0;y<TH+stepV;y+=stepV,row++)for(let x=(row%2)*stepU/2;x<TW+stepU;x+=stepU){
       const gg=g.createRadialGradient(x-stepU*.15,y-stepV*.15,1,x,y,Math.max(stepU,stepV)*.6);gg.addColorStop(0,'#d8d8d8');gg.addColorStop(.7,'#909090');gg.addColorStop(1,'#404040');
       g.fillStyle=gg;g.beginPath();g.ellipse(x,y,stepU*.52,stepV*.56,0,0,7);g.fill();}
+    // belly plates (wide flat scales across the belly)
+    const pw=Math.max(6,sx(opt.snake?.09:.06));for(let x=0;x<TW;x+=pw){const gg=g.createLinearGradient(x,0,x+pw,0);gg.addColorStop(0,'#5a5a5a');gg.addColorStop(.15,'#b0b0b0');gg.addColorStop(.85,'#9a9a9a');gg.addColorStop(1,'#4a4a4a');
+      g.fillStyle=gg;g.fillRect(x,TH*(.75-(opt.bellyW||.17)*.8),pw,TH*(opt.bellyW||.17)*1.6);}
+    // bigger bumps (tubercles) on the back
+    if(!opt.snake){for(let i=0;i<900;i++){const x=R()*TW,y=TH*(.02+R()*.46),r=Math.max(3,sx(.025+R()*.03));const gg=g.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);gg.addColorStop(0,'#f0f0f0');gg.addColorStop(1,'rgba(128,128,128,0)');g.fillStyle=gg;g.beginPath();g.arc(x,y,r,0,7);g.fill();}}
   },false,true);
   return{map,bump};
 }
@@ -195,7 +200,7 @@ function makeSpine(S){
       pts.push(V(-t*L,y,(S.sway||0)*Math.pow(sstep(hip,1,t),1.6)*L*.22*(1-.5*Math.sin(t*6))));}}
   // resample by arc length
   const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');
-  const N=200,P=[];const frames=[];
+  const N=240,P=[];const frames=[];
   let up=V(0,1,0),prevN=null;
   for(let i=0;i<=N;i++){const t=i/N,p=curve.getPointAt(t),T=curve.getTangentAt(t).negate(); // T points toward head
     let Nn;if(!prevN){Nn=up.clone().sub(T.clone().multiplyScalar(up.dot(T))).normalize();}
@@ -210,7 +215,7 @@ function makeSpine(S){
 function at(P,t){return P[Math.max(0,Math.min(P.length-1,Math.round(t*(P.length-1))))];}
 
 function buildSpineBody(c,S,G){
-  const {P,len}=makeSpine(S),W=S.W,M=40;
+  const {P,len}=makeSpine(S),W=S.W,M=48;
   const top=t=>knot(S.profile,t,1)*W,bot=t=>knot(S.profile,t,2)*W,wid=t=>(top(t)+bot(t))*.5*(S.side||1)*(S.widthK?knot(S.widthK,t,1):1);
   // lift ground-lying snake segments by their radius
   if(S.plan==='snake')P.forEach(q=>{if(q.p.y<bot(q.t)+.01)q.p.y=bot(q.t)+.01;else q.p.y+=0;});
@@ -244,8 +249,9 @@ function buildSpineBody(c,S,G){
     G.add(makeEye(pos,out,er,col,S.pupil,eq.T,S.pupil==='turret'));
   }
   // mouth
-  for(const sd of[-1,1]){const pts=[];for(let i=0;i<=10;i++){const t=hd*.82*i/10;pts.push(surf(t,sd,.97,-.08-.1*i/10));}
-    const m=new THREE.Mesh(tube(pts,()=>.012,6,30),std(dark,{roughness:.8}));G.add(m);}
+  for(const sd of[-1,1]){const pts=[],lip=[];for(let i=0;i<=10;i++){const t=hd*.82*i/10;pts.push(surf(t,sd,.97,-.08-.1*i/10));lip.push(surf(t,sd,.985,.02-.1*i/10));}
+    const m=new THREE.Mesh(tube(pts,u=>.014*(1-.4*u),6,30),std(dark,{roughness:.8}));G.add(m);
+    G.add(new THREE.Mesh(tube(lip,u=>.012*(1-.5*u),6,30),std(shadeHex(col.belly,-.05),{roughness:.5})));}
   // nostrils
   for(const sd of[-1,1]){const n=new THREE.Mesh(new THREE.SphereGeometry(.022,10,8),std(0x120c08));n.position.copy(surf(.012,sd,.55,.5));G.add(n);}
   // teeth
@@ -273,6 +279,7 @@ function buildSpineBody(c,S,G){
       else{knee=sh.clone().addScaledVector(out,legLen*.6).addScaledVector(up,legLen*.12).addScaledVector(fwd,front?-legLen*.14:legLen*.18);
         foot=knee.clone().addScaledVector(out,legLen*.16).addScaledVector(fwd,front?legLen*.2:-legLen*.12);}
       foot.y=th*.32;
+      (A.feet=A.feet||[]).push({p:foot.clone(),phase:((front?1:0)^(sd>0?1:0))?Math.PI:0,r:legLen*.6,lift:legLen*(upright?.18:.26),stride:legLen*(upright?.12:.16),h:sh.y*.9});
       const upperMid=sh.clone().lerp(knee,.5).addScaledVector(up,legLen*.04);
       const lowMid=knee.clone().lerp(foot,.5).addScaledVector(out,legLen*.03);
       const inner=sh.clone().addScaledVector(out,-th*1.2).addScaledVector(up,th*.4);
@@ -285,7 +292,7 @@ function buildSpineBody(c,S,G){
         const tl=th*(L.mitten?1.3:(k===n-1&&!front?2.6:2.0)),tip=foot.clone().addScaledVector(dir,tl);tip.y=.035;
         const toe=new THREE.Mesh(tube([V(foot.x,th*.3,foot.z),foot.clone().lerp(tip,.55).setY(th*.22),tip],u=>th*(L.mitten?.42:.22)*(1-.5*u),8,10),fm);toe.castShadow=true;G.add(toe);
         if(L.pads){const pd=new THREE.Mesh(new THREE.SphereGeometry(th*.24,10,8),std(shadeHex(col.body,.15)));pd.scale.set(1.2,.45,1.2);pd.position.copy(tip);G.add(pd);}
-        if(L.claws){const cl=new THREE.Mesh(new THREE.ConeGeometry(th*.07,th*.38,6),std(0x2a241c,{roughness:.3}));cl.position.copy(tip.clone().addScaledVector(dir,th*.14));cl.quaternion.setFromUnitVectors(V(0,1,0),dir);G.add(cl);}}
+        if(!L.mitten){const cl=new THREE.Mesh(new THREE.ConeGeometry(th*(L.claws?.08:.06),th*(L.claws?.45:.3),8),std(L.claws?0x2a241c:0x8a7d68,{roughness:.25}));cl.position.copy(tip.clone().addScaledVector(dir,th*.14));cl.quaternion.setFromUnitVectors(V(0,1,0),dir);G.add(cl);}}
     }
     A.shoulder=surf(L.front+.04,0,0,.85);}
   else A.shoulder=surf(S.hood?.14:.16,0,0,.85);
@@ -400,7 +407,7 @@ function paintFrog(c,S){
 function buildSpider(c,S,G,anim){
   const k=S.S,col=c.colors,R=rng(c.seed),hairCol=new THREE.Color(S.hair||col.pattern);
   const fur=furTex(c,S);
-  const bodyMat=std(0xffffff,{map:fur.map,bumpMap:fur.bump,bumpScale:3,roughness:.95});
+  const bodyMat=new THREE.MeshPhysicalMaterial({map:fur.map,bumpMap:fur.bump,bumpScale:3,roughness:.9,sheen:1,sheenRoughness:.5,sheenColor:new THREE.Color(S.hair||col.pattern)});
   // cephalothorax
   const ceph=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),bodyMat);ceph.scale.set(.55*k,.25*k,.48*k);ceph.position.set(.25*k,.62*k,0);ceph.castShadow=true;G.add(ceph);
   // abdomen
@@ -564,6 +571,48 @@ function addTongue(S,G,A){
   g.scale.set(.001,1,1);g.visible=false;G.add(g);return g;
 }
 
+/* ================= motion (GPU) ================= */
+const MOTION_GLSL=`
+uniform float uT,uMove,uAmp,uK,uW,uReact,uHeadR,uLiftAll;
+uniform int uPlan;
+uniform vec3 uHead;
+uniform vec4 uFeet[4];
+uniform vec4 uFeetB[4];
+vec3 creatureDisp(vec3 p){
+  vec3 d=vec3(0.);
+  float hw=smoothstep(0.,uHeadR,distance(p,uHead));
+  float tm=uT*uW;
+  if(uPlan==0){ // lizard
+    d.z+=uMove*uAmp*hw*sin(tm-uK*(uHead.x-p.x));
+    for(int i=0;i<4;i++){vec4 f=uFeet[i];vec4 b=uFeetB[i];
+      float w=(1.-smoothstep(0.,f.w,distance(p.xz,f.xy)))*(1.-smoothstep(0.,b.z,p.y));
+      float ph=tm+f.z;d.y+=uMove*w*max(0.,sin(ph))*b.x;d.x+=uMove*w*cos(ph)*b.y;}
+    d.y+=uMove*.012*sin(tm*2.);
+  } else if(uPlan==1){ // snake
+    float g=1.-smoothstep(.25,.9,p.y);
+    d.z+=uMove*uAmp*hw*g*sin(tm-uK*p.x);
+    d.x+=uMove*uAmp*.4*hw*g*cos(tm-uK*p.z);
+    float raised=smoothstep(.2,.6,p.y);
+    d.y+=raised*.035*sin(uT*1.6);
+    d.x+=raised*uReact*.45;
+  } else if(uPlan==3){ // spider
+    float r=length(p.xz);float leg=smoothstep(.55,1.4,r);
+    d.y+=uMove*leg*.035*sin(uT*7.+atan(p.z,p.x)*5.);
+    d.y+=uReact*smoothstep(.3,1.3,p.x)*smoothstep(.0,.6,abs(p.z)+.2)*.55*leg;
+  }
+  return d;
+}
+`;
+function addMotion(root,U){
+  const inject=m=>{if(m.userData.motion)return;m.userData.motion=true;
+    m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.vertexShader=MOTION_GLSL+sh.vertexShader.replace('#include <project_vertex>',
+        'vec4 wPos=modelMatrix*vec4(transformed,1.0);wPos.xyz+=creatureDisp(wPos.xyz);vec4 mvPosition=viewMatrix*wPos;gl_Position=projectionMatrix*mvPosition;');};
+    m.customProgramCacheKey=()=> 'creatureMotion';m.needsUpdate=true;};
+  root.traverse(o=>{if(!o.material)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(inject);
+    if(o.isMesh&&o.castShadow){const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});inject(dm);o.customDepthMaterial=dm;}});
+}
+
 /* ================= public: build ================= */
 export function build(c){
   const S=SPECIES[c.species],G=new THREE.Group(),anim=[];
@@ -578,16 +627,39 @@ export function build(c){
   const box=new THREE.Box3().setFromObject(G),ctr=box.getCenter(new THREE.Vector3());
   G.position.x-=ctr.x;G.position.z-=ctr.z;G.position.y-=box.min.y;
   const wrap=new THREE.Group();wrap.add(G);
+  {const sz=box.getSize(new THREE.Vector3());const ct=canvasTex(128,128,g=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(.6,'rgba(0,0,0,.25)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);});
+   const cs=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.05,sz.z*1.1),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthWrite:false}));cs.rotation.x=-Math.PI/2;cs.position.y=.008;cs.renderOrder=-1;wrap.add(cs);}
   const eyes=[];G.traverse(o=>{if(o.name==='eye')eyes.push(o);});
-  let flickT=-10;const body=A.bodyMesh,bs=body?body.scale.clone():null;
+  let flickT=-10,reactT=-10;const body=A.bodyMesh,bs=body?body.scale.clone():null;
+  const off=G.position.clone(),plan=S.plan,size=box.getSize(new THREE.Vector3());
+  const U={uT:{value:0},uMove:{value:1},uAmp:{value:0},uK:{value:1},uW:{value:4},uReact:{value:0},uHeadR:{value:1},uLiftAll:{value:0},
+    uPlan:{value:plan==='lizard'?0:plan==='snake'?1:plan==='frog'?2:3},uHead:{value:(A.mouth||V(0,0,0)).clone().add(off)},
+    uFeet:{value:[0,1,2,3].map(()=>new THREE.Vector4(999,999,0,.001))},uFeetB:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,.001,0))}};
+  if(plan==='lizard'){U.uAmp.value=S.W*.32;U.uK.value=2.2/S.L*3;U.uW.value=S.curl?1.6:4.2;U.uHeadR.value=S.L*.35;
+    (A.feet||[]).slice(0,4).forEach((f,i)=>{U.uFeet.value[i].set(f.p.x+off.x,f.p.z+off.z,f.phase,f.r);U.uFeetB.value[i].set(f.lift,f.stride,f.h,0);});}
+  if(plan==='snake'){U.uAmp.value=S.W*.32;U.uK.value=2.4;U.uW.value=2.6;U.uHeadR.value=.9;}
+  if(plan==='spider'){U.uW.value=1;}
+  addMotion(wrap,U);
+  let moving=true,walkPhase=0;
   wrap.userData={
-    update(t){anim.forEach(f=>f(t));
-      // blink
+    update(t){anim.forEach(f=>f(t));U.uT.value=t;
+      // walk in bursts: 4.5s walking, 2.5s resting
+      const cyc=t%7,target=moving?(plan==='lizard'?(cyc<4.5?1:0):1):0;U.uMove.value+=(target-U.uMove.value)*.06;
       const ph=(t%5.2);const s=ph<.12?Math.max(.08,Math.abs(ph-.06)/.06):1;eyes.forEach(e=>e.scale.y=s);
+      if(S.pupil==='turret')eyes.forEach((e,i)=>{e.rotation.z=Math.sin(t*.7+i*2)*.4;});
       if(body&&bs)body.scale.set(bs.x,bs.y*(1+Math.sin(t*2)*.012),bs.z*(1+Math.sin(t*2)*.008));
-      if(tongue){const d=t-flickT;if(d>=0&&d<.8){tongue.visible=true;const e=d<.3?d/.3:d<.5?1:Math.max(0,1-(d-.5)/.3);tongue.scale.x=Math.max(.001,e);}else tongue.visible=false;}},
-    flick(t){flickT=t;},
-    size:box.getSize(new THREE.Vector3())
+      if(tongue){const d=t-flickT;if(d>=0&&d<.8){tongue.visible=true;const e=d<.3?d/.3:d<.5?1:Math.max(0,1-(d-.5)/.3);tongue.scale.x=Math.max(.001,e);}else tongue.visible=false;}
+      // reactions
+      const r=t-reactT,act=r>=0&&r<1.4;
+      if(plan==='frog'){const h=act&&r<.7?Math.sin(r/.7*Math.PI):0;wrap.position.y=h*size.y*.55;
+        const sq=act?(r<.1?1-r*2:r<.7?1+h*.08:r<.85?1-.12*Math.sin((r-.7)/.15*Math.PI):1):1;G.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));}
+      else if(plan==='spider'){const e=act?Math.sin(Math.min(1,r/1.4)*Math.PI):0;U.uReact.value=e;wrap.rotation.z=e*.32;wrap.position.y=e*.15;}
+      else if(plan==='snake'){const e=act?Math.max(0,Math.sin(Math.min(1,r/.6)*Math.PI)):0;U.uReact.value=e;}
+      else{const e=act?Math.sin(Math.min(1,r/1.2)*Math.PI):0;wrap.rotation.z=e*.12;}
+    },
+    flick(t){flickT=t;reactT=t;},
+    setMoving(v){moving=v;},
+    size
   };
   return wrap;
 }
@@ -605,7 +677,7 @@ export function makeStage(canvas,opts){
   const hemi=new THREE.HemisphereLight(0xe8f4d8,0x3a3122,1.0);scene.add(hemi);
   const key=new THREE.DirectionalLight(0xfff1d6,2.6);key.position.set(4,8,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
   const sc=key.shadow.camera;sc.left=-6;sc.right=6;sc.top=6;sc.bottom=-6;sc.near=1;sc.far=30;key.shadow.radius=6;key.shadow.bias=-.0005;scene.add(key);
-  const rim=new THREE.DirectionalLight(0xbfe8ff,1.2);rim.position.set(-5,4,-6);scene.add(rim);
+  const rim=new THREE.DirectionalLight(0xbfe8ff,1.6);rim.position.set(-5,4,-6);scene.add(rim);
   const fill=new THREE.DirectionalLight(0xffffff,.5);fill.position.set(-3,2,6);scene.add(fill);
   const ground=new THREE.Mesh(new THREE.CircleGeometry(30,64),new THREE.ShadowMaterial({opacity:.38}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
   let props=null;

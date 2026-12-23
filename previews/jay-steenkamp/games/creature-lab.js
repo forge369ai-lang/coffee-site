@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=4';
+import * as E from './creature3d.js?v=5';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -43,18 +43,20 @@ function rebuild(){
     const keepCam=!firstView&&current&&current.userData.species===c.species;
     const camPos=st.cam.position.clone(),tgt=controls.target.clone();
     const obj=E.build(c);obj.userData.species=c.species;
-    st.set(obj);current=obj;
+    st.set(obj);current=obj;obj.userData.setMoving(moving);
     if(keepCam){st.cam.position.copy(camPos);controls.target.copy(tgt);controls.update();}
     else{setView();firstView=false;}
     $('#loading').classList.add('off');});
 }
-const clock={t0:performance.now()};
+const clock={t0:performance.now()};window.__lab={get current(){return current;},clock};
 function loop(){const t=(performance.now()-clock.t0)/1000;if(current)current.userData.update(t);controls.update();st.render();requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 // tap = tongue flick (only if it wasn't a drag)
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
 canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6&&current)current.userData.flick((performance.now()-clock.t0)/1000);down=null;});
+let moving=true;
+$('#move').addEventListener('click',()=>{moving=!moving;if(current)current.userData.setMoving(moving);$('#move').setAttribute('aria-pressed',moving);});
 $('#spin').addEventListener('click',()=>{autoSpin=!autoSpin;controls.autoRotate=autoSpin;$('#spin').setAttribute('aria-pressed',autoSpin);});
 $('#resetview').addEventListener('click',()=>{if(current)setView();});
 
