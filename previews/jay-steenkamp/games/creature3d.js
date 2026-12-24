@@ -573,7 +573,8 @@ function addTongue(S,G,A){
 
 /* ================= motion (GPU) ================= */
 const MOTION_GLSL=`
-uniform float uT,uMove,uAmp,uK,uW,uReact,uHeadR,uLiftAll;
+uniform float uT,uMove,uAmp,uK,uW,uReact,uHeadR,uLiftAll,uPh;
+uniform mat4 uRoot,uRootInv;
 uniform int uPlan;
 uniform vec3 uHead;
 uniform vec4 uFeet[4];
@@ -581,7 +582,7 @@ uniform vec4 uFeetB[4];
 vec3 creatureDisp(vec3 p){
   vec3 d=vec3(0.);
   float hw=smoothstep(0.,uHeadR,distance(p,uHead));
-  float tm=uT*uW;
+  float tm=uPh;
   if(uPlan==0){ // lizard
     d.z+=uMove*uAmp*hw*sin(tm-uK*(uHead.x-p.x));
     for(int i=0;i<4;i++){vec4 f=uFeet[i];vec4 b=uFeetB[i];
@@ -607,7 +608,7 @@ function addMotion(root,U){
   const inject=m=>{if(m.userData.motion)return;m.userData.motion=true;
     m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
       sh.vertexShader=MOTION_GLSL+sh.vertexShader.replace('#include <project_vertex>',
-        'vec4 wPos=modelMatrix*vec4(transformed,1.0);wPos.xyz+=creatureDisp(wPos.xyz);vec4 mvPosition=viewMatrix*wPos;gl_Position=projectionMatrix*mvPosition;');};
+        'vec4 wPos=modelMatrix*vec4(transformed,1.0);vec4 lP=uRootInv*wPos;wPos.xyz+=mat3(uRoot)*creatureDisp(lP.xyz);vec4 mvPosition=viewMatrix*wPos;gl_Position=projectionMatrix*mvPosition;');};
     m.customProgramCacheKey=()=> 'creatureMotion';m.needsUpdate=true;};
   root.traverse(o=>{if(!o.material)return;(Array.isArray(o.material)?o.material:[o.material]).forEach(inject);
     if(o.isMesh&&o.castShadow){const dm=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});inject(dm);o.customDepthMaterial=dm;}});
@@ -632,7 +633,7 @@ export function build(c){
   const eyes=[];G.traverse(o=>{if(o.name==='eye')eyes.push(o);});
   let flickT=-10,reactT=-10;const body=A.bodyMesh,bs=body?body.scale.clone():null;
   const off=G.position.clone(),plan=S.plan,size=box.getSize(new THREE.Vector3());
-  const U={uT:{value:0},uMove:{value:1},uAmp:{value:0},uK:{value:1},uW:{value:4},uReact:{value:0},uHeadR:{value:1},uLiftAll:{value:0},
+  const U={uPh:{value:0},uRoot:{value:new THREE.Matrix4()},uRootInv:{value:new THREE.Matrix4()},uT:{value:0},uMove:{value:1},uAmp:{value:0},uK:{value:1},uW:{value:4},uReact:{value:0},uHeadR:{value:1},uLiftAll:{value:0},
     uPlan:{value:plan==='lizard'?0:plan==='snake'?1:plan==='frog'?2:3},uHead:{value:(A.mouth||V(0,0,0)).clone().add(off)},
     uFeet:{value:[0,1,2,3].map(()=>new THREE.Vector4(999,999,0,.001))},uFeetB:{value:[0,1,2,3].map(()=>new THREE.Vector4(0,0,.001,0))}};
   if(plan==='lizard'){U.uAmp.value=S.W*.32;U.uK.value=2.2/S.L*3;U.uW.value=S.curl?1.6:4.2;U.uHeadR.value=S.L*.35;
@@ -640,11 +641,13 @@ export function build(c){
   if(plan==='snake'){U.uAmp.value=S.W*.32;U.uK.value=2.4;U.uW.value=2.6;U.uHeadR.value=.9;}
   if(plan==='spider'){U.uW.value=1;}
   addMotion(wrap,U);
-  let moving=true,walkPhase=0;
+  let moving=true,walkPhase=0,gait=null,lastT=null;const baseW=U.uW.value;
   wrap.userData={
-    update(t){anim.forEach(f=>f(t));U.uT.value=t;
-      // walk in bursts: 4.5s walking, 2.5s resting
-      const cyc=t%7,target=moving?(plan==='lizard'?(cyc<4.5?1:0):1):0;U.uMove.value+=(target-U.uMove.value)*.06;
+    update(t){anim.forEach(f=>f(t));U.uT.value=t;const dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;U.uPh.value+=dt*U.uW.value;
+      wrap.updateMatrixWorld(true);U.uRoot.value.copy(wrap.matrixWorld);U.uRootInv.value.copy(wrap.matrixWorld).invert();
+      // walk in bursts: 4.5s walking, 2.5s resting (lab); in game the gait is driven directly
+      if(gait!=null){U.uMove.value+=(gait-U.uMove.value)*.25;U.uW.value=baseW*(1+gait*.6);}
+      else{const cyc=t%7,target=moving?(plan==='lizard'?(cyc<4.5?1:0):1):0;U.uMove.value+=(target-U.uMove.value)*.06;}
       const ph=(t%5.2);const s=ph<.12?Math.max(.08,Math.abs(ph-.06)/.06):1;eyes.forEach(e=>e.scale.y=s);
       if(S.pupil==='turret')eyes.forEach((e,i)=>{e.rotation.z=Math.sin(t*.7+i*2)*.4;});
       if(body&&bs)body.scale.set(bs.x,bs.y*(1+Math.sin(t*2)*.012),bs.z*(1+Math.sin(t*2)*.008));
@@ -659,6 +662,9 @@ export function build(c){
     },
     flick(t){flickT=t;reactT=t;},
     setMoving(v){moving=v;},
+    setGait(v){gait=v;},
+    react(t){reactT=t;},
+    plan,
     size
   };
   return wrap;

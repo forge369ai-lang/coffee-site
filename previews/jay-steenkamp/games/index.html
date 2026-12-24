@@ -38,21 +38,21 @@ footer a{color:var(--lime)}
 <div class="wrap">
   <a class="back" href="/">← jaysteenkamp.com</a>
   <h1>Games by Jay &amp; Sons</h1>
-  <p class="lead">Games my boys and I dream up and build together. First up: design your own reptile in the Creature Lab, then take it into the game.</p>
+  <p class="lead">Games my boys and I dream up and build together. Design your own reptile in the Creature Lab, then take it into the Creature Game.</p>
   <div class="grid">
     <a class="game" href="/games/creature-lab">
       <div class="thumb" id="t1"></div>
       <div class="body"><span class="tag">Play now · Phase 1</span><h2>Creature Lab</h2><p>Pick from 14 creatures, from geckos and cobras to tarantulas, spin them around in 3D and make them yours with colours, patterns, spikes, wings and super skills.</p><span class="cta" id="cta1">Start designing →</span></div>
     </a>
-    <div class="game soonbox" aria-label="Coming soon">
+    <a class="game" href="/games/creature-game">
       <div class="thumb" id="t2"></div>
-      <div class="body"><span class="tag soon">Coming soon · Phase 2</span><h2>The Creature Game</h2><p>Take the creature you designed on an adventure and use its skills to win.</p></div>
-    </div>
+      <div class="body"><span class="tag">Play now · Phase 2</span><h2>The Creature Game</h2><p>Take your creature into four stages: Endless Runner, World Adventure, Bug Hunt and Creature Battles. Your 3 skills are your super powers.</p><span class="cta">Play →</span></div>
+    </a>
   </div>
   <footer>Made by Jay and his youngest · <a href="/">jaysteenkamp.com</a></footer>
 </div>
 <script type="module">
-import * as E from '/previews/jay-steenkamp/games/creature3d.js?v=6';
+import * as E from '/previews/jay-steenkamp/games/creature3d.js?v=8';
 let mine=null;try{mine=JSON.parse(localStorage.getItem(E.ACTIVE_KEY));}catch(e){}
 const demo=E.defaultCharacter('chameleon');demo.seed=4242;demo.addons.wings=true;demo.addons.spikes=true;demo.colors.accent='#ffb53c';demo.tail='flame';
 let a=demo;if(mine&&E.SPECIES[mine.species]){a=Object.assign(E.defaultCharacter(mine.species),mine);a.addons=Object.assign(E.defaultCharacter(mine.species).addons,mine.addons||{});}

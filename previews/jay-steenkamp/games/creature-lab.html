@@ -104,6 +104,7 @@ input[type=text]:focus{outline:none;border-color:var(--lime)}
 .big.go{background:var(--lime);color:#13260b;box-shadow:0 4px 0 #5d8a18}
 .big.go:active{transform:translateY(2px);box-shadow:0 2px 0 #5d8a18}
 .big.alt{background:var(--panel2);border:1px solid var(--line)}
+.mplay{display:none}
 .big.amber{background:var(--amber);color:#2a1800;box-shadow:0 4px 0 #a86a12}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
 .note{font-size:13px;color:var(--mute);margin:8px 0 0}
@@ -159,6 +160,8 @@ input[type=text]:focus{outline:none;border-color:var(--lime)}
   .saveh,#play,.installbox .note+.note{display:none}
   .actions{position:fixed;left:0;right:0;bottom:0;z-index:8;margin:0;padding:10px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:rgba(12,26,18,.94);border-top:1px solid var(--line);backdrop-filter:blur(8px)}
   .actions .big{padding:11px 10px;font-size:14px}
+  .actions{grid-template-columns:1.2fr 1fr .9fr}.actions .mplay{display:flex!important;align-items:center;justify-content:center;text-decoration:none}
+  #download{font-size:0!important}#download::before{content:'⬇ Picture';font-size:14px}
   .sw button,.sw label{width:34px;height:34px}
   .statsbox{grid-template-columns:repeat(2,1fr)}
 }
@@ -242,8 +245,9 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
     <div class="actions">
       <button class="big go" id="save" type="button">💾 Save creature</button>
       <button class="big alt" id="download" type="button">⬇ Download picture</button>
+      <a class="big amber mplay" href="/games/creature-game">🎮 Play</a>
     </div>
-    <button class="big amber" id="play" type="button" style="width:100%;margin-top:8px" disabled title="Coming in phase 2">🎮 Play the game (coming soon)</button>
+    <a class="big amber" id="play" href="/games/creature-game" style="width:100%;margin-top:8px;display:block;text-align:center;text-decoration:none">🎮 Play the game</a>
   </section>
 </div>
 <div class="box installbox" id="installbox" hidden>
@@ -255,6 +259,6 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=7"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=8"></script>
 </body>
 </html>

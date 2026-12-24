@@ -431,6 +431,36 @@
       "dest": "/previews/jay-steenkamp/bookshelf/index.html"
     },
     {
+      "src": "/games/creature-game/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/game.html"
+    },
+    {
+      "src": "/games/creature-game/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jaysteenkamp.com"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/game.html"
+    },
+    {
+      "src": "/games/creature-game/?",
+      "has": [
+        {
+          "type": "host",
+          "value": "jaysteenkamp.vercel.app"
+        }
+      ],
+      "dest": "/previews/jay-steenkamp/games/game.html"
+    },
+    {
       "src": "/games/creature-lab/?",
       "has": [
         {
