@@ -73,6 +73,31 @@ export function mushroom(s){const w=new THREE.Group();const st=new THREE.Mesh(ne
   w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});w.scale.setScalar(s||1);return w;}
 export function ground(radius,rep){const g=new THREE.Mesh(new THREE.CircleGeometry(radius,64),new THREE.MeshStandardMaterial({map:soil(rep||radius/4),roughness:.95}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;return g;}
 
+
+/* ---------------- performance helpers ---------------- */
+// Merge many small static scenery meshes into one mesh per material (thousands of draw calls -> a handful).
+export function bakeStatic(objs,opts){opts=opts||{};const byMat=new Map();
+  for(const root of objs){root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;
+    let g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(o.matrixWorld);
+    const n=g.attributes.position.count;if(!g.attributes.normal)g.computeVertexNormals();
+    if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));
+    const key=o.material.uuid;if(!byMat.has(key))byMat.set(key,{m:o.material,list:[],shadow:o.castShadow});byMat.get(key).list.push(g);});
+    if(root.parent)root.parent.remove(root);}
+  const out=new THREE.Group();
+  for(const {m,list,shadow} of byMat.values()){let tot=0;for(const g of list)tot+=g.attributes.position.count;
+    const P=new Float32Array(tot*3),N=new Float32Array(tot*3),U=new Float32Array(tot*2);let off=0;
+    for(const g of list){const c=g.attributes.position.count;P.set(g.attributes.position.array.subarray(0,c*3),off*3);N.set(g.attributes.normal.array.subarray(0,c*3),off*3);U.set(g.attributes.uv.array.subarray(0,c*2),off*2);off+=c;g.dispose();}
+    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.computeBoundingSphere();
+    const mesh=new THREE.Mesh(G,m);mesh.castShadow=opts.shadows===false?false:shadow;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;out.add(mesh);}
+  out.matrixAutoUpdate=false;return out;}
+// Adaptive resolution: drop the pixel ratio when frames are slow, raise it again when there is room.
+const maxPR=Math.min(lowPower?1.5:2,window.devicePixelRatio||1);let curPR=maxPR,fpsAcc=0,fpsN=0,fpsT=0;
+export function perfTick(dt){fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT<2)return;const avg=fpsN/fpsAcc;fpsAcc=fpsN=fpsT=0;
+  let pr=curPR;if(avg<40&&curPR>.75)pr=Math.max(.75,curPR-.25);else if(avg>57&&curPR<maxPR)pr=Math.min(maxPR,curPR+.25);
+  if(pr!==curPR){curPR=pr;renderer.setPixelRatio(pr);resize();}
+  if(avg<30&&renderer.shadowMap.enabled&&curPR<=.75){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});}}
+export const isLowPower=lowPower;
+
 /* ---------------- critters ---------------- */
 const glowGold=new THREE.MeshStandardMaterial({color:0xffc83a,emissive:0xffa400,emissiveIntensity:.9,roughness:.3,metalness:.3});
 export function cricket(gold){const g=new THREE.Group();const mat=gold?glowGold:new THREE.MeshStandardMaterial({color:0x6b8a2a,roughness:.5});
