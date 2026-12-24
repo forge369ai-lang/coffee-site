@@ -79,8 +79,7 @@ const Runner={name:'Endless Runner',
     const p=player;this.speed=Math.min(24,this.speed+dt*.22);const sp=this.speed*(p.has('dash')?1.6:1);
     p.pos.z-=sp*dt;this.dist+=sp*dt;
     if(input.left||input.swipe==='left')this.lane=Math.max(0,this.lane-1);
-    if(input.right||input.swipe==='right')this.lane=Math.min(2,this.lane+1);
-    const m=readMove();if(Math.abs(m.x)>.6&&!this._held){this.lane=clamp(this.lane+(m.x>0?1:-1),0,2);this._held=true;}if(Math.abs(m.x)<.3)this._held=false;
+    else if(input.right||input.swipe==='right')this.lane=Math.min(2,this.lane+1);
     p.pos.x+=(this.lanes[this.lane]-p.pos.x)*Math.min(1,dt*12);
     if(input.jump||input.swipe==='up'||input.upTap||input.tap)p.jump();
     if(input.bite)bite(p,this.ctx);for(let i=0;i<3;i++)if(input.skill[i])useSkill(p,i,this.ctx);
