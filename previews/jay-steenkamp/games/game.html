@@ -53,6 +53,7 @@ body.playing #hud{display:block}
 .top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
 .score{background:rgba(10,24,15,.72);border:1px solid var(--line);border-radius:14px;padding:6px 14px;text-align:center;min-width:96px}
 .score b{font-family:Bungee,sans-serif;font-weight:400;font-size:26px;color:var(--lime);display:block;line-height:1.1}.score small{color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+#hudSub .grow{display:block;width:110px;height:8px;border-radius:5px;background:#0c1a12;overflow:hidden;margin:3px 0}#hudSub .grow i{display:block;height:100%;background:linear-gradient(90deg,var(--lime),var(--amber))}
 #hudSub{margin-top:6px;background:rgba(10,24,15,.72);border-radius:999px;padding:3px 12px;font-size:15px;text-align:center;color:#ff8a7a}#hudSub .dim{opacity:.25}#hudSub.warn{color:var(--red);animation:pulse .6s infinite alternate}
 @keyframes pulse{to{transform:scale(1.08)}}
 .bars{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:42vw}
@@ -108,8 +109,8 @@ body.touch[data-mode=runner] .bitebtn{display:none}
     <div class="creaturecard" id="menuCreature"></div>
     <div class="modes">
       <button class="mode" data-mode="runner"><span class="e">🏃</span><span class="n">Endless Runner</span><p>Dodge rocks, jump logs, grab bugs. How far can you go?</p><span class="best" id="best-runner"></span></button>
-      <button class="mode" data-mode="world"><span class="e">🌿</span><span class="n">World Adventure</span><p>Find 8 golden crickets, beat the beetles, reach the portal.</p><span class="best" id="best-world"></span></button>
-      <button class="mode" data-mode="hunt"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>Catch bugs for 60 seconds. Watch out for diving birds!</p><span class="best" id="best-hunt"></span></button>
+      <button class="mode" data-mode="world"><span class="e">🌍</span><span class="n">Open World</span><p>Start tiny. Eat smaller things to grow, run from bigger ones!</p><span class="best" id="best-world"></span></button>
+      <button class="mode" data-mode="hunt"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>90 seconds to catch bugs. Bite beetles, dodge diving birds!</p><span class="best" id="best-hunt"></span></button>
       <button class="mode" data-mode="battle"><span class="e">⚔️</span><span class="n">Creature Battles</span><p>Fight a wild creature in the arena. Best of 3 rounds.</p><span class="best" id="best-battle"></span></button>
     </div>
     <p class="keys">Computer: <b>WASD / arrows</b> move · <b>Space</b> jump · <b>J</b> bite · <b>1 2 3</b> skills · <b>drag</b> to turn the camera · <b>P</b> pause</p>
@@ -140,7 +141,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=9"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=10"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>
