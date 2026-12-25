@@ -62,6 +62,10 @@ body.playing #hud{display:block}
 .hp .bar{height:10px;border-radius:6px;background:#0c1a12;overflow:hidden;margin-top:3px}.hp .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#5fe06a,var(--lime));transition:width .2s}
 #hpOpp .bar i{background:linear-gradient(90deg,#ff7a5a,var(--red))}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,24,15,.72);font-size:18px}
+#radar{position:absolute;display:none;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 118px);width:110px;height:110px}
+body[data-mode=world] #radar{display:block}
+#hudSub .lives{display:block;text-align:center;font-size:13px;letter-spacing:1px;color:#ff8a7a}#hudSub .lives .dim{opacity:.25}
+.atelist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.atelist span{background:#1a3324;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--ink)}
 #say{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font-family:Bungee,sans-serif;font-size:clamp(20px,4vw,32px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:.25s;white-space:nowrap}
 #say.show{opacity:1;transform:translate(-50%,0)}
 body.nv #game{filter:saturate(.6) hue-rotate(40deg) brightness(1.15)}
@@ -109,7 +113,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
     <div class="creaturecard" id="menuCreature"></div>
     <div class="modes">
       <button class="mode" data-mode="runner"><span class="e">🏃</span><span class="n">Endless Runner</span><p>Dodge rocks, jump logs, grab bugs. How far can you go?</p><span class="best" id="best-runner"></span></button>
-      <button class="mode" data-mode="world"><span class="e">🌍</span><span class="n">Open World</span><p>Start tiny. Eat smaller things to grow, run from bigger ones!</p><span class="best" id="best-world"></span></button>
+      <button class="mode" data-mode="world"><span class="e">🌍</span><span class="n">Open World</span><p>Start tiny, eat to grow, become the Forest King! 3 lives.</p><span class="best" id="best-world"></span></button>
       <button class="mode" data-mode="hunt"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>90 seconds to catch bugs. Bite beetles, dodge diving birds!</p><span class="best" id="best-hunt"></span></button>
       <button class="mode" data-mode="battle"><span class="e">⚔️</span><span class="n">Creature Battles</span><p>Fight a wild creature in the arena. Best of 3 rounds.</p><span class="best" id="best-battle"></span></button>
     </div>
@@ -123,6 +127,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
     <div><div class="score" id="hudMain"></div><div id="hudSub"></div></div>
     <button id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
+  <canvas id="radar" width="132" height="132" aria-label="Radar"></canvas>
   <div id="say"></div>
   <div class="ctrls">
     <div id="joy"><div id="knob"></div></div>
@@ -141,7 +146,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=11"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=12"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

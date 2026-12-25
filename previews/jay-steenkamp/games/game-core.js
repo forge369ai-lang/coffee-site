@@ -71,6 +71,13 @@ export function mushroom(s){const w=new THREE.Group();const st=new THREE.Mesh(ne
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.7,20,12,0,Math.PI*2,0,Math.PI/2),M.cap);cap.position.y=1.05;cap.scale.y=.7;w.add(cap);
   for(let i=0;i<7;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),M.dot);const a=i/7*Math.PI*2,r=.45;d.position.set(Math.cos(a)*r,1.05+.32,Math.sin(a)*r);w.add(d);}
   w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});w.scale.setScalar(s||1);return w;}
+const M2={canopy:new THREE.MeshStandardMaterial({color:0x2f6a32,roughness:.85,flatShading:true}),canopy2:new THREE.MeshStandardMaterial({color:0x3d7f36,roughness:.85,flatShading:true}),crown:new THREE.MeshStandardMaterial({color:0xffc83a,emissive:0x6a4a00,metalness:.6,roughness:.3})};
+export function tree(h){const w=new THREE.Group();const tr=new THREE.Mesh(new THREE.CylinderGeometry(.05*h,.08*h,h*.6,10),M.bark);tr.position.y=h*.3;w.add(tr);
+  for(let i=0;i<4;i++){const b=new THREE.Mesh(new THREE.IcosahedronGeometry(h*rand(.2,.28),1),i%2?M2.canopy:M2.canopy2);const a=i/4*6.28+Math.random();b.position.set(Math.cos(a)*h*.14,h*(.6+Math.random()*.25),Math.sin(a)*h*.14);w.add(b);}
+  const top=new THREE.Mesh(new THREE.IcosahedronGeometry(h*.24,1),M2.canopy);top.position.y=h*.9;w.add(top);
+  w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});return w;}
+export function crown(){const g=new THREE.Group();const band=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.16,10,1,true),M2.crown);g.add(band);
+  for(let i=0;i<5;i++){const sp=new THREE.Mesh(new THREE.ConeGeometry(.07,.25,6),M2.crown);const a=i/5*6.28;sp.position.set(Math.cos(a)*.3,.18,Math.sin(a)*.3);g.add(sp);}return g;}
 export function ground(radius,rep){const g=new THREE.Mesh(new THREE.CircleGeometry(radius,64),new THREE.MeshStandardMaterial({map:soil(rep||radius/4),roughness:.95}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;return g;}
 
 
