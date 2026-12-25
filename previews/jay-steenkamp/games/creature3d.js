@@ -620,16 +620,19 @@ function addMotion(root,U){
 /* ================= sculpted 3D models (GLB) =================
    Species listed here use a sculpted, rigged model file instead of the procedural body.
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
-const MODEL_FILES={cobra:{glb:'models/cobra.glb?v=1',mask:'models/cobra_mask.png?v=1'}};
+const MODEL_FILES={
+  cobra:{glb:'models/cobra.glb?v=1',mask:'models/cobra_mask.png?v=1',fit:'height',clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}},
+  tokay:{glb:'models/tokay.glb?v=1',fit:'length',clips:{idle:'idle',move:'walk',flick:'bite',react:'react',die:'death'}}};
 const MODELS={};
 async function loadModels(){
   const loader=new GLTFLoader();
   await Promise.all(Object.entries(MODEL_FILES).map(async([sp,f])=>{
     try{
-      const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;})]);
-      const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);
+      const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),f.mask?new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;}):null]);
       gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
-      MODELS[sp]={gltf:gl,mask:g.getImageData(0,0,img.width,img.height),w:img.width,h:img.height,tex:new Map()};
+      const M={gltf:gl,f,tex:new Map()};
+      if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
+      MODELS[sp]=M;
     }catch(e){console.warn('model failed, using the drawn body instead',sp,e);}
   }));
 }
@@ -647,20 +650,76 @@ function modelSkin(M,colors){
     o[j+3]=255;}
   g.putImageData(out,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;t.userData.shared=true;
   M.tex.set(key,t);if(M.tex.size>24){const k0=M.tex.keys().next().value;M.tex.get(k0).dispose();M.tex.delete(k0);}return t;}
+/* procedural skin: scales, bumps and pattern drawn from the bind-pose position, so nothing stretches when it moves */
+const PATID={none:0,spots:1,bands:2,stripe:3,diamonds:4,chevrons:5,speckles:6,tiger:7,knees:8};
+const SKIN_GLSL=`
+uniform vec3 uBody,uBelly,uPat;uniform float uPatType,uPatSize,uSeed;
+varying vec3 vBP;varying vec3 vBN;
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm(vec3 p){return .5*vn(p)+.3*vn(p*2.03)+.2*vn(p*4.01);}
+vec3 voro(vec3 p){vec3 i=floor(p),f=fract(p);float d1=8.,d2=8.,id=0.;
+  for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec3 o=vec3(x,y,z);vec3 r=o+h33(i+o)*.9+.05-f;float d=dot(r,r);
+    if(d<d1){d2=d1;d1=d;id=h31(i+o+7.3);}else if(d<d2)d2=d;}
+  return vec3(sqrt(d1),sqrt(d2),id);}
+vec3 perturbArb(vec3 sp,vec3 sn,vec2 dH,float fd){vec3 sx=dFdx(sp),sy=dFdy(sp);vec3 r1=cross(sy,sn),r2=cross(sn,sx);float det=dot(sx,r1)*fd;
+  vec3 g=sign(det)*(dH.x*r1+dH.y*r2);return normalize(abs(det)*sn-g);}
+float skinH;
+`;
+const SKIN_COLOR=`
+{ vec3 p=vBP; float fw=length(fwidth(p));
+  vec3 g=voro(p/.00085); float gran=smoothstep(.0,.3,g.y-g.x);
+  vec3 tb=voro(p/.0034+11.); float tub=(1.-smoothstep(.22,.42,tb.x))*step(.42,tb.z)*smoothstep(-.35,.15,vBN.y);
+  float fadeG=1.-smoothstep(.0003,.0009,fw), fadeT=1.-smoothstep(.0011,.0034,fw);
+  skinH=gran*.35*fadeG+tub*1.0*fadeT;
+  float belly=smoothstep(-.15,-.55,vBN.y);
+  float s=uPatSize, pat=0., n=fbm(p*90.+uSeed);
+  int T=int(uPatType+.5);
+  if(T==1){vec3 v=voro(p/(.0085*s)+uSeed);pat=1.-smoothstep(.30,.36,v.x+(n-.5)*.12);pat*=step(.18,v.z);}
+  else if(T==2){pat=smoothstep(.06,.0,abs(fract(p.z/(.026*s)+(n-.5)*.35)-.5)-.17);}
+  else if(T==3){pat=smoothstep(.0012,.0,abs(p.x)-.0045*s*(1.+(n-.5)*.6))*smoothstep(-.1,.4,vBN.y);}
+  else if(T==4){float d=abs(fract(p.z/(.022*s))-.5)*1.3+abs(p.x)/(.016*s);pat=smoothstep(.08,.0,abs(d-.34)-.05)*smoothstep(-.1,.5,vBN.y);}
+  else if(T==5){pat=smoothstep(.07,.0,abs(fract((p.z+abs(p.x)*1.3)/(.02*s)+(n-.5)*.2)-.5)-.13)*smoothstep(-.2,.4,vBN.y);}
+  else if(T==6){vec3 v=voro(p/(.0026*s)+uSeed);pat=(1.-smoothstep(.25,.33,v.x))*step(.55,v.z);}
+  else if(T==7){pat=smoothstep(.06,.0,abs(fract((p.z+.35*abs(p.x)+(n-.5)*.012)/(.024*s))-.5)-.15)*smoothstep(-.3,.3,vBN.y);}
+  else if(T==8){pat=step(.026,abs(p.x))*smoothstep(.06,.0,abs(fract(length(p.xz-vec2(sign(p.x)*.017,p.z))/(.008*s))-.5)-.14);}
+  pat*=1.-belly*.85;
+  vec3 col=mix(uBody*(.88+.24*h31(floor(p/.00085))),uPat,pat);
+  col=mix(col,uBelly,belly);
+  col*=.72+.28*mix(1.,gran,fadeG);
+  col=mix(col,col*1.12+.03,tub*fadeT*.6);
+  diffuseColor.rgb=col;
+}
+`;
+function proceduralSkin(m,c,S){
+  const cols=c.colors||S.colors,lin=h=>new THREE.Color(h);
+  m.map=null;m.color.set(0xffffff);m.roughness=.5;m.metalness=0;
+  const U={uBody:{value:lin(cols.body)},uBelly:{value:lin(cols.belly)},uPat:{value:lin(cols.pattern)},uPatType:{value:PATID[c.pattern??S.pattern]??1},uPatSize:{value:c.patternSize||1},uSeed:{value:((c.seed||1)%97)*.37}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBP;varying vec3 vBN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position;vBN=normal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SKIN_GLSL).replace('#include <color_fragment>','#include <color_fragment>\n'+SKIN_COLOR)
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float sc=length(dFdx(vViewPosition))/max(length(dFdx(vBP)),1e-9);normal=perturbArb(-vViewPosition,normal,vec2(dFdx(skinH),dFdy(skinH))*.00045*sc,faceDirection);}');};
+  m.customProgramCacheKey=()=>'skinv1';m.userData.skinU=U;m.needsUpdate=true;}
 const refSize={};
 function buildModel(c){
   const S=SPECIES[c.species],M=MODELS[c.species];
   if(!refSize[c.species]){const p=buildProc({...c,addons:{}});refSize[c.species]=p.userData.size.clone();dispose(p);}
   const root=SkeletonUtils.clone(M.gltf.scene);const G=new THREE.Group();G.add(root);root.rotation.y=Math.PI/2;   // model faces +Z, the engine faces +X
-  const skin=modelSkin(M,c.colors||S.colors);
-  root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();if(m.name==='Cobra skin')m.map=skin;o.material=m;}});
-  const mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
-  ['idle','slither','strike','hood_up','death'].forEach(n=>{const a=mixer.clipAction(clip(n));act[n]=a;});
-  act.idle.play();act.slither.play();act.slither.setEffectiveWeight(0);
+  const skin=M.mask?modelSkin(M,c.colors||S.colors):null;
+  root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();
+    if(skin&&m.name==='Cobra skin')m.map=skin;
+    if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S);
+    o.material=m;}});
+  const CL=M.f.clips,mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
+  for(const [role,n] of Object.entries(CL)){act[role]=mixer.clipAction(clip(n));}
+  act.idle.play();act.move.play();act.move.setEffectiveWeight(0);
   mixer.update(.8);
   // scale to the same size the drawn cobra had, so the Lab camera and the game keep working
   root.updateMatrixWorld(true);let box=new THREE.Box3().setFromObject(root,true);let sz=box.getSize(new THREE.Vector3());
-  const R=refSize[c.species],k=R.y/sz.y;root.scale.setScalar(k);   // as tall as the drawn cobra
+  const R=refSize[c.species],k=M.f.fit==='height'?R.y/sz.y:Math.max(R.x,R.z)/Math.max(sz.x,sz.z);root.scale.setScalar(k);   // same size as the drawn creature
   root.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(root,true);const ctr=box.getCenter(new THREE.Vector3());
   G.position.x-=ctr.x;G.position.z-=ctr.z;G.position.y-=box.min.y;sz=box.getSize(new THREE.Vector3());
   const wrap=new THREE.Group();wrap.add(G);
@@ -672,15 +731,15 @@ function buildModel(c){
     update(t){const dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;
       const want=gait!=null?Math.min(1,gait*1.4):(moving?((t%7)<4?1:0):0);slw+=(want-slw)*Math.min(1,dt*4);
       let ow=0;if(oneShot){const left=oneEnd-t;ow=left>.2?1:Math.max(0,left/.2);if(left<=0){oneShot.stop();oneShot=null;ow=0;}else oneShot.setEffectiveWeight(ow);}
-      act.idle.setEffectiveWeight((1-slw)*(1-ow));act.slither.setEffectiveWeight(slw*(1-ow));
-      act.slither.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);},
-    flick(t){play('strike',t);},
+      act.idle.setEffectiveWeight((1-slw)*(1-ow));act.move.setEffectiveWeight(slw*(1-ow));
+      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);},
+    flick(t){play('flick',t);},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
-    react(t){play('hood_up',t);},
-    die(t){play('death',t);oneEnd=t+1e9;},
+    react(t){play('react',t);},
+    die(t){play('die',t);oneEnd=t+1e9;},
     plan:S.plan,
-    size:new THREE.Vector3(R.x,sz.y,R.z),   // report the old footprint so the game sizes it like before
+    size:M.f.fit==='height'?new THREE.Vector3(R.x,sz.y,R.z):sz,   // snakes report the old footprint so the game sizes them like before
     model:true
   };
   return wrap;

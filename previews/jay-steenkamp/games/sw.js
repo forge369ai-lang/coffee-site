@@ -1,8 +1,8 @@
 /* Creature Lab offline support */
-const CACHE='creature-lab-v13';
-const CORE=['/games/creature-lab','/games/creature-game','/previews/jay-steenkamp/games/creature-lab.js?v=9','/previews/jay-steenkamp/games/creature3d.js?v=9','/previews/jay-steenkamp/games/models/cobra.glb?v=1','/previews/jay-steenkamp/games/models/cobra_mask.png?v=1',
+const CACHE='creature-lab-v14';
+const CORE=['/games/creature-lab','/games/creature-game','/previews/jay-steenkamp/games/creature-lab.js?v=10','/previews/jay-steenkamp/games/creature3d.js?v=10','/previews/jay-steenkamp/games/models/cobra.glb?v=1','/previews/jay-steenkamp/games/models/cobra_mask.png?v=1','/previews/jay-steenkamp/games/models/tokay.glb?v=1',
   '/previews/jay-steenkamp/games/vendor/GLTFLoader.js','/previews/jay-steenkamp/games/vendor/BufferGeometryUtils.js','/previews/jay-steenkamp/games/vendor/SkeletonUtils.js',
-  '/previews/jay-steenkamp/games/game.js?v=13','/previews/jay-steenkamp/games/game-core.js?v=13',
+  '/previews/jay-steenkamp/games/game.js?v=14','/previews/jay-steenkamp/games/game-core.js?v=14',
   '/previews/jay-steenkamp/games/vendor/three.module.min.js','/previews/jay-steenkamp/games/vendor/OrbitControls.js','/previews/jay-steenkamp/games/vendor/RoomEnvironment.js',
   '/previews/jay-steenkamp/games/icon-192.png','/previews/jay-steenkamp/games/icon-512.png','/previews/jay-steenkamp/games/manifest.webmanifest'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()));});
