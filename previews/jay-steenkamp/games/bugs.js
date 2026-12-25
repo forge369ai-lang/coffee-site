@@ -8,18 +8,21 @@ import * as SkeletonUtils from './vendor/SkeletonUtils.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 
 const FILES={fly:'models/bug_fly.glb?v=1',hopper:'models/bug_hopper.glb?v=1',beetle:'models/bug_beetle.glb?v=1',spider:'models/bug_spider.glb?v=1'};
+const EXTRA={loki:'models/loki.glb?v=1'}; // loaded only when needed (Loki, the main boss)
 // how long the bug is in game units, per unit of mob size
-const LEN={fly:1.0,hopper:1.3,beetle:1.05,spider:1.3};
+const LEN={fly:1.0,hopper:1.3,beetle:1.05,spider:1.3,loki:1};
 // colour variants: tint for the shell/body parts
 const VARIANTS={
   fly:{normal:null},
   hopper:{normal:null,gold:[1.0,.78,.22]},
   beetle:{blue:null,purple:[.45,.16,.78],green:[.12,.62,.28],red:[.82,.12,.1]},
-  spider:{normal:null,dark:[.32,.3,.38],orange:[1.0,.55,.2]}};
+  spider:{normal:null,dark:[.32,.3,.38],orange:[1.0,.55,.2]},
+  loki:{normal:null}};
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 export const BANK={};
 export const bugsReady=Promise.all(Object.keys(FILES).map(k=>loader.loadAsync(new URL(FILES[k],import.meta.url).href).then(gl=>{BANK[k]=prep(k,gl);}).catch(e=>console.warn('bug model',k,e))));
 export function hasBug(k){return !!BANK[k];}
+const extraP={};export function loadExtra(k){if(!extraP[k])extraP[k]=loader.loadAsync(new URL(EXTRA[k],import.meta.url).href).then(gl=>{BANK[k]=prep(k,gl);}).catch(e=>{console.warn('model',k,e);extraP[k]=null;});return extraP[k];}
 
 // copy an attribute (possibly interleaved / quantized) into a plain array so parts can be merged
 const GET=['getX','getY','getZ','getW'];
@@ -58,14 +61,14 @@ export function makeBug(kind,size,variant){const B=BANK[kind];if(!B)return null;
   const obj=new THREE.Group();obj.add(inner);
   const mixer=new THREE.AnimationMixer(inner),act={};for(const n in B.clips)act[n]=mixer.clipAction(B.clips[n]);
   const idle=act.idle,move=act.move;if(idle){idle.play();}if(move){move.play();move.setEffectiveWeight(0);}
-  for(const n of ['attack','hurt','death','eat','happy','jump','fly','rear_up'])if(act[n]){act[n].setLoop(THREE.LoopOnce,1);act[n].clampWhenFinished=false;}
+  for(const n of ['attack','hurt','death','eat','happy','jump','fly','rear_up','bark'])if(act[n]){act[n].setLoop(THREE.LoopOnce,1);act[n].clampWhenFinished=n==='death';}
   mixer.update(Math.random()*2);
   let one=null,oneEnd=0,mw=0,lastT=null,blinkAt=1+Math.random()*3,blinkT=-1,hurtT=0;
   const morph=body&&body.morphTargetDictionary?body:null;
   let shadow=null;
   const api={obj,kind,
     setShadow(on){if(on===shadow)return;shadow=on;inner.traverse(o=>{if(o.isMesh)o.castShadow=on;});},
-    play(n,t){const a=act[n];if(!a)return;if(one&&one!==a)one.fadeOut(.08);a.reset().setEffectiveWeight(1).fadeIn(.06).play();one=a;oneEnd=(t||0)+a.getClip().duration*.95;},
+    play(n,t){const a=act[n];if(!a)return;if(one&&one!==a)one.fadeOut(.08);a.reset().setEffectiveWeight(1).fadeIn(.06).play();one=a;oneEnd=n==='death'?1e9:(t||0)+a.getClip().duration*.95;},
     hurt(t){api.play('hurt',t);hurtT=(t||0)+.5;},
     update(dt,mv,t){dt=Math.min(.1,dt);mw+=((mv>.15?1:0)-mw)*Math.min(1,dt*8);
       if(one&&t>oneEnd){one.fadeOut(.15);one=null;}
