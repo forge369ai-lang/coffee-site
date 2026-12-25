@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
-  ground,rock,log,fern,mushroom,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=17';
-import * as core from './game-core.js?v=17';
+  ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=18';
+import * as core from './game-core.js?v=18';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
@@ -9,6 +9,11 @@ function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMe
     const k=c+':'+Math.floor(o.position.x/c)+','+Math.floor(o.position.z/c);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o);}
   for(const list of cells.values())sc().add(bakeStatic(list));}
 
+function arenaHeight(Rf,hill){const f=core.env.fbm2;return (x,z)=>{const d=Math.hypot(x,z);if(d<Rf)return 0;const k=Math.min(1,(d-Rf)/14);const sm=k*k*(3-2*k);return sm*hill+f(x*.07,z*.07,3)*sm*hill*.45+Math.max(0,d-Rf-30)*.25;};}
+function arenaGround(Rf,hill,grassN,keep){const H=arenaHeight(Rf,hill);core.setGround(H);sc().add(core.env.terrain(Rf+120,H,{rings:80,segs:160,hscale:hill}));
+  const g=core.env.makeGrass(sc(),{count:grassN||(core.isLowPower?2200:4000),radius:Math.min(26,Rf+6),height:H,keep});sc().userData.grass=g;sc().userData.grassAt=()=>V(0,0,0);return H;}
+function addLife(o,at){sc().userData.life=core.env.makeLife(sc(),o);sc().userData.lifeAt=at;}
+function liftAll(H){for(const o of sc().children){if(o.userData.dynamic||!(o.isMesh||o.isGroup))continue;o.position.y+=H(o.position.x,o.position.z);}}
 /* ================= state ================= */
 let char=null,player=null,mode=null,state='menu',T=0,last=performance.now(),slowT=0;
 const BEST={runner:'jsgames.best.runner',world:'jsgames.best.grow',hunt:'jsgames.best.hunt',battle:'jsgames.best.battle'};
@@ -16,7 +21,7 @@ const BEST={runner:'jsgames.best.runner',world:'jsgames.best.grow',hunt:'jsgames
 /* ================= skills (shared) ================= */
 function useSkill(c,i,ctx){
   const k=c.skills[i];if(!k||c.cd[i]>0||c.stun>0)return false;const fx=SKILL_FX[k];c.cd[i]=fx.cd;if(fx.dur)c.fx[k]=fx.dur;
-  const P=c.pos,F=c.facing,mul=c.dmgMul,mouth=P.clone().addScaledVector(F,c.radius+.3).setY(c.height*.5);
+  const P=c.pos,F=c.facing,mul=c.dmgMul,mouth=P.clone().addScaledVector(F,c.radius+.3).setYg(c.height*.5);
   const tg=()=>ctx.targets?ctx.targets(c):[];
   switch(k){
     case 'superjump':c.vel.y=c.jumpV*1.75;c.onGround=false;c.slam=true;ring(P,0xb8f24c,2.4);break;
@@ -29,7 +34,7 @@ function useSkill(c,i,ctx){
     case 'dash':c._dashHit=new Set();break;
     case 'glide':c.vel.y=Math.max(c.vel.y,5);c.onGround=false;break;
     case 'nightvision':slowT=fx.dur;document.body.classList.add('nv');setTimeout(()=>document.body.classList.remove('nv'),fx.dur*1000);break;
-    case 'megabite':c.model.userData.react(T);for(const t of tg()){if(!t.alive)continue;const d=t.pos.clone().sub(P);if(d.length()<2.2+t.radius&&d.setY(0).normalize().dot(F)>.3){t.hit(26*mul,c,'bite');burst(t.pos.clone().setY(.6),0xffffff,20);}}if(ctx.blast)ctx.blast(c,3.4,'bite');break;
+    case 'megabite':c.model.userData.react(T);for(const t of tg()){if(!t.alive)continue;const d=t.pos.clone().sub(P);if(d.length()<2.2+t.radius&&d.setY(0).normalize().dot(F)>.3){t.hit(26*mul,c,'bite');burst(t.pos.clone().setYg(.6),0xffffff,20);}}if(ctx.blast)ctx.blast(c,3.4,'bite');break;
   }
   if(c.isPlayer)say(E.SKILLS[k].icon+' '+E.SKILLS[k].name+'!',900);
   return true;
@@ -41,12 +46,12 @@ function skillTick(c,dt,ctx){
 }
 function landSlam(c,ctx){c.onLand=()=>{if(!c.slam)return;c.slam=false;ring(c.pos,0xb8f24c,3);const tg=ctx.targets?ctx.targets(c):[];for(const t of tg){if(t.alive&&t.pos.distanceTo(c.pos)<2.2+t.radius)t.hit(12*c.dmgMul,c,'slam');}};}
 function bite(c,ctx){if(c.biteCd>0||c.stun>0)return;c.biteCd=.45;c.model.userData.flick(T);
-  for(const t of (ctx.targets?ctx.targets(c):[])){if(!t.alive)continue;const d=t.pos.clone().sub(c.pos);if(d.length()<c.radius+t.radius+.9&&d.setY(0).normalize().dot(c.facing)>.2){t.hit(9*c.dmgMul,c,'bite');burst(t.pos.clone().setY(.5),0xffffff,10);}}}
+  for(const t of (ctx.targets?ctx.targets(c):[])){if(!t.alive)continue;const d=t.pos.clone().sub(c.pos);if(d.length()<c.radius+t.radius+.9&&d.setY(0).normalize().dot(c.facing)>.2){t.hit(9*c.dmgMul,c,'bite');burst(t.pos.clone().setYg(.5),0xffffff,10);}}}
 
 /* ================= camera helpers ================= */
 const camT=V(0,0,0);
 function chaseCam(target,dist,h,dt){const yaw=input.camYaw;const want=V(target.x+Math.sin(yaw)*dist,target.y+h,target.z+Math.cos(yaw)*dist);
-  camera.position.lerp(want,1-Math.pow(.001,dt));camT.lerp(V(target.x,target.y+.8,target.z),1-Math.pow(.0005,dt));camera.lookAt(camT);}
+  camera.position.lerp(want,1-Math.pow(.001,dt));{const g=core.gy(camera.position.x,camera.position.z)+.45;if(camera.position.y<g)camera.position.y=g;}camT.lerp(V(target.x,target.y+.8,target.z),1-Math.pow(.0005,dt));camera.lookAt(camT);}
 function moveVec(){const m=readMove(),yaw=input.camYaw;const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);return V(rx*m.x+fx*m.z,0,rz*m.x+fz*m.z);}
 function standardMove(c,dt,ctx,obstacles,bound){
   let mv=c.stun>0?V(0,0,0):moveVec();const spd=c.speed*(c.has('dash')?2.6:1)*(c.has('climb')?1.15:1);
@@ -57,21 +62,26 @@ function standardMove(c,dt,ctx,obstacles,bound){
   if(input.jump&&c.stun<=0)c.jump();if(input.bite)bite(c,ctx);for(let i=0;i<3;i++)if(input.skill[i])useSkill(c,i,ctx);
   return mv.length();
 }
-function collide(c,obstacles,bound){for(const o of obstacles||[]){const d=V(c.pos.x-o.x,0,c.pos.z-o.z),l=d.length(),r=o.r+c.radius*.7;if(l<r&&l>1e-4&&c.pos.y<(o.h||9)){c.pos.addScaledVector(d.normalize(),r-l);}}
+function collide(c,obstacles,bound){for(const o of obstacles||[]){const d=V(c.pos.x-o.x,0,c.pos.z-o.z),l=d.length(),r=o.r+c.radius*.7;if(l<r&&l>1e-4&&c.pos.y-(o.y||0)<(o.h||9)){c.pos.addScaledVector(d.normalize(),r-l);}}
   if(bound){const l=Math.hypot(c.pos.x,c.pos.z);if(l>bound){c.pos.x*=bound/l;c.pos.z*=bound/l;}}}
 
 /* ================= MODE: endless runner ================= */
 const Runner={name:'Endless Runner',
-  setup(){newScene(0x1f3a28);this.lanes=[-1.7,0,1.7];this.lane=1;this.z=0;this.speed=9;this.dist=0;this.bugs=0;this.hearts=3+(player.stats.defense>=7?1:0);this.items=[];this.tiles=[];this.nextZ=-18;this.decoZ=0;
+  setup(){newScene('forest');const fb=core.env.fbm2;this.H=(x,z)=>{const a=Math.abs(x);if(a<3.9)return 0;const k=Math.min(1,(a-3.9)/9),sm=k*k*(3-2*k);return sm*4.5+fb(x*.08,z*.08,3)*1.6*sm;};core.setGround(this.H);
+    this.grass=core.env.makeGrass(sc(),{count:core.isLowPower?2400:4200,radius:22,height:this.H,keep:(x,z)=>Math.abs(x)>4.1});sc().userData.grass=this.grass;sc().userData.grassAt=()=>V(0,0,player.pos.z-10);
+    addLife({butterflies:10,birds:5,motes:45,height:this.H},()=>[V(0,0,player.pos.z-12),1]);
+    this.lanes=[-1.7,0,1.7];this.lane=1;this.z=0;this.speed=9;this.dist=0;this.bugs=0;this.hearts=3+(player.stats.defense>=7?1:0);this.items=[];this.tiles=[];this.nextZ=-18;this.decoZ=0;
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);
     for(let i=0;i<6;i++)this.addTile(-i*40);
-    this.ctx={targets:()=>[],blast:(c,range,kind,around)=>{for(const it of this.items){if(!it.alive||it.kind==='bug')continue;const dz=c.pos.z-it.z;if(dz>-.5&&dz<range&&(around||Math.abs(it.x-c.pos.x)<1.2)){it.alive=false;burst(it.obj.position.clone().setY(.6),kind==='fire'?0xff8a2a:0xdddddd,22);sc().remove(it.obj);}}},
+    this.ctx={targets:()=>[],blast:(c,range,kind,around)=>{for(const it of this.items){if(!it.alive||it.kind==='bug')continue;const dz=c.pos.z-it.z;if(dz>-.5&&dz<range&&(around||Math.abs(it.x-c.pos.x)<1.2)){it.alive=false;burst(it.obj.position.clone().setYg(.6),kind==='fire'?0xff8a2a:0xdddddd,22);sc().remove(it.obj);}}},
       pull:(c,r)=>{for(const it of this.items)if(it.alive&&it.kind==='bug'&&Math.abs(it.z-c.pos.z)<r+4)it.magnet=true;}};
     landSlam(player,this.ctx);input.allowCamDrag=false;document.body.dataset.mode='runner';
     camera.position.set(0,3.4,7);this.updHud();},
   addTile(z){const g=new THREE.Mesh(new THREE.PlaneGeometry(7.5,40),new THREE.MeshStandardMaterial({map:core.soil(6),roughness:.95}));g.rotation.x=-Math.PI/2;g.position.set(0,0,z-20);g.receiveShadow=true;sc().add(g);
-    const side=new THREE.Mesh(new THREE.PlaneGeometry(60,40),new THREE.MeshStandardMaterial({color:0x2c4a2a,roughness:1}));side.rotation.x=-Math.PI/2;side.position.set(0,-.02,z-20);side.receiveShadow=true;sc().add(side);
-    const deco=[];for(let i=0;i<7;i++){const f=Math.random()<.5?fern(rand(.9,1.6)):(Math.random()<.5?mushroom(rand(.7,1.4)):rock(rand(.4,.9)));f.position.set((Math.random()<.5?-1:1)*rand(4.6,10),0,z-rand(0,40));sc().add(f);deco.push(f);}
+    if(!this.sideMat)this.sideMat=core.env.groundMaterial({tile:7});const sg=new THREE.PlaneGeometry(60,40,40,20);sg.rotateX(-Math.PI/2);sg.translate(0,0,z-20);{const pa=sg.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),zz=pa.getZ(i);pa.setY(i,Math.abs(x)<3.75?-.03:this.H(x,zz)-.01);}sg.computeVertexNormals();}const side=new THREE.Mesh(sg,this.sideMat);side.receiveShadow=true;sc().add(side);
+    const deco=[];for(let i=0;i<9;i++){const tz=z-rand(0,40),tx=(Math.random()<.5?-1:1)*rand(8,22);const t=tree(rand(8,15));t.position.set(tx,this.H(tx,tz)-.1,tz);t.rotation.y=Math.random()*6;sc().add(t);deco.push(t);}
+    for(let i=0;i<8;i++){const tz=z-rand(0,40),tx=(Math.random()<.5?-1:1)*rand(4.4,9);const f=Math.random()<.5?bush(rand(.7,1.3)):flowers(rand(.9,1.3));f.position.set(tx,this.H(tx,tz),tz);sc().add(f);deco.push(f);}
+    for(let i=0;i<7;i++){const f=Math.random()<.5?fern(rand(.9,1.6)):(Math.random()<.5?mushroom(rand(.7,1.4)):rock(rand(.4,.9)));const fx=(Math.random()<.5?-1:1)*rand(4.6,10),fz=z-rand(0,40);f.position.set(fx,this.H(fx,fz),fz);sc().add(f);deco.push(f);}
     const baked=bakeStatic(deco);sc().add(baked);this.tiles.push({z,objs:[g,side,baked]});},
   spawn(){const z=this.nextZ;const r=Math.random();
     if(r<.38){const lane=Math.floor(Math.random()*3);const o=rock(rand(.65,.8));o.position.set(this.lanes[lane],.3,z);sc().add(o);this.items.push({kind:'rock',x:this.lanes[lane],z,h:1.0,obj:o,alive:true});
@@ -98,11 +108,11 @@ const Runner={name:'Endless Runner',
     const immune=p.has('armour')||p.has('dash')||p.has('camo')||p.inv>0;
     for(const it of this.items){if(!it.alive)continue;
       if(it.kind==='bug'){it.obj.rotation.y+=dt*3;it.obj.position.y=.7+Math.sin(T*6+it.z)*.12;
-        if(it.magnet){it.obj.position.lerp(p.pos.clone().setY(.7),Math.min(1,dt*8));it.x=it.obj.position.x;it.z=it.obj.position.z;}
+        if(it.magnet){it.obj.position.lerp(p.pos.clone().setYg(.7),Math.min(1,dt*8));it.x=it.obj.position.x;it.z=it.obj.position.z;}
         if(Math.abs(it.z-p.pos.z)<.9&&Math.abs(it.x-p.pos.x)<.95&&p.pos.y<1.6){it.alive=false;sc().remove(it.obj);this.bugs+=it.gold?5:1;burst(it.obj.position,it.gold?0xffc83a:0xb8f24c,10);}continue;}
       if(Math.abs(it.z-p.pos.z)<.75&&(it.wide||Math.abs(it.x-p.pos.x)<1.0)&&p.pos.y<it.h){
         if(immune||p.has('glide')){continue;}
-        it.alive=false;burst(it.obj.position.clone().setY(.6),0xdddddd,18);sc().remove(it.obj);this.hearts--;p.inv=1.3;say('Ouch!',700);
+        it.alive=false;burst(it.obj.position.clone().setYg(.6),0xdddddd,18);sc().remove(it.obj);this.hearts--;p.inv=1.3;say('Ouch!',700);
         if(this.hearts<=0){this.over();return;}}}
     for(const it of this.items)if(it.alive&&it.z>p.pos.z+8){it.alive=false;sc().remove(it.obj);}
     this.items=this.items.filter(it=>it.alive);
@@ -116,7 +126,7 @@ const Runner={name:'Endless Runner',
 };
 
 function makeEnemy(obj,hp,radius){const e={obj,pos:obj.position,hp,maxHp:hp,radius,alive:true,stun:0,knockV:null,
-  hit(d,from,kind,cont){if(!this.alive)return;this.hp-=d;if(!cont)this.flash=.15;if(this.hp<=0){this.alive=false;burst(this.pos.clone().setY(.5),0xb8f24c,24);sc().remove(this.obj);if(this.onDie)this.onDie();}},
+  hit(d,from,kind,cont){if(!this.alive)return;this.hp-=d;if(!cont)this.flash=.15;if(this.hp<=0){this.alive=false;burst(this.pos.clone().setYg(.5),0xb8f24c,24);sc().remove(this.obj);if(this.onDie)this.onDie();}},
   stunFor(t){this.stun=Math.max(this.stun,t);},knock(dir,f){this.knockV=dir.clone().setY(0).normalize().multiplyScalar(f);}};return e;}
 /* ================= MODE: open world (eat and grow) ================= */
 function headSpot(c){const r=c.root,ry=r.rotation.y,sc0=r.scale.x;r.rotation.y=0;r.scale.setScalar(1);const pp=r.position.clone();r.position.set(0,0,0);r.updateMatrixWorld(true);
@@ -127,8 +137,8 @@ const MAXSIZE=40;
 const LEVELS=[[0,'Hatchling'],[1,'Young'],[1.8,'Grown'],[3,'Big'],[4.5,'Huge'],[6.5,'Giant'],[9,'Legend'],[13,'Titan'],[18,'Colossus'],[24,'Monster'],[31,'Kaiju'],[40,'Forest King']];
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}
 const Grow={name:'Open World',
-  setup(){newScene(0x1b3324);const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
-    sc().add(ground(R+90,110));this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
+  setup(){newScene('day');const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
+    const H=this.H=core.env.worldHeight(R);core.setGround(H);sc().add(core.env.terrain(R+170,H,{hscale:6}));this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
     this.size=.6;this.lvl=0;this.legend=false;
     // the forest gets bigger the further out you go: small stuff in the middle, giant trees and boulders at the edge
     for(let i=0;i<70;i++){const a=i/70*Math.PI*2,r=R+rand(6,30);const o=Math.random()<.5?rock(rand(18,40)):tree(rand(60,110));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);o.rotation.y=Math.random()*6;sc().add(o);}
@@ -149,6 +159,15 @@ const Grow={name:'Open World',
     for(let i=0;i<32;i++){const h=rand(40,90);const p=place(h*.25,200,R);if(!p)continue;const o=tree(h);o.position.set(p[0],0,p[1]);o.rotation.y=Math.random()*6;sc().add(o);this.obs.push({x:p[0],z:p[1],r:h*.07,h:h});}
     for(let i=0;i<25;i++){const s=rand(16,34);const p=place(s*.3,200,R);if(!p)continue;const o=mushroom(s);o.position.set(p[0],0,p[1]);sc().add(o);this.obs.push({x:p[0],z:p[1],r:s*.22,h:s*1.4});}
     for(let i=0;i<40;i++){const p=place(5,200,R);if(!p)continue;const f=fern(rand(10,22));f.position.set(p[0],0,p[1]);sc().add(f);}
+    // undergrowth: bushes and ferns gather round trees and rocks, flowers grow in open patches
+    const tierS=d=>d<88?1:d<205?3.2:8;
+    for(const o of this.obs.slice()){if(Math.random()<.45)continue;const ts=tierS(Math.hypot(o.x,o.z)),n=1+Math.floor(Math.random()*3);
+      for(let k=0;k<n;k++){const a=Math.random()*6.28,r=o.r+ts*rand(.6,1.6);const x=o.x+Math.cos(a)*r,z=o.z+Math.sin(a)*r;if(Math.hypot(x,z)>R-4)continue;const b=Math.random()<.6?bush(ts*rand(.6,1.2)):fern(ts*rand(.7,1.3));b.position.set(x,0,z);b.rotation.y=Math.random()*6;sc().add(b);}}
+    for(let i=0;i<70;i++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(R-10),ts=tierS(d);const cx=Math.cos(a)*d,cz=Math.sin(a)*d;if(d<5)continue;
+      for(let k=0;k<5;k++){const x=cx+rand(-3,3)*ts,z=cz+rand(-3,3)*ts;if(this.obs.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.5))continue;const f=flowers(ts*rand(.8,1.3));f.position.set(x,0,z);sc().add(f);}}
+    // sit everything on the rolling ground
+    for(const o of sc().children){if(o.userData.dynamic||!(o.isMesh||o.isGroup))continue;o.position.y+=H(o.position.x,o.position.z)-.04*Math.max(1,o.scale.x);}
+    for(const o of this.obs)o.y=H(o.x,o.z);
     bakeNow();
     // build the wild creatures once and reuse them (building and shader set-up is what caused the lag)
     this.pool=[];const used=new Set();for(let i=0;i<6;i++){let ch;for(let k=0;k<8;k++){ch=randomCreature();if(!used.has(ch.species))break;}used.add(ch.species);
@@ -161,6 +180,8 @@ const Grow={name:'Open World',
     this.applySize(true);camera.position.set(0,3,5);
     const me=this;
     this.ctx={targets:()=>this.mobs.filter(m=>m.alive),pull:(c,r)=>{for(const m of this.mobs)if(m.alive&&m.size<this.size*.5&&m.pos.distanceTo(c.pos)<r*this.scaleK())m.pos.lerp(c.pos,.8);}};
+    this.grass=core.env.makeGrass(sc(),{count:core.isLowPower?3200:6000,radius:16,height:H});sc().userData.grass=this.grass;sc().userData.grassAt=()=>player.pos;
+    addLife({butterflies:16,birds:7,motes:70,height:H},()=>[player.pos,this.size]);
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='world';
     for(let i=0;i<40;i++)this.spawn(true);
     say('Eat smaller things to grow!',2400);},
@@ -183,7 +204,7 @@ const Grow={name:'Open World',
     else{const pe=this.pool.filter(q=>!q.used)[0];
       if(pe){pe.used=true;const c=pe.c;c.root.visible=true;c.root.scale.setScalar(size/1.9);c.vel.set(0,0,0);c.setFacingNow(rand(-1,1),rand(-1,1));m={kind:'creature',obj:c.root,cr:c,pe,name:pe.name};}
       else{const cols=[0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a,0x6a1a1a];const o=beetle(cols[Math.floor(Math.random()*cols.length)]);o.scale.setScalar(size/1.4);m={kind:'beetle',obj:o,name:'Beetle'};}}
-    m.size=size;m.pos=m.obj.position;m.pos.set(x,m.fly?size*2.2:0,z);m.alive=true;m.maxHp=Math.round(14*Math.pow(size,1.6)+6);m.hp=m.maxHp;
+    m.size=size;m.pos=m.obj.position;m.pos.set(x,(m.fly?size*2.2:0)+this.H(x,z),z);m.alive=true;m.maxHp=Math.round(14*Math.pow(size,1.6)+6);m.hp=m.maxHp;
     m.radius=size*.45;m.speed=(m.kind==='creature'?2.6:m.kind==='beetle'?2.2:m.fly?2.6:1.6)*(.6+.4*Math.sqrt(size));m.wander=Math.random()*6;m.atk=0;m.stun=0;m.aggro=0;m.hop=0;
     m.hit=(d,from,kind,cont)=>this.hitMob(m,d,cont);m.stunFor=t=>{m.stun=Math.max(m.stun,t);};m.knock=(dir,f)=>{m.knockV=dir.clone().setY(0).normalize().multiplyScalar(f/Math.sqrt(Math.max(.5,m.size/this.size)));};
     const ring=new THREE.Mesh(this.ringGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.0,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;sc().add(ring);m.ring=ring;
@@ -214,16 +235,17 @@ const Grow={name:'Open World',
         else{m.wander+=dt*rand(-.8,.8);v=V(Math.cos(m.wander),0,Math.sin(m.wander)).multiplyScalar(m.speed*.4);}
         v.multiplyScalar(es);}
       if(m.knockV){v.add(m.knockV);m.knockV.multiplyScalar(Math.pow(.02,dt));if(m.knockV.length()<.1)m.knockV=null;}
-      if(m.kind==='cricket'){m.hop-=dt;const hopping=m.hop>0;if(!hopping&&v.lengthSq()>.5&&Math.random()<dt*3)m.hop=.4;m.pos.y=hopping?Math.sin((m.hop/.4)*Math.PI)*m.size*1.8:0;if(!hopping&&v.lengthSq()>.5)v.multiplyScalar(.3);else v.multiplyScalar(2);}
-      if(m.fly){m.pos.y=m.size*2.2+Math.sin(T*3+m.wander)*m.size*.5;m.obj.children.filter(c=>c.name==='wing').forEach(x=>x.rotation.y=Math.sin(T*60)*.6*x.userData.sd);}
+      if(m.kind==='cricket'){m.hop-=dt;const hopping=m.hop>0;if(!hopping&&v.lengthSq()>.5&&Math.random()<dt*3)m.hop=.4;m.pos.y=this.H(m.pos.x,m.pos.z)+(hopping?Math.sin((m.hop/.4)*Math.PI)*m.size*1.8:0);if(!hopping&&v.lengthSq()>.5)v.multiplyScalar(.3);else v.multiplyScalar(2);}
+      if(m.fly){m.pos.y=this.H(m.pos.x,m.pos.z)+m.size*2.2+Math.sin(T*3+m.wander)*m.size*.5;m.obj.children.filter(c=>c.name==='wing').forEach(x=>x.rotation.y=Math.sin(T*60)*.6*x.userData.sd);}
       m.pos.addScaledVector(v,dt);const l=Math.hypot(m.pos.x,m.pos.z);if(l>this.R-1){m.pos.x*=(this.R-1)/l;m.pos.z*=(this.R-1)/l;m.wander+=Math.PI;}
       if(v.lengthSq()>.01){if(m.cr){m.cr.face(v.x,v.z);}else m.obj.rotation.y=Math.atan2(-v.z,v.x);}
+      if(m.kind==='beetle'||(m.cr&&!(dist<42+s*5)))m.pos.y=this.H(m.pos.x,m.pos.z);
       const vis=dist<42+s*5;m.obj.visible=vis;
       if(m.cr&&vis)m.cr.update(dt,T,Math.min(1,v.length()/m.speed));
       else if(m.kind==='beetle'){const legs=m.obj.getObjectByName('legs');if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;}
       if(m.flash>0){m.flash-=dt;}
       // ring indicator near the player
-      const near=dist<14+s*4;m.ring.position.set(m.pos.x,.05,m.pos.z);m.ring.scale.setScalar(Math.max(.35,m.radius*1.5));
+      const near=dist<14+s*4;m.ring.position.set(m.pos.x,this.H(m.pos.x,m.pos.z)+.06*Math.max(1,s),m.pos.z);m.ring.scale.setScalar(Math.max(.35,m.radius*1.5));
       m.ring.material.color.setHex(rel==='prey'?0x7cff6a:rel==='equal'?0xffc83a:0xff4a3a);m.ring.material.opacity=near?(rel==='prey'?.45:.7):0;m.ring.visible=near;
       // contact
       const touch=dist<p.radius+m.radius+.15&&Math.abs(m.pos.y-p.pos.y)<Math.max(p.height,m.size)+.3;
@@ -235,6 +257,7 @@ const Grow={name:'Open World',
     const want=38+Math.min(14,Math.floor(s*2));if(this.mobs.length<want&&(this.buildQ<=0||Math.random()<.3))this.spawn(false);
     this.alphaT-=dt;if(this.alphaT<=0&&s>=1.5&&!this.mobs.some(m=>m.alpha)){this.alphaT=rand(50,80);this.spawnAlpha();}
     if(p.hp<=0)return this.die();
+    this.grass.radius=Math.min(70,15+s*3);this.grass.scale=Math.min(3.2,.85+s*.14);
     chaseCam(V(p.pos.x,p.pos.y+(s-1)*.35,p.pos.z),3+s*2.6,1.3+s*1.7,dt);
     const fNear=30+s*3,fFar=120+s*11;const fog=core.scene.fog;fog.near+=(fNear-fog.near)*Math.min(1,dt*2);fog.far+=(fFar-fog.far)*Math.min(1,dt*2);
     const cf=Math.max(300,fog.far+40);if(Math.abs(camera.far-cf)>5){camera.far=cf;camera.updateProjectionMatrix();}
@@ -252,7 +275,7 @@ const Grow={name:'Open World',
       p.inv=3;p.stun=0;this.killer=null;ring(p.pos,0xffffff,3+this.size*2);say(`Eaten by ${by}! ${this.lives} ${this.lives>1?'lives':'life'} left`,2400);return;}
     this.lives=0;this.lose();},
   crownUp(){if(this.crownObj)return;const hs=headSpot(player),c=crown();c.scale.setScalar(hs.w/.4);c.position.set(hs.x,hs.y+hs.w*.3,0);player.root.add(c);this.crownObj=c;
-    for(let i=0;i<5;i++)setTimeout(()=>{if(mode===Grow&&state==='play'){ring(player.pos,[0xffc83a,0xb8f24c,0xff7a5a][i%3],(6+i*4)*this.size*.3);burst(player.pos.clone().setY(player.height),0xffc83a,40);}},i*300);
+    for(let i=0;i<5;i++)setTimeout(()=>{if(mode===Grow&&state==='play'){ring(player.pos,[0xffc83a,0xb8f24c,0xff7a5a][i%3],(6+i*4)*this.size*.3);burst(player.pos.clone().setYg(player.height),0xffc83a,40);}},i*300);
     say('👑 FOREST KING! You rule the forest!',3500);},
   radar(){const cv=$('#radar');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,H=cv.height,cx=W/2,cy=H/2,rad=W/2-3,s=this.size,range=30+s*6,p=player;
     x.clearRect(0,0,W,H);x.fillStyle='rgba(10,24,15,.72)';x.beginPath();x.arc(cx,cy,rad,0,6.283);x.fill();x.strokeStyle='rgba(184,242,76,.35)';x.lineWidth=2;x.stroke();
@@ -276,14 +299,18 @@ function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(
 
 /* ================= MODE: bug hunt ================= */
 const Hunt={name:'Bug Hunt',
-  setup(){newScene(0x223a26);this.R=20;sc().add(ground(this.R+12,9));this.obs=[];this.bugs=[];this.birds=[];this.enemies=[];this.score=0;this.time=90;this.nextBird=6;
+  setup(){newScene('jungle');this.R=20;const H=arenaGround(this.R+1.5,7,core.isLowPower?2600:4600);addLife({butterflies:14,birds:4,motes:50,height:H},()=>[player.pos,1]);this.obs=[];this.bugs=[];this.birds=[];this.enemies=[];this.score=0;this.time=90;this.nextBird=6;
     for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=this.R+rand(.6,2.4);const o=Math.random()<.55?rock(rand(1.2,2.2)):fern(rand(1.6,2.6));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(o);}
     const free=(r)=>{for(let k=0;k<50;k++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(this.R-2.5);const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x,z)<3.5)continue;if(this.obs.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+r+1))return[x,z];}return[rand(-8,8),rand(-8,8)];};this.free=free;
     for(let i=0;i<9;i++){const s=rand(.7,1.5),[x,z]=free(s);const o=rock(s);o.position.set(x,s*.2,z);sc().add(o);this.obs.push({x,z,r:s*.95,h:s*1.1});}
     for(let i=0;i<6;i++){const s=rand(1.2,2.2),[x,z]=free(s*.4);const o=mushroom(s);o.position.set(x,0,z);sc().add(o);this.obs.push({x,z,r:s*.25,h:s*1.4});}
     for(let i=0;i<4;i++){const [x,z]=free(1.5);const o=log(rand(3,5));o.position.set(x,.32,z);o.rotation.y=Math.random()*3;sc().add(o);}
     for(let i=0;i<22;i++){const [x,z]=free(.4);const f=fern(rand(.8,1.5));f.position.set(x,0,z);sc().add(f);}
-    bakeNow();
+    for(let i=0;i<10;i++){const [x,z]=free(.8);const b=bush(rand(.6,1.1));b.position.set(x,0,z);sc().add(b);}
+    for(let i=0;i<14;i++){const [x,z]=free(.3);const f=flowers(rand(.8,1.2));f.position.set(x,0,z);sc().add(f);}
+    for(let i=0;i<26;i++){const a=i/26*6.28+rand(-.1,.1),r=this.R+rand(5,14);const t=tree(rand(7,13));t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);t.rotation.y=Math.random()*6;sc().add(t);}
+    for(let i=0;i<30;i++){const a=Math.random()*6.28,r=this.R+rand(2.5,9);const b=Math.random()<.6?bush(rand(1,2)):fern(rand(1.4,2.4));b.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(b);}
+    liftAll(H);bakeNow();
     for(let i=0;i<3;i++)this.spawnBeetle();
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);input.camYaw=0;camera.position.set(0,6,9);
     this.ctx={targets:()=>this.enemies.filter(e=>e.alive),pull:(c,r)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<r)b.magnet=true;},
@@ -312,18 +339,18 @@ const Hunt={name:'Bug Hunt',
         const v=b.tgt.clone().sub(o.position).normalize().multiplyScalar(2.2*es);o.position.addScaledVector(v,dt);o.rotation.y=Math.atan2(-v.z,v.x);}
       else{b.hop-=dt*es;if(b.hop<=0){b.hop=rand(.9,2);let away=b.type==='golden'?o.position.clone().sub(p.pos).setY(0).normalize():V(rand(-1,1),0,rand(-1,1)).normalize();b.from=o.position.clone();b.to=o.position.clone().addScaledVector(away,rand(1.5,3));const l=Math.hypot(b.to.x,b.to.z);if(l>this.R-1)b.to.multiplyScalar((this.R-1)/l);b.k=0;o.rotation.y=Math.atan2(-away.z,away.x);}
         if(b.k!=null&&b.k<1){b.k=Math.min(1,b.k+dt*2.2*es);o.position.lerpVectors(b.from,b.to,b.k);o.position.y=Math.sin(b.k*Math.PI)*.8;}}
-      if(b.magnet)o.position.lerp(p.pos.clone().setY(.4),Math.min(1,dt*7));
+      if(b.magnet)o.position.lerp(p.pos.clone().setYg(.4),Math.min(1,dt*7));
       const near=o.position.clone().sub(p.pos);const bigBite=input.bite&&near.clone().setY(0).normalize().dot(p.facing)>.2&&near.length()<catchR+1.1;
       if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);this.score+=b.pts;burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
     this.bugs=this.bugs.filter(b=>b.alive);
     // birds
-    this.nextBird-=dt;if(this.nextBird<=0){this.nextBird=rand(4,7);const target=p.pos.clone().setY(0);const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.copy(target).setY(.05);sc().add(sh);
+    this.nextBird-=dt;if(this.nextBird<=0){this.nextBird=rand(4,7);const target=p.pos.clone().setY(0);const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.copy(target).setYg(.05);sc().add(sh);
       const bd=bird();bd.position.copy(target).add(V(-14,9,0));sc().add(bd);this.birds.push({sh,bd,target,t:0});say('Bird! Watch the shadow!',1000);}
     for(const b of this.birds){b.t+=dt*es;const k=b.t/1.6;b.sh.material.opacity=Math.min(.55,k*.55);b.sh.scale.setScalar(.6+k*.6);
       const w=b.bd.children.filter(c=>c.name==='wing');w.forEach(x=>x.rotation.x=x.userData.sd*(Math.PI/2+Math.sin(T*14)*.5));
-      if(k<1){b.bd.position.lerpVectors(b.target.clone().add(V(-14,9,0)),b.target.clone().setY(.6),k);b.bd.rotation.z=-.5;}
+      if(k<1){b.bd.position.lerpVectors(b.target.clone().add(V(-14,9,0)),b.target.clone().setYg(.6),k);b.bd.rotation.z=-.5;}
       else{b.bd.position.add(V(14*dt,9*dt*(k-1)*2,0));b.bd.rotation.z=.5;
-        if(!b.hit){b.hit=true;if(p.pos.distanceTo(b.target)<1.6&&!p.has('armour')&&!p.has('camo')&&!p.has('dash')&&p.pos.y<1.2){this.score=Math.max(0,this.score-20);p.stun=1;p.inv=1;burst(p.pos.clone().setY(.8),0xffffff,20);say('Caught by the bird! -20',1200);}}}
+        if(!b.hit){b.hit=true;if(p.pos.distanceTo(b.target)<1.6&&!p.has('armour')&&!p.has('camo')&&!p.has('dash')&&p.pos.y<1.2){this.score=Math.max(0,this.score-20);p.stun=1;p.inv=1;burst(p.pos.clone().setYg(.8),0xffffff,20);say('Caught by the bird! -20',1200);}}}
       if(k>2.2){sc().remove(b.sh);sc().remove(b.bd);b.done=true;}}
     this.birds=this.birds.filter(b=>!b.done);
     chaseCam(p.pos,8.5,6,dt);followShadow(p.pos);
@@ -333,10 +360,12 @@ const Hunt={name:'Bug Hunt',
 
 /* ================= MODE: creature battles ================= */
 const Battle={name:'Creature Battles',
-  setup(){newScene(0x2a2a1e);this.R=9;sc().add(ground(this.R+10,6));
+  setup(){newScene('dusk');this.R=9;const H=arenaGround(this.R+2.2,6,core.isLowPower?1600:3000,(x,z)=>Math.hypot(x,z)>this.R-1.2);addLife({birds:4,motes:70,fireflies:true,height:H},()=>[V(0,0,0),1]);
     const ringM=new THREE.Mesh(new THREE.RingGeometry(this.R-.15,this.R+.15,64),new THREE.MeshBasicMaterial({color:0xb8f24c,transparent:true,opacity:.35}));ringM.rotation.x=-Math.PI/2;ringM.position.y=.02;sc().add(ringM);
     for(let i=0;i<28;i++){const a=i/28*Math.PI*2,r=this.R+rand(.8,2.2);const o=rock(rand(1,1.9));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(o);}
-    bakeNow();
+    for(let i=0;i<16;i++){const a=i/16*6.28+rand(-.15,.15),r=this.R+rand(7,15);const t=tree(rand(7,12));t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(t);}
+    for(let i=0;i<22;i++){const a=Math.random()*6.28,r=this.R+rand(2.6,7);const b=bush(rand(.9,1.7));b.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(b);}
+    liftAll(H);bakeNow();
     this.round=1;this.wins=[0,0];this.oppChar=randomCreature(char.species);this.startRound();document.body.dataset.mode='battle';input.allowCamDrag=true;},
   startRound(){if(this.opp)sc().remove(this.opp.root);sc().remove(player.root);
     player.hp=player.maxHp;player.cd=[0,0,0];player.fx={};player.stun=0;player.vel.set(0,0,0);player.pos.set(0,0,4);player.setFacingNow(0,-1);sc().add(player.root);
@@ -412,7 +441,8 @@ function renderMenu(){
 }
 function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
 let show=null;
-function showcase(){newScene(0x16301f);sc().add(ground(30,8));for(let i=0;i<8;i++){const f=i%2?fern(rand(1,1.6)):rock(rand(.5,1));const a=i/8*6.28;f.position.set(Math.cos(a)*5,0,Math.sin(a)*5-2);sc().add(f);}
+function showcase(){newScene('forest');sc().add(ground(30,8));{const g=core.env.makeGrass(sc(),{count:1400,radius:9,keep:(x,z)=>Math.hypot(x,z)>1.6});sc().userData.grass=g;sc().userData.grassAt=()=>V(0,0,-1);}addLife({butterflies:6,birds:3,motes:30},()=>[V(0,0,-1),1]);for(let i=0;i<8;i++){const f=i%2?fern(rand(1,1.6)):rock(rand(.5,1));const a=i/8*6.28;f.position.set(Math.cos(a)*5,0,Math.sin(a)*5-2);sc().add(f);}
+  for(let i=0;i<7;i++){const a=i/7*6.28+.3,t=tree(rand(6,10));t.position.set(Math.cos(a)*14,0,Math.sin(a)*14-6);sc().add(t);}for(let i=0;i<6;i++){const a=rand(0,6.28),b=i%2?bush(rand(.8,1.3)):flowers(1);b.position.set(rand(-7,7),0,-rand(5,9));sc().add(b);}
   if(char){show=new Creature(char,{});show.pos.set(0,0,0);show.setFacingNow(1,.4);sc().add(show.root);}else show=null;
   const narrow=innerWidth/innerHeight<.8;camera.position.set(0,narrow?2.6:1.9,narrow?5.6:4.6);camera.lookAt(0,narrow?-1.3:.6,0);}
 
@@ -421,6 +451,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   if(state==='play'){if(input.pause){state='paused';$('#pause').hidden=false;}else{slowT=Math.max(0,slowT-dt);mode.update(dt);updateFx(dt);perfTick(dt);updateSkillButtons(player);}consume();input.tap=false;}
   else if(state==='menu'&&show){show.root.rotation.y+=dt*.5;show.update(dt,T,0);}
   else if(state==='result'||state==='paused'){consume();}
+  core.env.envTick(T,camera,core.scene);{const ud=core.scene.userData;if(ud.life&&ud.lifeAt){const [c,sz]=ud.lifeAt();ud.life.update(T,c,sz);}
+    if(state==='play'&&player){const pp=player.pos;if(ud.lastP){const mv=Math.hypot(pp.x-ud.lastP.x,pp.z-ud.lastP.z);ud.dustT=(ud.dustT||0)-dt;if(player.onGround&&mv>dt*1.5*player.root.scale.x&&ud.dustT<=0){ud.dustT=.14;const s=player.root.scale.x*player.scale*1.4;(ud.puffs||(ud.puffs=[])).push(core.env.dustPuff(core.scene,pp.clone().addScaledVector(player.facing,-player.radius*.6),Math.max(.25,s*.25)));}}ud.lastP=pp.clone();}
+    if(ud.puffs)ud.puffs=ud.puffs.filter(p=>!p.userData.tick(dt));}if(core.scene.userData.grass&&core.scene.userData.grassAt){const g=core.scene.userData.grassAt();core.scene.userData.grass.update(g.x,g.z);}
   renderer.render(core.scene,camera);requestAnimationFrame(frame);}
 addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.detail)showcase();});
 renderMenu();showcase();requestAnimationFrame(frame);
