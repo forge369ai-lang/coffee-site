@@ -1,6 +1,8 @@
 /* Creature engine 3D: builds a creature from a character object with three.js.
    Shared by the Creature Lab and the game (phase 2). */
 import * as THREE from './vendor/three.module.min.js';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
+import * as SkeletonUtils from './vendor/SkeletonUtils.js';
 
 /* ================= data ================= */
 export const SPECIES = {
@@ -615,7 +617,77 @@ function addMotion(root,U){
 }
 
 /* ================= public: build ================= */
-export function build(c){
+/* ================= sculpted 3D models (GLB) =================
+   Species listed here use a sculpted, rigged model file instead of the procedural body.
+   Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
+const MODEL_FILES={cobra:{glb:'models/cobra.glb?v=1',mask:'models/cobra_mask.png?v=1'}};
+const MODELS={};
+async function loadModels(){
+  const loader=new GLTFLoader();
+  await Promise.all(Object.entries(MODEL_FILES).map(async([sp,f])=>{
+    try{
+      const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;})]);
+      const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);
+      gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
+      MODELS[sp]={gltf:gl,mask:g.getImageData(0,0,img.width,img.height),w:img.width,h:img.height,tex:new Map()};
+    }catch(e){console.warn('model failed, using the drawn body instead',sp,e);}
+  }));
+}
+try{await Promise.race([loadModels(),new Promise(r=>setTimeout(r,12000))]);}catch(e){}
+function hexRGB(h){const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
+function modelSkin(M,colors){
+  const key=[colors.body,colors.belly,colors.pattern].join();if(M.tex.has(key))return M.tex.get(key);
+  const B=hexRGB(colors.body),Y=hexRGB(colors.belly),P=hexRGB(colors.pattern),m=M.mask.data,n=M.w*M.h;
+  const cv=document.createElement('canvas');cv.width=M.w;cv.height=M.h;const g=cv.getContext('2d');const out=g.createImageData(M.w,M.h),o=out.data;
+  const lin=x=>Math.pow(x,2.2),srgb=x=>Math.pow(Math.max(0,Math.min(1,x)),1/2.2);
+  const Bl=B.map(lin),Yl=Y.map(lin),Pl=P.map(lin);
+  for(let i=0;i<n;i++){const j=i*4,bel=m[j]/255,pat=m[j+1]/255,H=m[j+2]/255,cell=m[j+3]/255;
+    const sh=Math.pow(.55+.45*H,.7);
+    for(let k=0;k<3;k++){let c=Bl[k]*(.86+.28*cell);c=c*(1-pat)+Pl[k]*(.85+.3*cell)*pat;c=c*(1-bel)+Yl[k]*(.92+.12*cell)*bel;o[j+k]=srgb(c*sh)*255;}
+    o[j+3]=255;}
+  g.putImageData(out,0,0);const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.flipY=false;t.anisotropy=4;t.userData.shared=true;
+  M.tex.set(key,t);if(M.tex.size>24){const k0=M.tex.keys().next().value;M.tex.get(k0).dispose();M.tex.delete(k0);}return t;}
+const refSize={};
+function buildModel(c){
+  const S=SPECIES[c.species],M=MODELS[c.species];
+  if(!refSize[c.species]){const p=buildProc({...c,addons:{}});refSize[c.species]=p.userData.size.clone();dispose(p);}
+  const root=SkeletonUtils.clone(M.gltf.scene);const G=new THREE.Group();G.add(root);root.rotation.y=Math.PI/2;   // model faces +Z, the engine faces +X
+  const skin=modelSkin(M,c.colors||S.colors);
+  root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();if(m.name==='Cobra skin')m.map=skin;o.material=m;}});
+  const mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
+  ['idle','slither','strike','hood_up','death'].forEach(n=>{const a=mixer.clipAction(clip(n));act[n]=a;});
+  act.idle.play();act.slither.play();act.slither.setEffectiveWeight(0);
+  mixer.update(.8);
+  // scale to the same size the drawn cobra had, so the Lab camera and the game keep working
+  root.updateMatrixWorld(true);let box=new THREE.Box3().setFromObject(root,true);let sz=box.getSize(new THREE.Vector3());
+  const R=refSize[c.species],k=R.y/sz.y;root.scale.setScalar(k);   // as tall as the drawn cobra
+  root.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(root,true);const ctr=box.getCenter(new THREE.Vector3());
+  G.position.x-=ctr.x;G.position.z-=ctr.z;G.position.y-=box.min.y;sz=box.getSize(new THREE.Vector3());
+  const wrap=new THREE.Group();wrap.add(G);
+  {const ct=canvasTex(128,128,g=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.6,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);});
+   const cs=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.05,sz.z*1.1),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthWrite:false}));cs.rotation.x=-Math.PI/2;cs.position.y=.008;cs.renderOrder=-1;wrap.add(cs);}
+  let moving=true,gait=null,lastT=null,slw=0,oneShot=null,oneEnd=0;
+  function play(n,t){if(oneShot)oneShot.stop();const a=act[n];a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.setEffectiveWeight(1);a.play();oneShot=a;oneEnd=t+a.getClip().duration;}
+  wrap.userData={
+    update(t){const dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;
+      const want=gait!=null?Math.min(1,gait*1.4):(moving?((t%7)<4?1:0):0);slw+=(want-slw)*Math.min(1,dt*4);
+      let ow=0;if(oneShot){const left=oneEnd-t;ow=left>.2?1:Math.max(0,left/.2);if(left<=0){oneShot.stop();oneShot=null;ow=0;}else oneShot.setEffectiveWeight(ow);}
+      act.idle.setEffectiveWeight((1-slw)*(1-ow));act.slither.setEffectiveWeight(slw*(1-ow));
+      act.slither.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);},
+    flick(t){play('strike',t);},
+    setMoving(v){moving=v;},
+    setGait(v){gait=v;},
+    react(t){play('hood_up',t);},
+    die(t){play('death',t);oneEnd=t+1e9;},
+    plan:S.plan,
+    size:new THREE.Vector3(R.x,sz.y,R.z),   // report the old footprint so the game sizes it like before
+    model:true
+  };
+  return wrap;
+}
+export function hasModel(sp){return !!MODELS[sp];}
+export function build(c){return MODELS[c.species]&&!c.drawn?buildModel(c):buildProc(c);}
+function buildProc(c){
   const S=SPECIES[c.species],G=new THREE.Group(),anim=[];
   let A;
   if(S.plan==='frog')A=buildFrog(c,S,G);
@@ -669,7 +741,7 @@ export function build(c){
   };
   return wrap;
 }
-export function dispose(obj){obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{['map','bumpMap'].forEach(k=>m[k]&&m[k].dispose());m.dispose();});}});}
+export function dispose(obj){obj.traverse(o=>{if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{['map','bumpMap'].forEach(k=>m[k]&&!m[k].userData.shared&&m[k].dispose());m.dispose();});}});}
 
 /* ================= stage helper ================= */
 export function makeStage(canvas,opts){
