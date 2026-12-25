@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=26';
+import * as E from './creature3d.js?v=27';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -261,7 +261,7 @@ if(EMBED){
     '<button type="button" data-main="mine">🎒 My Creatures</button><button type="button" data-main="collection">🏆 Collection</button><button type="button" data-main="edit">🎨 Edit</button></nav>';
   wrap.insertBefore(bar,wrap.firstChild);
   const mine=document.createElement('section');mine.id='mainMine';mine.className='box mainPane';
-  mine.innerHTML='<div class="mineTop"><h2>My creatures</h2><button type="button" class="big go" id="newC">＋ Design a new creature</button></div><p class="note">Tap a creature to play as it (⭐). Tap 🎨 Edit at the top to change it.</p>';
+  mine.innerHTML='<div id="eggBox"></div><div class="mineTop"><h2>My creatures</h2><button type="button" class="big go" id="newC">＋ Design a new creature</button></div><p class="note">Tap a creature to play as it (⭐). Tap 🎨 Edit at the top to change it.</p>';
   const sb=$('#savedBox');sb.querySelector('h2').remove();sb.querySelector('.note').remove();sb.classList.remove('box');mine.appendChild(sb);
   const col=document.createElement('section');col.id='mainCollection';col.className='box mainPane';
   wrap.insertBefore(mine,lab);wrap.insertBefore(col,lab);lab.classList.add('mainPane');lab.id='mainEdit';
@@ -269,7 +269,7 @@ if(EMBED){
   let shown=true,tab='edit';
   function setMain(t){tab=t;bar.querySelectorAll('[data-main]').forEach(b=>b.setAttribute('aria-selected',b.dataset.main===t));
     mine.hidden=t!=='mine';col.hidden=t!=='collection';lab.hidden=t!=='edit';labPaused=!shown||t!=='edit';
-    if(t==='collection')buildCollection();if(t==='edit')requestAnimationFrame(fit);window.scrollTo(0,0);}
+    if(t==='collection')buildCollection();if(t==='mine')buildEgg();if(t==='edit')requestAnimationFrame(fit);window.scrollTo(0,0);}
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-main]');if(b)setMain(b.dataset.main);});
   const close=()=>{shown=false;labPaused=true;parent.postMessage({type:'labClose'},location.origin);};
   $('#labBack').addEventListener('click',close);
@@ -279,6 +279,20 @@ if(EMBED){
   $('#saved').addEventListener('click',()=>setTimeout(renderSaved,0));
   const TAIL_IC={none:'〰️',club:'🔨',spear:'🔱',flame:'🔥',leaf:'🍃'};
   const ADD_IC={spikes:'🦔',horns:'🦏',crest:'👑',frill:'🌀',beard:'🧔',wings:'🪽',glow:'✨'};
+  function buildEgg(){const st=E.featherState(),box=$('#eggBox');if(!box)return;if(st.hatched){box.innerHTML='';return;}
+    const stage=st.since?Math.min(3,st.games):0;
+    const slots=Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=st.have.includes(k);return '<div class="fSlot'+(ok?' got':'')+'" title="'+F.goal+'">'+E.featherSvg('fIc')+'<b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('');
+    let msg,btn='';
+    if(!st.since)msg='Collect all 5 celestial feathers to find the legendary golden egg.';
+    else if(st.canHatch&&st.modelReady){msg='It\'s hatching!';btn='<button type="button" class="big go" id="hatchBtn">🐣 Hatch the egg!</button>';}
+    else if(st.canHatch)msg='Something is moving inside… it will hatch very soon!';
+    else msg='Play '+(E.EGG_GAMES-st.games)+' more game'+(E.EGG_GAMES-st.games>1?'s':'')+' and it will hatch. ('+st.games+' / '+E.EGG_GAMES+')';
+    box.innerHTML='<div class="eggPanel'+(st.since?' found':'')+'"><div class="eggArt">'+E.eggSvg(stage,'eggSvg')+'</div><div class="eggInfo"><h2>'+(st.since?'The Golden Egg':'A legendary secret')+'</h2><p>'+msg+'</p>'+btn+'<div class="fSlots">'+slots+'</div><p class="note">'+st.have.length+' of 5 feathers</p></div></div>';}
+  mine.addEventListener('click',e=>{if(!e.target.closest('#hatchBtn'))return;if(!E.hatchEgg())return;const ov=document.createElement('div');ov.className='hatchOv';
+    ov.innerHTML='<div class="hatchEgg">'+E.eggSvg(3,'eggSvg')+'</div><div class="hatchTxt"></div>';document.body.appendChild(ov);
+    setTimeout(()=>ov.classList.add('crack'),1600);setTimeout(()=>{ov.classList.add('burst');const d=E.defaultCharacter('gryff');d.seed=777;
+      ov.querySelector('.hatchEgg').innerHTML='<img alt="" src="'+E.snapshot(d,420,300,.85)+'">';ov.querySelector('.hatchTxt').innerHTML='<b>Gryff hatched!</b><span>Legendary creature unlocked</span><small>Tap to meet him</small>';},2700);
+    ov.addEventListener('click',()=>{if(!ov.classList.contains('burst'))return;ov.remove();buildSpecies();buildEgg();c=E.defaultCharacter('gryff');firstView=true;update(true);setMain('edit');});});
   function buildCollection(){
     const P=E.getProgress();let have=0,all=0;
     const item=(ok,ic,name,small,cls)=>{all++;if(ok)have++;return '<div class="colItem'+(ok?'':' locked')+(cls?' '+cls:'')+'"><span class="ci">'+(ok?ic:'🔒')+'</span><b>'+name+'</b><small>'+small+'</small></div>';};
@@ -294,6 +308,7 @@ if(EMBED){
     const skn=part('🎨 Skins','skins',Object.values(E.SKINS).flatMap(o=>Object.keys(o)),()=>'🎨',k=>E.SKINS[E.skinOwner(k)][k]+' <small style="display:inline">('+E.SPECIES[E.skinOwner(k)].name.split(' ')[0]+')</small>',()=>'Unlocked ✓');
     const sks=part('⚡ Skills','skills',Object.keys(E.SKILLS),k=>E.SKILLS[k].icon,k=>E.SKILLS[k].name,k=>E.SKILLS[k].desc);
     col.innerHTML='<div class="colHead"><h2>Collection</h2><div class="colTotal"><b>'+have+'</b> of '+all+' collected</div><div class="colBar"><i style="width:'+(have/all*100).toFixed(1)+'%"></i></div><p class="note">Play the games to unlock everything. Each locked item tells you how to earn it.</p></div>'+
+      '<section class="colSec"><h3>🪶 Celestial Feathers <span>'+E.featherState().have.length+' / 5</span></h3><div class="colGrid">'+Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=E.featherState().have.includes(k);return '<div class="colItem'+(ok?'':' locked')+'"><span class="ci">'+(ok?'🪶':'🔒')+'</span><b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('')+'</div></section>'+
       '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+skn+adds+tails+sks;
     let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};setTimeout(next,30);
   }

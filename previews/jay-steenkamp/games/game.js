@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=33';
-import * as core from './game-core.js?v=33';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=34';
+import * as core from './game-core.js?v=34';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -405,7 +405,7 @@ const Grow={name:'Open World',
     if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),600);
     setTimeout(()=>{if(mode!==Grow||state!=='play')return;if(bar)bar.hidden=true;this.bossWin();},4200);},
   bossWin(){store(BEST.world,40);const first=!E.isUnlocked('loki');E.recordStat('boss',1);const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
-    showResult('You beat Loki! 🐶👑',`<div class="big">Level 60</div><p>Ultimate Forest King · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>Loki says: good game, woof!</p><p class="unlockNote">🔓 ${first?'You unlocked LOKI! Pick him in the Creature Lab.':'Loki is already on your team.'}</p>`);},
+    showResult('You beat Loki! 🐶👑',`<div class="big">Level 60</div><p>Ultimate Forest King · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>Loki says: good game, woof!</p><p class="unlockNote">🔓 ${first?'You unlocked LOKI! Find him in 🎒 Creatures.':'Loki is already on your team.'}</p>`);},
   lose(){const bar=$('#bossBar');if(bar)bar.hidden=true;const s=this.size,b=load(BEST.world)||0,nb=s>b;if(nb)store(BEST.world,+s.toFixed(1));
     const by=this.killer?'Eaten by a '+this.killer.name:'A bigger creature got you';
     const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
@@ -516,8 +516,8 @@ const Battle={name:'Creature Battles',
     if(!this.done&&(p.hp<=0||o.hp<=0)){this.done=true;const youWon=o.hp<=0;this.wins[youWon?0:1]++;{const w=youWon?p:o,l=youWon?o:p;if(w.model.userData.happy)w.model.userData.happy(T);if(l.model.userData.hurt)l.model.userData.hurt(T);}say(youWon?'You win the round!':'Round lost!',1600);
       setTimeout(()=>{if(mode!==Battle||state!=='play')return;if(this.wins[0]>=2||this.wins[1]>=2)return this.finish();this.round++;this.startRound();},1800);}},
   cam(dt){const mid=player.pos.clone().lerp(this.opp.pos,.5);const sep=player.pos.distanceTo(this.opp.pos);chaseCam(mid,7+sep*.55,4.5+sep*.25,dt);followShadow(mid);},
-  finish(){const won=this.wins[0]>this.wins[1];let fresh=[];if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);fresh=E.recordStat('wins',1,true);}
-    showResult(won?'Victory! 🏆':'Defeated!',`<div class="big">${this.wins[0]} - ${this.wins[1]}</div><p>vs ${this.oppChar.name} the ${E.SPECIES[this.oppChar.species].name}</p><p>Battles won: ${load(BEST.battle)||0}</p>`+unlockHtml(fresh));}
+  finish(){const won=this.wins[0]>this.wins[1];let fresh=[];E.battleResult(won);if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);fresh=E.recordStat('wins',1,true);}
+    showResult(won?'Victory! 🏆':'Defeated!',`<div class="big">${this.wins[0]} - ${this.wins[1]}</div><p>vs ${esc(this.oppChar.name)} · ${E.SPECIES[this.oppChar.species].name}</p><p>Battles won: ${load(BEST.battle)||0}</p>`+unlockHtml(fresh));}
 };
 
 /* ================= HUD ================= */
@@ -547,7 +547,14 @@ async function startMode(key){
   document.body.classList.add('playing');
   state='play';consume();
 }
-function showResult(title,html){state='result';$('#resTitle').textContent=title;$('#resBody').innerHTML=html;$('#result').hidden=false;document.body.classList.remove('playing');}
+function showResult(title,html){state='result';$('#resTitle').textContent=title;
+  let a=null;try{a=E.afterGame();}catch(e){}
+  if(a){if(a.fresh.length)html+=a.fresh.map(k=>`<p class="featherNote">🪶 Celestial Feather: <b>${E.FEATHERS[k].name}</b></p>`).join('')+`<p style="opacity:.85;font-size:13px">${a.count} of 5 feathers collected</p>`;
+    if(a.eggNew)html+='<p class="featherNote">🥚 All 5 feathers! A <b>golden egg</b> appeared in 🎒 Creatures!</p>';
+    else if(a.ready)html+='<p class="featherNote">🥚 Your golden egg is ready to hatch! Go to 🎒 Creatures.</p>';
+    else if(a.cracked)html+=`<p class="featherNote">🥚 Your golden egg cracked a little more! (${a.games} / ${E.EGG_GAMES})</p>`;
+    if(a.fresh.length||a.eggNew)featherPop(a);}
+  $('#resBody').innerHTML=html;$('#result').hidden=false;document.body.classList.remove('playing');}
 function toMenu(){state='menu';{const bb=$('#bossBar');if(bb)bb.hidden=true;}if(core.scene){}document.body.classList.remove('playing');$('#result').hidden=true;$('#pause').hidden=true;$('#menu').hidden=false;renderMenu();showcase();}
 $('#again').addEventListener('click',()=>startMode(mode.key));
 $('#toMenu').addEventListener('click',toMenu);$('#pMenu').addEventListener('click',toMenu);
@@ -588,6 +595,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='
     if(ud.puffs)ud.puffs=ud.puffs.filter(p=>!p.userData.tick(dt));}if(core.scene.userData.grass&&core.scene.userData.grassAt){const g=core.scene.userData.grassAt();core.scene.userData.grass.update(g.x,g.z);}
   if(state!=='loading')renderer.render(core.scene,camera);requestAnimationFrame(frame);}
 addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.detail)showcase();});
+function featherPop(a){const el=document.createElement('div');el.className='featherPop';
+  const k=a.fresh[a.fresh.length-1];el.innerHTML=(a.eggNew?E.eggSvg(0,'popArt'):E.featherSvg('popArt'))+'<div class="fpTxt"><b>'+(a.eggNew?'The Golden Egg!':'Celestial Feather!')+'</b><span>'+(a.eggNew?'Something legendary is inside…':(E.FEATHERS[k].name+' · '+a.count+' of 5'))+'</span><small>Tap to continue</small></div>';
+  document.body.appendChild(el);el.addEventListener('click',()=>el.remove());setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),5800);}
 /* ================= creatures screen (the Lab, inside the game) ================= */
 function openLab(tab){
   if(state!=='menu'&&state!=='result')return;

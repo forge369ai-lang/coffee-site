@@ -105,7 +105,7 @@ export const GOALS={
   tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
   skins:{ember:['world',20],jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
   skills:{climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
-const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss'};
+const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
 const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skins:k=>{const sp=skinOwner(k);return sp?SKINS[sp][k]+' skin for '+SPECIES[sp].name.split(' ')[0]:k;},skills:k=>SKILLS[k]&&SKILLS[k].name};
 export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
   if(!p||p.v!==1){ // first time on this version: start everyone fresh
@@ -125,6 +125,36 @@ export function recordStat(stat,value,add){const p=getProgress();const before=JS
   const fresh=[];for(const type in GOALS)for(const k in GOALS[type]){if(!itemUnlocked(type,k,before)&&itemUnlocked(type,k,p))fresh.push({type,key:k,name:LABELS[type](k)});}
   return fresh;}
 export function unlock(sp){if(sp==='loki')recordStat('boss',1);}
+/* ---------- celestial feathers and the golden egg (the legendary Gryff) ---------- */
+export const FEATHERS={
+  forest:{name:'Forest Feather',icon:'🌍',goal:'Beat Loki in Open World',test:p=>(p.stats.boss||0)>=1},
+  wind:{name:'Wind Feather',icon:'🏃',goal:'Score 3,000 in Endless Runner',test:p=>(p.stats.runner||0)>=3000},
+  hunter:{name:'Hunter Feather',icon:'🐛',goal:'Score 400 in Bug Hunt',test:p=>(p.stats.hunt||0)>=400},
+  champion:{name:'Champion Feather',icon:'⚔️',goal:'Win 2 battles in a row',test:p=>(p.stats.streak||0)>=2},
+  collector:{name:'Collector Feather',icon:'🏆',goal:'Unlock 5 creatures',test:p=>ORDER.filter(k=>k!=='gryff'&&itemUnlocked('species',k,p)).length>=5}};
+export const EGG_GAMES=3;
+export function featherState(p){p=p||getProgress();const have=Object.keys(FEATHERS).filter(k=>FEATHERS[k].test(p));
+  const e=p.egg||{};return{have,all:have.length===Object.keys(FEATHERS).length,games:e.games||0,since:!!e.since,hatched:!!(p.stats.hatched),canHatch:!!e.since&&(e.games||0)>=EGG_GAMES&&!p.stats.hatched,modelReady:!!MODEL_FILES.gryff};}
+// battles: keep a win streak
+export function battleResult(won){const p=getProgress();p.stats.streakNow=won?(p.stats.streakNow||0)+1:0;p.stats.streak=Math.max(p.stats.streak||0,p.stats.streakNow);saveProgress(p);}
+// call once when a game ends: counts towards hatching, and returns feathers earned since last time
+export function afterGame(){const p=getProgress();p.egg=p.egg||{};p.seenFeathers=p.seenFeathers||[];
+  let cracked=false;if(p.egg.since&&!p.stats.hatched&&(p.egg.games||0)<EGG_GAMES){p.egg.games=(p.egg.games||0)+1;cracked=true;}
+  const st=featherState(p),fresh=st.have.filter(k=>!p.seenFeathers.includes(k));p.seenFeathers=st.have.slice();
+  let eggNew=false;if(st.all&&!p.egg.since){p.egg.since=Date.now();p.egg.games=0;eggNew=true;}
+  saveProgress(p);return{fresh,count:st.have.length,eggNew,cracked,games:p.egg.games||0,ready:!!p.egg.since&&(p.egg.games||0)>=EGG_GAMES&&!p.stats.hatched};}
+export function hatchEgg(){const p=getProgress();const st=featherState(p);if(!st.canHatch||!st.modelReady)return false;p.stats.hatched=1;saveProgress(p);return true;}
+export function featherSvg(cls){return '<svg class="'+(cls||'feather')+'" viewBox="0 0 60 120" aria-hidden="true"><defs><linearGradient id="fg'+(cls||'')+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c2"/><stop offset=".45" stop-color="#ffd447"/><stop offset="1" stop-color="#e09a12"/></linearGradient></defs>'+
+  '<path d="M30 4 C52 22 56 58 40 88 L33 100 L27 100 L20 88 C4 58 8 22 30 4Z" fill="url(#fg'+(cls||'')+')" stroke="#b97a08" stroke-width="2"/>'+
+  '<path d="M30 10 L30 116" stroke="#9a6206" stroke-width="2.4" stroke-linecap="round"/>'+
+  [24,36,48,60,72].map(y=>'<path d="M30 '+y+' L'+(14+y*.05)+' '+(y+10)+' M30 '+y+' L'+(46-y*.05)+' '+(y+10)+'" stroke="#c98a0c" stroke-width="1.4" opacity=".7"/>').join('')+
+  '<circle cx="24" cy="30" r="3" fill="#fff" opacity=".8"/></svg>';}
+export function eggSvg(stage,cls){stage=stage||0;const cr=['','M42 40 L50 52 L44 60','M42 40 L50 52 L44 60 L54 70 M70 48 L62 58 L68 66','M42 40 L50 52 L44 60 L54 70 L48 82 M70 48 L62 58 L68 66 L60 76 M30 66 L38 72'];
+  return '<svg class="'+(cls||'egg')+'" viewBox="0 0 100 120" aria-hidden="true"><defs><radialGradient id="eg'+stage+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff8d0"/><stop offset=".4" stop-color="#ffd447"/><stop offset="1" stop-color="#c47f06"/></radialGradient></defs>'+
+  '<ellipse cx="50" cy="66" rx="36" ry="48" fill="url(#eg'+stage+')" stroke="#a86a04" stroke-width="2.5"/>'+
+  '<path d="M26 60 Q50 52 74 60 M24 78 Q50 70 76 78" stroke="#fff3a8" stroke-width="3" fill="none" opacity=".55"/>'+
+  (cr[Math.min(3,stage)]?'<path d="'+cr[Math.min(3,stage)]+'" stroke="#5a3400" stroke-width="2.6" fill="none" stroke-linejoin="round"/>':'')+
+  '<ellipse cx="38" cy="42" rx="7" ry="11" fill="#fff" opacity=".55"/></svg>';}
 // make a creature use only things the player has unlocked (its species' own natural features are always allowed)
 export function allowedCharacter(c){if(!c)return c;const S=SPECIES[c.species],p=getProgress();
   if(c.pattern&&c.pattern!==S.pattern&&!itemUnlocked('patterns',c.pattern,p))c.pattern=S.pattern||'none';

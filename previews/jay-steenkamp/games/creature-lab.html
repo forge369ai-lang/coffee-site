@@ -244,6 +244,23 @@ body.embed .wrap{padding-top:0}
 .skin{background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
 .skin i{display:block;width:100%;height:34px;border-radius:8px}.skin b{font-size:12.5px;font-weight:900}.skin small{font-size:10.5px;color:#ffd84a;line-height:1.2}
 .skin[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 3px rgba(184,242,76,.15)}.skin.locked{opacity:.65}.skin.locked i{filter:grayscale(.8) brightness(.6)}
+.eggPanel{display:flex;gap:16px;align-items:center;background:linear-gradient(135deg,#2a2410,#1a2a1c);border:2px solid #6b5a1c;border-radius:18px;padding:14px;margin-bottom:14px}
+.eggPanel.found{border-color:#ffd447;box-shadow:0 0 30px rgba(255,212,71,.25)}
+.eggArt{flex:0 0 auto;width:110px}.eggArt .eggSvg{width:100%;height:auto;filter:grayscale(1) brightness(.45)}
+.eggPanel.found .eggArt .eggSvg{filter:drop-shadow(0 0 14px rgba(255,212,71,.8));animation:wob 2.2s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes wob{0%,70%,100%{transform:none}78%{transform:rotate(-7deg)}86%{transform:rotate(6deg)}94%{transform:rotate(-3deg)}}
+.eggInfo{flex:1;min-width:0}.eggInfo h2{color:#ffd447!important;margin:0 0 4px!important}.eggInfo p{margin:0 0 8px;font-weight:700}
+.fSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fSlot{background:rgba(0,0,0,.25);border:1px dashed #5a5030;border-radius:12px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px}
+.fSlot .fIc{width:20px;height:40px;filter:grayscale(1) brightness(.5)}.fSlot.got{border:1px solid #ffd447;background:rgba(255,212,71,.1)}.fSlot.got .fIc{filter:drop-shadow(0 0 6px rgba(255,212,71,.8))}
+.fSlot b{font-size:11.5px;line-height:1.15}.fSlot small{font-size:10.5px;color:var(--mute);line-height:1.2}.fSlot.got small{color:#ffd447}
+#hatchBtn{margin-bottom:8px}
+@media (max-width:640px){.eggPanel{flex-direction:column;text-align:center}.fSlots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.hatchOv{position:fixed;inset:0;z-index:60;background:radial-gradient(circle,rgba(255,212,71,.3),rgba(6,14,9,.92) 65%);display:grid;place-items:center;align-content:center;gap:12px;text-align:center;color:#fff}
+.hatchEgg{width:min(60vw,320px)}.hatchEgg .eggSvg{width:60%;height:auto;animation:shake .25s infinite}.hatchOv.crack .eggSvg{animation:shake .08s infinite;filter:brightness(1.4) drop-shadow(0 0 40px #ffd447)}
+.hatchOv.burst .hatchEgg img{width:100%;animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}@keyframes pop{from{transform:scale(.2);opacity:0}}
+.hatchTxt{display:flex;flex-direction:column;gap:4px}.hatchTxt b{font-family:Bungee,sans-serif;font-weight:400;font-size:36px;color:#ffd447}.hatchTxt small{opacity:.7}
 </style>
 </head>
 <body>
@@ -321,6 +338,6 @@ body.embed .wrap{padding-top:0}
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=27"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=28"></script>
 </body>
 </html>

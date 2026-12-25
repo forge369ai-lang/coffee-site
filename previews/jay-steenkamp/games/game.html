@@ -126,6 +126,14 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 .labBtn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:900;font-size:16px;background:var(--lime);color:#13260b;cursor:pointer}
 .labBtn small{display:block;font-weight:700;font-size:12px;opacity:.75}
 @media (max-height:520px){.labBtn{padding:9px;font-size:14px;margin-top:8px}.labBtn small{display:none}}
+.featherNote{color:#ffd447;font-weight:900;margin:8px 0 2px}
+.featherPop{position:fixed;inset:0;z-index:90;display:grid;place-items:center;align-content:center;gap:10px;background:radial-gradient(circle at 50% 42%,rgba(255,212,71,.35),rgba(6,14,9,.82) 60%);cursor:pointer;animation:fpIn .4s ease;text-align:center;padding:20px}
+.featherPop.out{opacity:0;transition:opacity .5s}
+.featherPop .popArt{width:min(34vw,170px);height:auto;filter:drop-shadow(0 0 24px rgba(255,212,71,.9));animation:fpFall 1.6s cubic-bezier(.2,.8,.3,1) both,fpSway 2.4s 1.6s ease-in-out infinite}
+.featherPop .fpTxt{display:flex;flex-direction:column;gap:4px;color:#fff}.featherPop b{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(24px,5vw,40px);color:#ffd447;text-shadow:0 3px 0 #6b4300}
+.featherPop span{font-weight:900;font-size:18px}.featherPop small{opacity:.7;font-weight:700}
+@keyframes fpIn{from{opacity:0}}@keyframes fpFall{0%{transform:translateY(-60vh) rotate(-40deg);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes fpSway{50%{transform:rotate(8deg) translateY(-6px)}}
+@media (max-height:520px){.featherPop .popArt{width:90px}}
 </style>
 </head>
 <body>
@@ -175,7 +183,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=38"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=39"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>
