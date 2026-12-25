@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=27';
+import * as E from './creature3d.js?v=28';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -74,13 +74,13 @@ addEventListener('creaturemodel',e=>{const sp=e.detail;for(const k of [...thumbC
 function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.skin,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
   if(!thumbCache.has(key))thumbCache.set(key,E.snapshot(ch,w,h,.85));return thumbCache.get(key);}
 function buildSpecies(){
-  $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);const secret=sp==='loki';return '<button class="sp'+(open?'':' locked')+(secret&&!open?' secret':'')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'" title="'+(open?'':E.goalText('species',sp))+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:secret?'🔒 Secret':'🔒 '+E.SPECIES[sp].name)+'</b>'+(open?'':'<small class="lockNote">'+E.goalText('species',sp)+'</small>')+'</button>';}).join('');
+  $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);const secret=sp==='loki'||sp==='gryff';return '<button class="sp'+(open?'':' locked')+(secret&&!open?' secret':'')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'" title="'+(open?'':E.goalText('species',sp))+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:secret?'🔒 Secret':'🔒 '+E.SPECIES[sp].name)+'</b>'+(open?'':'<small class="lockNote">'+E.goalText('species',sp)+'</small>')+'</button>';}).join('');
   let i=0;const next=()=>{if(i>=E.ORDER.length){renderSaved();return;}const sp=E.ORDER[i++];const d=E.defaultCharacter(sp);d.seed=777;
     const ph=$('#ph-'+sp);if(ph)ph.outerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};
   setTimeout(next,60);
 }
 $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
-  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Gus|Spike|Jerry|Snips|Chomper|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Gus|Spike|Jerry|Snips|Chomper|Gryff|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
   if(E.hasTail(sp))c.tail=keep.tail;
@@ -113,7 +113,7 @@ function statText(o){const p=[];for(const k in o)if(o[k])p.push((o[k]>0?'+':'')+
 function buildAddons(){
   const tail=E.hasTail(c.species),plan=E.SPECIES[c.species].plan;
   $('#pane-addons').innerHTML='<div class="row"><div class="lbl">Add to your creature</div><div class="opts">'+
-    Object.keys(E.ADDONS).map(a=>{const S=E.SPECIES[c.species];const ok=(a==='frill'&&S.frill)||(a==='beard'&&S.beard)||E.itemUnlocked('addons',a);return '<button class="opt'+(ok?'':' locked')+'" type="button" data-a="'+a+'"'+(ok?'':' data-lock="addons"')+'>'+(ok?'':'🔒 ')+E.ADDONS[a].name+'<small>'+(ok?statText(E.ADDONS[a].stat):E.goalText('addons',a))+'</small></button>';}).join('')+'</div></div>'+
+    Object.keys(E.ADDONS).map(a=>{const S=E.SPECIES[c.species];const ok=(a==='frill'&&S.frill)||(a==='beard'&&S.beard)||E.itemUnlocked('addons',a);const own=a==='wings'&&S.ownWings;return '<button class="opt'+(ok?'':' locked')+'" type="button" data-a="'+a+'"'+(own?' disabled':'')+(ok?'':' data-lock="addons"')+'>'+(ok?'':'🔒 ')+E.ADDONS[a].name+'<small>'+(own?'Has his own wings':ok?statText(E.ADDONS[a].stat):E.goalText('addons',a))+'</small></button>';}).join('')+'</div></div>'+
     '<div class="row"><div class="lbl">Tail tip'+(tail?'':' <small style="text-transform:none;letter-spacing:0">('+(plan==='frog'?'frogs':'tarantulas')+' have no tail)</small>')+'</div><div class="opts">'+
     Object.keys(E.TAILS).map(t=>{const ok=E.itemUnlocked('tails',t);return '<button class="opt'+(ok?'':' locked')+'" type="button" data-t="'+t+'" '+(!tail&&t!=='none'?'disabled':'')+(ok?'':' data-lock="tails"')+'>'+(ok?'':'🔒 ')+E.TAILS[t]+(ok?'':'<small>'+E.goalText('tails',t)+'</small>')+'</button>';}).join('')+'</div></div>';
 }
@@ -298,8 +298,8 @@ if(EMBED){
     const item=(ok,ic,name,small,cls)=>{all++;if(ok)have++;return '<div class="colItem'+(ok?'':' locked')+(cls?' '+cls:'')+'"><span class="ci">'+(ok?ic:'🔒')+'</span><b>'+name+'</b><small>'+small+'</small></div>';};
     const sec=(title,html)=>{return '<section class="colSec"><h3>'+title+'</h3><div class="colGrid">'+html+'</div></section>';};
     let h0=have,a0=all;
-    const sp=E.ORDER.map(k=>{const ok=E.itemUnlocked('species',k,P),secret=k==='loki'&&!ok;all++;if(ok)have++;
-      return '<div class="colCreature'+(ok?'':' locked')+'" data-sp="'+k+'"><div class="cimg" id="cc-'+k+'"></div><b>'+(ok?E.SPECIES[k].name:secret?'???':E.SPECIES[k].name)+'</b><small>'+(ok?'Unlocked ✓':'🔒 '+(secret?'Secret! Beat the final boss':E.goalText('species',k)))+'</small></div>';}).join('');
+    const sp=E.ORDER.map(k=>{const ok=E.itemUnlocked('species',k,P),secret=(k==='loki'||k==='gryff')&&!ok;all++;if(ok)have++;
+      return '<div class="colCreature'+(ok?'':' locked')+(E.SPECIES[k].legendary?' legend':'')+'" data-sp="'+k+'"><div class="cimg" id="cc-'+k+'"></div><b>'+(ok?E.SPECIES[k].name:secret?'???':E.SPECIES[k].name)+'</b><small>'+(ok?'Unlocked ✓':'🔒 '+(secret?(k==='gryff'?'Legendary! Hatch the golden egg':'Secret! Beat the final boss'):E.goalText('species',k)))+'</small></div>';}).join('');
     const spCount=(have-h0)+' / '+(all-a0);
     const part=(title,type,keys,ic,nm,desc)=>{const h=have,a=all;const body=keys.map(k=>{const ok=E.itemUnlocked(type,k,P);return item(ok,ic(k),nm(k),ok?desc(k):E.goalText(type,k));}).join('');return sec(title+' <span>'+(have-h)+' / '+(all-a)+'</span>',body);};
     const pats=part('🎨 Patterns','patterns',Object.keys(E.PATTERNS),()=>'🎨',k=>E.PATTERNS[k]+(k==='knees'?' (tarantulas)':''),()=>'Unlocked ✓');

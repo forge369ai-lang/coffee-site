@@ -79,7 +79,7 @@ export const SPECIES = {
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
 // only the cartoon creatures are playable (the older realistic ones were retired)
-export const ORDER=['toonCobra','toonChameleon','toonFrog','gecko','spike','jerry','snips','chomper','loki'];
+export const ORDER=['toonCobra','toonChameleon','toonFrog','gecko','spike','jerry','snips','chomper','gryff','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Pip the Cobra',blurb:'A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -97,7 +97,7 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    gecko:['hunt',150],spike:['runner',1500],jerry:['world',15],snips:['wins',4],chomper:['world',40],
+    gecko:['hunt',150],spike:['runner',1500],jerry:['world',15],snips:['wins',4],gryff:['hatched',1],chomper:['world',40],
     
     loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
@@ -175,6 +175,8 @@ SPECIES.snips={...SPECIES.redknee,name:'Snips the Scorpion',blurb:'Snappy pincer
   colors:{body:'#3f6fc0',belly:'#2a4a86',pattern:'#1b2b4f',eye:'#5fd6e6',accent:'#1b2b4f'},pattern:'none'};
 SPECIES.spike={...SPECIES.bearded,name:'Spike the Bearded Dragon',blurb:'Puffs up his spiky beard when he means business.',ownCoat:true,beard:false,frill:false,
   colors:{body:'#f2a65a',belly:'#f3e6c8',pattern:'#b8603a',eye:'#8a3a1a',accent:'#b8603a'},pattern:'none'};
+SPECIES.gryff={...SPECIES.bearded,name:'Gryff the Griffin',blurb:'Legendary! Hatched from the golden egg. Half eagle, half lion.',locked:true,legendary:true,ownCoat:true,ownWings:true,beard:false,frill:false,
+  colors:{body:'#b8603a',belly:'#efe6d6',pattern:'#2e3a4f',eye:'#6b3a14',accent:'#ffd447'},pattern:'none'};
 SPECIES.chomper={...SPECIES.croc,name:'Chomper the Crocodile',blurb:'A big friendly cartoon crocodile with a giant smile.',ownCoat:true,
   colors:{body:'#5ccf5a',belly:'#f2e6c0',pattern:'#2f8a3c',eye:'#c08a2a',accent:'#2f8a3c'},pattern:'none'};
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
@@ -812,6 +814,7 @@ const MODEL_FILES={
   gecko:{glb:'models/gecko_toon.glb?v=1',fit:'length',skins:true,clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy',dash:'dash',swipe:'tail_swipe'}},
   snips:{glb:'models/snips.glb?v=1',fit:'length',limbX:/^(Tail|Stinger)/,clips:{idle:'idle',move:'move',flick:'attack',react:'pinch',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   spike:{glb:'models/spike.glb?v=1',fit:'length',skins:true,clips:{idle:'idle',move:'move',flick:'attack',react:'beard_puff',die:'death',hurt:'hurt',eat:'eat',happy:'happy',dash:'dash',swipe:'tail_swipe',idle2:'head_bob'}},
+  gryff:{glb:'models/gryff.glb?v=1',fit:'forward',clips:{idle:'idle',move:'move',flick:'attack',react:'divine_strike',die:'death',hurt:'hurt',eat:'eat',happy:'victory',idle2:'wing_spread',glide:'flight'}},
   chomper:{glb:'models/chomper.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   jerry:{glb:'models/jerry.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'rear_up',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   loki:{glb:'models/loki.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'bark',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
@@ -960,7 +963,7 @@ function bindInfo(M,mesh,root){
   const bm=mesh.skeleton.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(b.matrixWorld,mesh.skeleton.boneInverses[i]).premultiply(Ri)),ji0=g.attributes.skinIndex,wi0=g.attributes.skinWeight,u=new THREE.Vector3(),q0=new THREE.Vector3();
   for(let i=0;i<n;i++){q0.fromBufferAttribute(pa,i);v.set(0,0,0);for(let c=0;c<4;c++){const w=wi0.getComponent(i,c);if(w>0)v.addScaledVector(u.copy(q0).applyMatrix4(bm[ji0.getComponent(i,c)]),w);}P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;}
   const bones={};mesh.skeleton.bones.forEach(bn=>{bones[bn.name]=bn.getWorldPosition(new THREE.Vector3()).applyMatrix4(Ri);});
-  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_|Fore_|Leg\d|Knee\d|Back[LR]|Front[LR]|Shin|Tip\d|Pincer|Thumb/,lx=M.f.limbX;const core=new Uint8Array(n);
+  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_|Fore_|Leg\d|Knee\d|Back[LR]|Front[LR]|Shin|Tip\d|Pincer|Thumb|Rear|Paw|Front|Wing|Flight/,lx=M.f.limbX;const core=new Uint8Array(n);
   for(let i=0;i<n;i++){let bj=0,bw=-1;for(let q=0;q<4;q++){const w=wi.getComponent(i,q);if(w>bw){bw=w;bj=ji.getComponent(i,q);}}const bnm=mesh.skeleton.bones[bj].name;core[i]=limb.test(bnm)||(lx&&lx.test(bnm))?0:1;}
   return {P,n,bones,core};}
 function slice(B,fn){const out=[];for(let i=0;i<B.n;i++){if(!B.core[i])continue;const x=B.P[i*3],y=B.P[i*3+1],z=B.P[i*3+2];if(fn(x,y,z))out.push([x,y,z]);}return out;}
@@ -1009,7 +1012,7 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
     const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(Math.min(r,seg*(plan==='snake'?.6:1))*k*(plan==='snake'?1.1:2),plan==='snake'?1e9:A.len*.06))};A.tailPin=tipName;}
   const Gd=new THREE.Group(),dummy=[];
   const tmpG=new THREE.Group();
-  const cc={...c,addons:{...c.addons,glow:false}};addOns(cc,S,Gd,A,dummy);if(dummy.wing)anim.wing=dummy.wing;
+  const cc={...c,addons:{...c.addons,glow:false,wings:S.ownWings?false:c.addons.wings}};addOns(cc,S,Gd,A,dummy);if(dummy.wing)anim.wing=dummy.wing;
   // pin to bones
   const boneObj={};root.traverse(o=>{if(o.isBone)boneObj[o.name]=o;});
   const centre=(obj)=>{const bb=new THREE.Box3().setFromObject(obj);return bb.isEmpty()?obj.position.clone():bb.getCenter(new THREE.Vector3());};
@@ -1051,7 +1054,7 @@ function buildModel(c){
   mixer.update(.8);
   // scale to the same size the drawn cobra had, so the Lab camera and the game keep working
   root.updateMatrixWorld(true);let box=new THREE.Box3().setFromObject(root,true);let sz=box.getSize(new THREE.Vector3());
-  const R=refSize[c.species],k=M.f.fit==='height'?R.y/sz.y:Math.max(R.x,R.z)/Math.max(sz.x,sz.z);root.scale.setScalar(k);   // same size as the drawn creature
+  const R=refSize[c.species],k=M.f.fit==='height'?R.y/sz.y:M.f.fit==='forward'?R.x/sz.x:Math.max(R.x,R.z)/Math.max(sz.x,sz.z);root.scale.setScalar(k);   // same size as the drawn creature
   root.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(root,true);const ctr=box.getCenter(new THREE.Vector3());
   G.position.x-=ctr.x;G.position.z-=ctr.z;G.position.y-=box.min.y;sz=box.getSize(new THREE.Vector3());
   const anim=[];let skinMesh=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.material.name!=='Eye'&&!skinMesh&&o.geometry.attributes.position.count>2000)skinMesh=o;});
@@ -1085,6 +1088,7 @@ function buildModel(c){
     happy(t){if(act.happy)play('happy',t);mood('happy',1.6,t);},
     jump(t){if(act.jump&&!oneShot)play('jump',t);},
     dash(t){if(act.dash)play('dash',t);},
+    glide(t){if(act.glide)play('glide',t);},
     swipe(t){if(act.swipe){play('swipe',t);return true;}return false;},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
