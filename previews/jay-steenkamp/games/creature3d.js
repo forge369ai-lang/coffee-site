@@ -623,7 +623,7 @@ function addMotion(root,U){
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
 const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 const MODEL_FILES={
-  cobra:{glb:'models/cobra.glb?v=3',mask:'models/cobra_mask.png?v=1',fit:'height',clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}},
+  cobra:{glb:'models/cobra.glb?v=4',fit:'height',clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}},
   tokay:{glb:'models/tokay.glb?v=3',fit:'length',clips:LZ},
   gecko:{glb:'models/gecko.glb?v=3',fit:'length',clips:LZ},
   bearded:{glb:'models/bearded.glb?v=3',fit:'length',clips:LZ},
@@ -736,6 +736,82 @@ function proceduralSkin(m,c,S,geo){
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SKIN_GLSL).replace('#include <color_fragment>','#include <color_fragment>\n'+SKIN_COLOR)
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float sc=length(dFdx(vViewPosition))/max(length(dFdx(vBP)),1e-9);normal=perturbArb(-vViewPosition,normal,vec2(dFdx(skinH),dFdy(skinH))*.00045*uBumpK*sc,faceDirection);}');};
   m.customProgramCacheKey=()=>'skinv5';m.userData.skinU=U;m.needsUpdate=true;}
+
+/* add-ons on sculpted models: measure the body in its rest pose, build the same extras as the drawn
+   creatures, then pin each piece to the nearest bone so it moves with the animation */
+function bindInfo(M,mesh,root){
+  // everything measured in the root's own space (model metres, facing +Z), straight from the real matrices
+  // measured on the real skinned surface in its current (rest) pose, in the root's own space (model metres, facing +Z)
+  root.updateWorldMatrix(true,true);const Ri=new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const g=mesh.geometry,pa=g.attributes.position,n=pa.count,P=new Float32Array(n*3),v=new THREE.Vector3();
+  const bm=mesh.skeleton.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(b.matrixWorld,mesh.skeleton.boneInverses[i]).premultiply(Ri)),ji0=g.attributes.skinIndex,wi0=g.attributes.skinWeight,u=new THREE.Vector3(),q0=new THREE.Vector3();
+  for(let i=0;i<n;i++){q0.fromBufferAttribute(pa,i);v.set(0,0,0);for(let c=0;c<4;c++){const w=wi0.getComponent(i,c);if(w>0)v.addScaledVector(u.copy(q0).applyMatrix4(bm[ji0.getComponent(i,c)]),w);}P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;}
+  const bones={};mesh.skeleton.bones.forEach(bn=>{bones[bn.name]=bn.getWorldPosition(new THREE.Vector3()).applyMatrix4(Ri);});
+  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp/;const core=new Uint8Array(n);
+  for(let i=0;i<n;i++){let bj=0,bw=-1;for(let q=0;q<4;q++){const w=wi.getComponent(i,q);if(w>bw){bw=w;bj=ji.getComponent(i,q);}}core[i]=limb.test(mesh.skeleton.bones[bj].name)?0:1;}
+  return {P,n,bones,core};}
+function slice(B,fn){const out=[];for(let i=0;i<B.n;i++){if(!B.core[i])continue;const x=B.P[i*3],y=B.P[i*3+1],z=B.P[i*3+2];if(fn(x,y,z))out.push([x,y,z]);}return out;}
+function modelAddOns(c,S,root,mesh,M,k,anim){
+  const want=Object.keys(c.addons||{}).some(a=>c.addons[a])||(c.tail&&c.tail!=='none'&&hasTail(c.species));if(!want)return;
+  const B=bindInfo(M,mesh,root),bn=B.bones,names=Object.keys(bn),plan=S.plan,spider=plan==='spider';
+  let zmin=1e9,zmax=-1e9;for(let i=0;i<B.n;i++){const z=B.P[i*3+2];zmin=Math.min(zmin,z);zmax=Math.max(zmax,z);}
+  // drawn frame: forward +X, up +Y (the model faces +Z, so rotate a quarter turn and scale to drawn size)
+  const R=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2),Rinv=R.clone().invert();
+  root.updateMatrix();const D=v=>v.clone().applyMatrix4(root.matrix);            // model metres -> parent (drawn) units
+  const fwd=V(1,0,0),up=V(0,1,0),side=V(0,0,1);
+  const headB=bn.Head?'Head':(bn.Body?'Body':names[names.length-1]);const hz=bn[headB].z;
+  const hb0=bn[headB],spN=names.filter(n=>/^Spine_/.test(n)).sort(),rr=plan==='snake'&&spN.length?hb0.distanceTo(bn[spN[spN.length-1]])*1.4:0;
+  const headPts=plan==='snake'?slice(B,(x,y,z)=>z>hz-rr*.2&&(x-hb0.x)**2+(y-hb0.y)**2+(z-hz)**2<rr*rr):slice(B,(x,y,z)=>z>(spider?hz+.006:hz));let hw=0,htop=-1e9,hbot=1e9;const hx0=plan==='snake'?hb0.x:0;for(const p of headPts){hw=Math.max(hw,Math.abs(p[0]-hx0));htop=Math.max(htop,p[1]);hbot=Math.min(hbot,p[1]);}
+  hw*=.85;let hlen=zmax-hz;if(plan==='snake'){let mz=hz;for(const p of headPts)mz=Math.max(mz,p[2]);hlen=Math.max(.005,mz-hz);}if(!headPts.length){hw=.02;htop=bn[headB].y+.01;hbot=bn[headB].y-.01;}
+  const A={spider};
+  A.head={p:D(V(plan==='snake'?hb0.x:0,(htop+hbot)/2,hz+hlen*.4)),s:hw*k,fwd,up,side};
+  const axis=names.filter(n=>/^(Pelvis|Spine|Chest|Neck|Tail|Hips|Body|Abdomen)/.test(n)).sort((a,b)=>bn[a].z-bn[b].z);
+  const z0=plan==='snake'?zmin+(zmax-zmin)*.12:(bn.Tail_02?bn.Tail_02.z:zmin+(zmax-zmin)*.1),z1=bn.Neck?bn.Neck.z:hz-(zmax-zmin)*.04;
+  A.dorsal=[];const NS=24;
+  for(let i=0;i<NS;i++){const z=z1-(z1-z0)*i/(NS-1),dz=(zmax-zmin)/60;const pts=slice(B,(x,y,zz)=>Math.abs(zz-z)<dz);if(!pts.length)continue;
+    let w=0;for(const p of pts)w=Math.max(w,Math.abs(p[0]));let top=-1e9,bot=1e9;for(const p of pts){if(Math.abs(p[0])<w*.3)top=Math.max(top,p[1]);bot=Math.min(bot,p[1]);}
+    if(top<-1e8)continue;A.dorsal.push({p:D(V(0,top,z)),n:up.clone(),T:fwd.clone(),s:Math.max(.05,(top-bot)/2*k),t:i/(NS-1)});}
+  A.jaw={pts:[]};const jz0=hz+hlen*.15,jz1=zmax-hlen*.1;
+  for(let i=0;i<6;i++){const z=jz0+(jz1-jz0)*i/5,dz=hlen/14;const pts=slice(B,(x,y,zz)=>Math.abs(zz-z)<dz&&Math.abs(x)<hw*.35);let bot=1e9;for(const p of pts)bot=Math.min(bot,p[1]);
+    if(bot<1e8)A.jaw.pts.push({p:D(V(0,bot,z)),q:{N:up.clone(),B:side.clone(),T:fwd.clone()}});}
+  const nz=bn.Neck?bn.Neck.z:hz-hlen*.1;let nw=0,ntop=-1e9,nbot=1e9;for(const p of slice(B,(x,y,z)=>Math.abs(z-nz)<hlen/10&&Math.abs(x)<hw*1.15)){nw=Math.max(nw,Math.abs(p[0]));ntop=Math.max(ntop,p[1]);nbot=Math.min(nbot,p[1]);}nw=Math.min(nw,hw);if(ntop<-1e8){ntop=bn[headB].y+hw*.6;nbot=bn[headB].y-hw*.6;nw=hw*.8;}
+  A.neck={p:D(V(0,(ntop+nbot)/2,nz)),s:nw*k*.9,fwd};
+  if(plan==='frog')A.neck.s*=.65;
+  if(plan==='snake'){const sp=names.filter(n=>/^Spine_/.test(n)).sort();const nb=bn[sp[sp.length-1]],hb=bn[headB];const np=nb.clone().lerp(hb,.35);A.neck={p:D(np),s:hw*k*.9,fwd};}
+  const sz=bn.Chest?bn.Chest.z:(bn.Body?bn.Body.z:zmin+(zmax-zmin)*.6);let stop=-1e9;for(const p of slice(B,(x,y,z)=>Math.abs(z-sz)<(zmax-zmin)/40&&Math.abs(x)<hw))stop=Math.max(stop,p[1]);
+  if(stop<-1e8){for(let i=0;i<B.n;i++){if(Math.abs(B.P[i*3+2]-sz)<(zmax-zmin)/25)stop=Math.max(stop,B.P[i*3+1]);}}
+  if(stop<-1e8)stop=(bn.Chest||bn.Body||bn[headB]).y+.01;
+  A.shoulder=D(V(0,stop,sz));
+  const tails=names.filter(n=>/^Tail_/.test(n)).sort();let tipName=null;
+  if(tails.length){tipName=tails[tails.length-1];}else if(plan==='snake'){tipName=names.filter(n=>/^Spine_/.test(n)).sort()[0];}
+  if(tipName&&hasTail(c.species)){const tp=bn[tipName];const prevN=tails.length>1?tails[tails.length-2]:(plan==='snake'?names.filter(n=>/^Spine_/.test(n)).sort()[1]:null);const pv=prevN&&bn[prevN]?bn[prevN]:tp.clone().add(V(0,0,.01));
+    // push past the last bone to the real end of the tail, and measure how thick it is there
+    const dm=tp.clone().sub(pv).normalize(),seg=tp.distanceTo(pv);let far=0,r=0;const near=[];
+    for(let i=0;i<B.n;i++){const q=V(B.P[i*3],B.P[i*3+1],B.P[i*3+2]);const d=q.distanceTo(tp);if(d<seg*1.5){near.push(q);const a=q.clone().sub(tp).dot(dm);if(a>far)far=a;}}
+    const end=tp.clone().add(dm.clone().multiplyScalar(far*.8));for(const q of near){const w=q.clone().sub(tp);const perp=w.sub(dm.clone().multiplyScalar(w.dot(dm))).length();if(perp>r)r=perp;}
+    const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(r,seg)*k*2)};A.tailPin=tipName;}
+  const Gd=new THREE.Group(),dummy=[];
+  const tmpG=new THREE.Group();
+  const cc={...c,addons:{...c.addons,glow:false}};addOns(cc,S,Gd,A,dummy);
+  // pin to bones
+  const boneObj={};root.traverse(o=>{if(o.isBone)boneObj[o.name]=o;});
+  const centre=(obj)=>{const bb=new THREE.Box3().setFromObject(obj);return bb.isEmpty()?obj.position.clone():bb.getCenter(new THREE.Vector3());};
+  const rootInv=root.matrix.clone().invert();const pick=(obj)=>{const p=centre(obj).applyMatrix4(rootInv);
+    let best=null,bd=1e9;for(const n of axis.concat([headB])){const d=bn[n].distanceTo(p);if(d<bd){bd=d;best=n;}}
+    if(p.z>hz-.002&&!spider)best=headB;return best;};
+  const par=root.parent;par.updateMatrixWorld(true);
+  for(const ch of [...Gd.children]){
+    let target=pick(ch);
+    if(A.tailPin&&A.tail&&centre(ch).distanceTo(A.tail.p)<A.tail.s*4)target=A.tailPin;
+    const bone=boneObj[target]||boneObj[headB];if(!bone)continue;
+    // a holder keeps the piece's own animation in drawn units while it rides on the bone
+    const hold=new THREE.Group();par.add(hold);hold.add(ch);hold.updateMatrixWorld(true);bone.attach(hold);
+    ch.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;}});}
+  for(const f of dummy)anim.push(f);
+  if(c.addons.glow){const hb=boneObj[headB];const gl=new THREE.PointLight(c.colors.accent,3,6,1.5);gl.position.set(0,hw*2.2,hlen*.3);if(hb)hb.add(gl);
+    root.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive&&o.material.name!=='Eye'){o.material.emissive=new THREE.Color(c.colors.accent);o.material.emissiveIntensity=.22;}});
+    anim.push(t=>{gl.intensity=2.5+Math.sin(t*3)*1.2;});}
+}
 const refSize={};
 function buildModel(c){
   const S=SPECIES[c.species],M=MODELS[c.species];
@@ -755,6 +831,9 @@ function buildModel(c){
   const R=refSize[c.species],k=M.f.fit==='height'?R.y/sz.y:Math.max(R.x,R.z)/Math.max(sz.x,sz.z);root.scale.setScalar(k);   // same size as the drawn creature
   root.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(root,true);const ctr=box.getCenter(new THREE.Vector3());
   G.position.x-=ctr.x;G.position.z-=ctr.z;G.position.y-=box.min.y;sz=box.getSize(new THREE.Vector3());
+  const anim=[];let skinMesh=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.material.name!=='Eye'&&!skinMesh&&o.geometry.attributes.position.count>2000)skinMesh=o;});
+  try{if(skinMesh)modelAddOns(c,S,root,skinMesh,M,k,anim);}catch(e){console.warn('add-ons',e);}
+
   const wrap=new THREE.Group();wrap.add(G);
   {const ct=canvasTex(128,128,g=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.6,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);});
    const cs=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.05,sz.z*1.1),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthWrite:false}));cs.rotation.x=-Math.PI/2;cs.position.y=.008;cs.renderOrder=-1;wrap.add(cs);}
@@ -765,7 +844,7 @@ function buildModel(c){
       const want=gait!=null?Math.min(1,gait*1.4):(moving?((t%7)<4?1:0):0);slw+=(want-slw)*Math.min(1,dt*4);
       let ow=0;if(oneShot){const left=oneEnd-t;ow=left>.2?1:Math.max(0,left/.2);if(left<=0){oneShot.stop();oneShot=null;ow=0;}else oneShot.setEffectiveWeight(ow);}
       act.idle.setEffectiveWeight((1-slw)*(1-ow));act.move.setEffectiveWeight(slw*(1-ow));
-      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);},
+      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);for(const f of anim)f(t);},
     flick(t){play('flick',t);},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},

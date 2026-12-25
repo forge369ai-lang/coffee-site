@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=11';
+import * as E from './creature3d.js?v=12';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
