@@ -178,7 +178,7 @@ document.querySelectorAll('[data-btn]').forEach(b=>{const fire=e=>{e.preventDefa
 let drag=null;
 canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,t:performance.now(),moved:false};});
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4||Math.abs(e.clientY-drag.y)>4)drag.moved=true;
-  if(input.allowCamDrag){if(drag.moved){input.camYaw-=(e.clientX-(drag.lx??drag.x))*.008;}drag.lx=e.clientX;return;}
+  if(input.allowCamDrag){if(drag.moved){input.camYaw-=(e.clientX-(drag.lx??drag.x))*.008;input.dragT=performance.now();}drag.lx=e.clientX;return;}
   if(!drag.swiped){const sx=e.clientX-drag.x,sy=e.clientY-drag.y;if(Math.max(Math.abs(sx),Math.abs(sy))>36){drag.swiped=true;input.swipe=Math.abs(sx)>Math.abs(sy)?(sx>0?'right':'left'):(sy<0?'up':'down');}}});
 addEventListener('pointerup',e=>{if(!drag)return;const dt=performance.now()-drag.t;
   if(!drag.moved&&!drag.swiped&&dt<300)input.tap=true;drag=null;});

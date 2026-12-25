@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=18';
-import * as core from './game-core.js?v=18';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=19';
+import * as core from './game-core.js?v=19';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
@@ -50,6 +50,11 @@ function bite(c,ctx){if(c.biteCd>0||c.stun>0)return;c.biteCd=.45;c.model.userDat
 
 /* ================= camera helpers ================= */
 const camT=V(0,0,0);
+// the camera swings round behind the creature as it turns (unless you are steering the camera yourself)
+function followYaw(c,moving,dt){if(!moving||moving<.2||(input.dragT&&performance.now()-input.dragT<1500))return;
+  const want=Math.atan2(-Math.cos(c.heading),Math.sin(c.heading));let d=want-input.camYaw;d=Math.atan2(Math.sin(d),Math.cos(d));
+  if(Math.abs(d)>2.3)return; // running towards the camera: leave it
+  input.camYaw+=d*Math.min(1,dt*1.6*Math.min(1,moving));}
 function chaseCam(target,dist,h,dt){const yaw=input.camYaw;const want=V(target.x+Math.sin(yaw)*dist,target.y+h,target.z+Math.cos(yaw)*dist);
   camera.position.lerp(want,1-Math.pow(.001,dt));{const g=core.gy(camera.position.x,camera.position.z)+.45;if(camera.position.y<g)camera.position.y=g;}camT.lerp(V(target.x,target.y+.8,target.z),1-Math.pow(.0005,dt));camera.lookAt(camT);}
 function moveVec(){const m=readMove(),yaw=input.camYaw;const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);return V(rx*m.x+fx*m.z,0,rz*m.x+fz*m.z);}
@@ -220,7 +225,7 @@ const Grow={name:'Open World',
     else if(m.size>this.size*.6)say('Yum! '+m.name,700);},
   relation(m){const r=m.size/this.size;return r<.8?'prey':r<=1.25?'equal':'danger';},
   update(dt){const p=player,s=this.size;this.time+=dt;
-    const moving=standardMove(p,dt,this.ctx,this.obs.filter(o=>o.r>p.radius*.6),this.R);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
+    const moving=standardMove(p,dt,this.ctx,this.obs.filter(o=>o.r>p.radius*.6),this.R);followYaw(p,moving,dt);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
     if(p.hp<=0)return this.die();
     p.hp=Math.min(p.maxHp,p.hp+dt*p.maxHp*.012);
     this.buildQ=Math.max(0,this.buildQ-dt);
@@ -323,7 +328,7 @@ const Hunt={name:'Bug Hunt',
     this.bugs.push({type,obj:o,alive:true,t:Math.random()*3,hop:0,tgt:o.position.clone(),pts:type==='fly'?20:type==='golden'?50:10});},
   update(dt){const p=player;this.time-=dt;if(this.time<=0)return this.end();
     const catchR=p.radius+(p.has('dash')?.9:.55);
-    const moving=standardMove(p,dt,this.ctx,this.obs,this.R);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
+    const moving=standardMove(p,dt,this.ctx,this.obs,this.R);followYaw(p,moving,dt);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
     while(this.bugs.filter(b=>b.alive).length<13)this.addBug();
     for(const e of this.enemies){if(!e.alive)continue;e.stun=Math.max(0,e.stun-dt);e.atk=Math.max(0,e.atk-dt);const legs=e.obj.getObjectByName('legs');
       const d=p.pos.clone().sub(e.pos).setY(0),dist=d.length();let v=V(0,0,0);const esl=slowT>0?.4:1;
