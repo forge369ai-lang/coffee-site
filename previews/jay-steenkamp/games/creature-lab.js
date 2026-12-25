@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=22';
+import * as E from './creature3d.js?v=23';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -71,7 +71,7 @@ const thumbCache=new Map();
 addEventListener('creaturemodel',e=>{const sp=e.detail;for(const k of [...thumbCache.keys()])if(k.startsWith('["'+sp+'"'))thumbCache.delete(k);
   const b=document.querySelector('.sp[data-sp="'+sp+'"]');if(b){const im=b.querySelector('img');if(im){const d=E.defaultCharacter(sp);d.seed=777;im.src=thumb(d,240,150);}}
   try{if(c.species===sp)rebuild();renderSaved();}catch(err){}});
-function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
+function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.skin,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
   if(!thumbCache.has(key))thumbCache.set(key,E.snapshot(ch,w,h,.85));return thumbCache.get(key);}
 function buildSpecies(){
   $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);const secret=sp==='loki';return '<button class="sp'+(open?'':' locked')+(secret&&!open?' secret':'')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'" title="'+(open?'':E.goalText('species',sp))+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:secret?'🔒 Secret':'🔒 '+E.SPECIES[sp].name)+'</b>'+(open?'':'<small class="lockNote">'+E.goalText('species',sp)+'</small>')+'</button>';}).join('');
@@ -88,12 +88,12 @@ $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b
 
 /* ---------- colours ---------- */
 function buildColours(){
-  $('#pane-colours').innerHTML=COLOR_ROWS.map(([k,l])=>'<div class="row"><div class="lbl">'+l+'</div><div class="sw" data-k="'+k+'">'+
+  $('#pane-colours').innerHTML='<div id="skinRow"></div>'+COLOR_ROWS.map(([k,l])=>'<div class="row"><div class="lbl">'+l+'</div><div class="sw" data-k="'+k+'">'+
     PALETTE.map(p=>'<button type="button" style="background:'+p+'" data-c="'+p+'" aria-label="'+l+' colour '+p+'"></button>').join('')+
     '<label title="Pick any colour">+<input type="color" data-k="'+k+'" aria-label="Pick any '+l+' colour"></label></div></div>').join('')+
     '<button class="big alt" type="button" id="natural" style="width:100%">🌿 Back to natural colours</button>';
 }
-$('#pane-colours').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(b){c.colors[b.parentElement.dataset.k]=b.dataset.c;update();}
+$('#pane-colours').addEventListener('click',e=>{const sk=e.target.closest('[data-skin]');if(sk){if(sk.dataset.lock){toast(lockTip('skins',sk.dataset.skin));return;}c.skin=sk.dataset.skin;update();return;}const b=e.target.closest('button[data-c]');if(b){c.colors[b.parentElement.dataset.k]=b.dataset.c;update();}
   if(e.target.id==='natural'){c.colors=Object.assign({},E.SPECIES[c.species].colors);update();}});
 $('#pane-colours').addEventListener('input',e=>{if(e.target.type==='color'){c.colors[e.target.dataset.k]=e.target.value;update();}});
 
@@ -147,7 +147,7 @@ $('#surprise').addEventListener('click',()=>{
   const pats=Object.keys(E.PATTERNS).filter(p=>(p!=='knees'||E.SPECIES[sp].plan==='spider')&&E.itemUnlocked('patterns',p));c.pattern=r(pats);c.patternSize=r([.7,1,1.4]);
   Object.keys(c.addons).forEach(a=>{if(Math.random()<.28)c.addons[a]=true;});
   if(E.hasTail(sp)&&Math.random()<.5)c.tail=r(Object.keys(E.TAILS));
-  c.skills=Object.keys(E.SKILLS).filter(k=>E.itemUnlocked('skills',k)).sort(()=>Math.random()-.5).slice(0,3);E.allowedCharacter(c);c.name=r(NAMES_A);update(true);});
+  if(E.SKINS[sp]){const ks=Object.keys(E.SKINS[sp]).filter(k=>E.itemUnlocked('skins',k));c.skin=r(ks);}c.skills=Object.keys(E.SKILLS).filter(k=>E.itemUnlocked('skills',k)).sort(()=>Math.random()-.5).slice(0,3);E.allowedCharacter(c);c.name=r(NAMES_A);update(true);});
 $('#reset').addEventListener('click',()=>{c=E.defaultCharacter(c.species);update(true);});
 
 /* ---------- update ---------- */
@@ -165,6 +165,8 @@ function update(rebuildUI,textOnly){
   document.querySelectorAll('#pane-addons [data-a]').forEach(b=>b.setAttribute('aria-pressed',!!c.addons[b.dataset.a]));
   document.querySelectorAll('#pane-addons [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===c.tail));
   document.querySelectorAll('#pane-skills [data-k]').forEach(b=>b.setAttribute('aria-pressed',c.skills.includes(b.dataset.k)));
+  {const sr=$('#skinRow'),SK=E.SKINS[c.species];if(sr){if(!SK)sr.innerHTML='';else{const cur=c.skin||'tokay';
+    sr.innerHTML='<div class="row"><div class="lbl">Skin</div><div class="skins">'+Object.keys(SK).map(k=>{const ok=E.itemUnlocked('skins',k),sw=E.SKIN_SWATCH[k];return '<button type="button" class="skin'+(ok?'':' locked')+'" data-skin="'+k+'"'+(ok?'':' data-lock="1"')+' aria-pressed="'+(k===cur)+'" title="'+(ok?SK[k]:E.goalText('skins',k))+'"><i style="background:radial-gradient(circle at 30% 35%,'+sw[1]+' 0 18%,transparent 19%),radial-gradient(circle at 70% 65%,'+sw[1]+' 0 14%,transparent 15%),'+sw[0]+'"></i><b>'+(ok?'':'🔒 ')+SK[k]+'</b>'+(ok?'':'<small>'+E.goalText('skins',k)+'</small>')+'</button>';}).join('')+'</div></div>';}}}
   const sc=$('#skillcount');if(sc)sc.textContent=c.skills.length+' / 3';
   const stt=E.computeStats(c);
   $('#stats').innerHTML=E.STATS.map(k=>'<div class="stat"><div class="lbl"><span>'+k+'</span><span>'+stt[k]+'</span></div><div class="bar"><i style="width:'+stt[k]*10+'%"></i></div></div>').join('');
@@ -290,9 +292,10 @@ if(EMBED){
     const pats=part('🎨 Patterns','patterns',Object.keys(E.PATTERNS),()=>'🎨',k=>E.PATTERNS[k]+(k==='knees'?' (tarantulas)':''),()=>'Unlocked ✓');
     const adds=part('✨ Extras','addons',Object.keys(E.ADDONS),k=>ADD_IC[k]||'✨',k=>E.ADDONS[k].name,k=>statText(E.ADDONS[k].stat));
     const tails=part('🦎 Tail tips','tails',Object.keys(E.TAILS),k=>TAIL_IC[k]||'〰️',k=>E.TAILS[k],()=>'Unlocked ✓');
+    const skn=part('🦎 Gecko skins','skins',Object.keys(E.SKINS.gecko),()=>'🎨',k=>E.SKINS.gecko[k],()=>'Unlocked ✓');
     const sks=part('⚡ Skills','skills',Object.keys(E.SKILLS),k=>E.SKILLS[k].icon,k=>E.SKILLS[k].name,k=>E.SKILLS[k].desc);
     col.innerHTML='<div class="colHead"><h2>Collection</h2><div class="colTotal"><b>'+have+'</b> of '+all+' collected</div><div class="colBar"><i style="width:'+(have/all*100).toFixed(1)+'%"></i></div><p class="note">Play the games to unlock everything. Each locked item tells you how to earn it.</p></div>'+
-      '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+adds+tails+sks;
+      '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+skn+adds+tails+sks;
     let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};setTimeout(next,30);
   }
   col.addEventListener('click',e=>{const b=e.target.closest('.colCreature');if(!b)return;if(b.classList.contains('locked')){toast(b.querySelector('small').textContent);return;}

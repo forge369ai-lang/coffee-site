@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=29';
-import * as core from './game-core.js?v=29';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=30';
+import * as core from './game-core.js?v=30';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -32,7 +32,7 @@ function useSkill(c,i,ctx){
     case 'web':projectile(mouth,F,0xf4f4f4,15,.28,(t,p)=>{t.hit(6*mul,c,'web');t.stunFor&&t.stunFor(1.8);burst(p,0xffffff,16);},tg);if(ctx.blast)ctx.blast(c,9,'web');break;
     case 'tailwhip':ring(P,new THREE.Color(c.char.colors.accent).getHex(),2.8);for(const t of tg()){if(t.alive&&t.pos.distanceTo(P)<2.6+t.radius){t.hit(12*mul,c,'whip');t.knock&&t.knock(t.pos.clone().sub(P).setY(0).normalize(),6);}}if(ctx.blast)ctx.blast(c,3.2,'whip',true);break;
     case 'fire':flame(c);break;
-    case 'dash':c._dashHit=new Set();break;
+    case 'dash':c._dashHit=new Set();if(c.model.userData.dash)c.model.userData.dash(T);break;
     case 'glide':c.vel.y=Math.max(c.vel.y,5);c.onGround=false;break;
     case 'nightvision':slowT=fx.dur;document.body.classList.add('nv');setTimeout(()=>document.body.classList.remove('nv'),fx.dur*1000);break;
     case 'megabite':c.model.userData.react(T);for(const t of tg()){if(!t.alive)continue;const d=t.pos.clone().sub(P);if(d.length()<2.2+t.radius&&d.setY(0).normalize().dot(F)>.3){t.hit(26*mul,c,'bite');burst(t.pos.clone().setYg(.6),0xffffff,20);}}if(ctx.blast)ctx.blast(c,3.4,'bite');break;
@@ -150,11 +150,11 @@ const TIERS=[
   {key:'beetle',name:'Beetles',band:[.45,1.45]},
   {key:'spider',name:'Spiders',band:[.6,1.9],species:['jerry']},
   {key:'frog',name:'Frogs',band:[.7,2.2],species:['toonFrog']},
-  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon']},
+  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon','gecko']},
   {key:'snake',name:'Snakes',band:[1,3],species:['toonCobra']},
   {key:'giant',name:'Crocodiles',band:[1.3,3.4],species:['chomper']}];
 const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where each next orb appears
-function wildCreature(sp){const c=E.defaultCharacter(sp);const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];['spikes','horns','wings'].forEach(a=>{if(Math.random()<.2)c.addons[a]=true;});c.skills=[];return c;}
+function wildCreature(sp){const c=E.defaultCharacter(sp);if(E.SKINS[sp]){const k=Object.keys(E.SKINS[sp]);c.skin=k[Math.floor(Math.random()*k.length)];}const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];['spikes','horns','wings'].forEach(a=>{if(Math.random()<.2)c.addons[a]=true;});c.skills=[];return c;}
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}
 const Grow={name:'Open World',
   setup(){newScene('day');const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;

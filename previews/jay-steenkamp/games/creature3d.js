@@ -79,7 +79,7 @@ export const SPECIES = {
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
 // only the cartoon creatures are playable (the older realistic ones were retired)
-export const ORDER=['toonCobra','toonChameleon','toonFrog','jerry','chomper','loki'];
+export const ORDER=['toonCobra','toonChameleon','toonFrog','gecko','jerry','chomper','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Cartoon Cobra',blurb:'Pip! A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -97,15 +97,16 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    jerry:['world',15],chomper:['world',40],
+    gecko:['hunt',150],jerry:['world',15],chomper:['world',40],
     
     loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
   addons:{spikes:['world',5],horns:['wins',1],crest:['runner',600],frill:['world',18],beard:['hunt',500],wings:['world',35],glow:['runner',2000]},
   tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
+  skins:{jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
   skills:{climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
 const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss'};
-const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skills:k=>SKILLS[k]&&SKILLS[k].name};
+const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skins:k=>SKINS.gecko[k]+' gecko skin',skills:k=>SKILLS[k]&&SKILLS[k].name};
 export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
   if(!p||p.v!==1){ // first time on this version: start everyone fresh
     try{['jsgames.creatures','jsgames.activeCreature','jsgames.draft','jsgames.unlocks','jsgames.best.runner','jsgames.best.grow','jsgames.best.hunt','jsgames.best.battle'].forEach(k=>localStorage.removeItem(k));}catch(e){}
@@ -129,9 +130,15 @@ export function allowedCharacter(c){if(!c)return c;const S=SPECIES[c.species],p=
   if(c.pattern&&c.pattern!==S.pattern&&!itemUnlocked('patterns',c.pattern,p))c.pattern=S.pattern||'none';
   for(const a in c.addons)if(c.addons[a]&&!((a==='frill'&&S.frill)||(a==='beard'&&S.beard))&&!itemUnlocked('addons',a,p))c.addons[a]=false;
   if(c.tail&&c.tail!=='none'&&!itemUnlocked('tails',c.tail,p))c.tail='none';
+  if(c.skin&&!itemUnlocked('skins',c.skin,p))c.skin='tokay';
   c.skills=(c.skills||[]).filter(k=>itemUnlocked('skills',k,p));return c;}
 SPECIES.jerry={...SPECIES.redknee,name:'Jerry the Tarantula',blurb:'A fuzzy cartoon tarantula with big shiny eyes.',ownCoat:true,
   colors:{body:'#22253a',belly:'#141420',pattern:'#f08a24',eye:'#1a1a22',accent:'#f08a24'},pattern:'none'};
+SPECIES.gecko={...SPECIES.tokay,name:'Gecko',blurb:'A happy cartoon gecko with sticky toes. Six skins to collect!',ownCoat:true,
+  colors:{body:'#7cc7e6',belly:'#eef3ef',pattern:'#f08a5a',eye:'#c08a2a',accent:'#f08a5a'},pattern:'none'};
+// species that swap whole painted skins instead of recolouring
+export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'}};
+export const SKIN_SWATCH={tokay:['#7cc7e6','#f08a5a'],jade:['#7fd14a','#1f6b3a'],lagoon:['#2a7fd0','#5ff0ff'],mango:['#f7962b','#c4471c'],leopard:['#f3c56b','#3a2230'],galaxy:['#5b3aa8','#ff7ae0']};
 SPECIES.chomper={...SPECIES.croc,name:'Chomper the Crocodile',blurb:'A big friendly cartoon crocodile with a giant smile.',ownCoat:true,
   colors:{body:'#5ccf5a',belly:'#f2e6c0',pattern:'#2f8a3c',eye:'#c08a2a',accent:'#2f8a3c'},pattern:'none'};
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
@@ -766,6 +773,7 @@ const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
+  gecko:{glb:'models/gecko_toon.glb?v=1',fit:'length',skins:true,clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy',dash:'dash'}},
   chomper:{glb:'models/chomper.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   jerry:{glb:'models/jerry.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'rear_up',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   loki:{glb:'models/loki.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'bark',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
@@ -984,6 +992,10 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
     anim.push(t=>{gl.intensity=2.5+Math.sin(t*3)*1.2;});}
 }
 const refSize={};
+const skinTex={};
+function skinOn(m,k){const orig=m.map;const put=t=>{t.flipY=orig.flipY;t.colorSpace=orig.colorSpace;t.wrapS=orig.wrapS;t.wrapT=orig.wrapT;t.channel=orig.channel;t.anisotropy=orig.anisotropy;m.map=t;m.needsUpdate=true;};
+  let e=skinTex[k];if(!e){e=skinTex[k]={tex:null,wait:[]};new THREE.TextureLoader().load(new URL('models/gecko_'+k+'.webp',import.meta.url).href,t=>{e.tex=t;e.wait.forEach(f=>f(t));e.wait=null;});}
+  if(e.tex)put(e.tex);else e.wait.push(put);}
 function buildModel(c){
   const S=SPECIES[c.species],M=MODELS[c.species];
   if(!refSize[c.species]){const p=buildProc({...c,addons:{}});refSize[c.species]=p.userData.size.clone();dispose(p);}
@@ -993,6 +1005,7 @@ function buildModel(c){
     if(skin&&m.name==='Cobra skin')m.map=skin;
     if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S,o.geometry);
     if(M.f.toon&&m.map&&m.name!=='Light Grey')toonSkin(m,c,S,M.gltf.userData.outline,M.f.toon);
+    if(M.f.skins&&c.skin&&c.skin!=='tokay'&&m.map&&m.map.name!=='Relief')skinOn(m,c.skin);
     o.material=m;}});
   const CL=M.f.clips,mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
   for(const [role,n] of Object.entries(CL)){act[role]=mixer.clipAction(clip(n));}
@@ -1033,6 +1046,7 @@ function buildModel(c){
     tongue(t){if(act.tongue){play('tongue',t);return true;}return false;},
     happy(t){if(act.happy)play('happy',t);mood('happy',1.6,t);},
     jump(t){if(act.jump&&!oneShot)play('jump',t);},
+    dash(t){if(act.dash)play('dash',t);},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
     react(t){play('react',t);mood('angry',1.2,t);if(anim.wing)anim.wing.burst=t;},
