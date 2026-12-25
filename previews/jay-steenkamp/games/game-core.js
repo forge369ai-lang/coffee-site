@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=17';
+import * as E from './creature3d.js?v=18';
 export {THREE,E};
 import * as ENVM from './env.js?v=3';
 export const env=ENVM;
@@ -25,7 +25,7 @@ export function clean(x){
 export function savedCreatures(){return(load(E.STORE_KEY)||[]).map(clean).filter(Boolean);}
 export function activeCreature(){return clean(load(E.ACTIVE_KEY))||clean(load('jsgames.draft'))||null;}
 export function randomCreature(exclude){
-  const sp=E.ORDER.filter(s=>s!==exclude);const c=E.defaultCharacter(sp[Math.floor(Math.random()*sp.length)]);
+  const sp=E.ORDER.filter(s=>s!==exclude&&!E.SPECIES[s].locked);const c=E.defaultCharacter(sp[Math.floor(Math.random()*sp.length)]);
   const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];
   if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];
   ['spikes','horns','wings'].forEach(a=>{if(Math.random()<.3)c.addons[a]=true;});

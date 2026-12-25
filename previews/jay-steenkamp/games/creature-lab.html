@@ -44,6 +44,8 @@ header p{flex-basis:100%;margin:0;color:var(--mute);font-size:15px}
 @media (max-width:640px){.species-grid{grid-template-columns:repeat(3,1fr);gap:6px}.sp{padding:4px 4px 6px}.sp b{font-size:11.5px}.sp img,.sp .ph{height:50px}}
 .sp{background:var(--panel2);border:2px solid transparent;border-radius:14px;padding:6px 6px 8px;text-align:center;transition:.15s}
 .sp:hover{border-color:var(--line);transform:translateY(-2px)}
+.sp.locked{opacity:.85;cursor:not-allowed}.sp.locked img{filter:brightness(0) drop-shadow(0 0 6px rgba(255,216,74,.6))}.sp.locked b{color:#ffd84a}.sp .lockNote{display:block;font-size:10.5px;opacity:.75;margin-top:2px}
+.sp.shake{animation:spShake .4s}@keyframes spShake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .sp[aria-pressed=true]{border-color:var(--lime);background:#21402c;box-shadow:0 0 0 3px rgba(184,242,76,.15)}
 .sp svg{width:100%;height:62px;display:block}
 .sp b{display:block;font-size:13px;line-height:1.15;font-weight:800}
@@ -259,6 +261,6 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=17"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=18"></script>
 </body>
 </html>

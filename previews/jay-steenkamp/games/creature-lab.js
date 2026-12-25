@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=17';
+import * as E from './creature3d.js?v=18';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -69,12 +69,12 @@ addEventListener('creaturemodel',e=>{const sp=e.detail;for(const k of [...thumbC
 function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
   if(!thumbCache.has(key))thumbCache.set(key,E.snapshot(ch,w,h,.85));return thumbCache.get(key);}
 function buildSpecies(){
-  $('#species').innerHTML=E.ORDER.map(sp=>'<button class="sp" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+E.SPECIES[sp].name+'</b></button>').join('');
+  $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);return '<button class="sp'+(open?'':' locked')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'"'+(open?'':' title="Beat Loki in the Open World to unlock"')+'><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:'🔒 Secret')+'</b>'+(open?'':'<small class="lockNote">Beat the boss in Open World</small>')+'</button>';}).join('');
   let i=0;const next=()=>{if(i>=E.ORDER.length){renderSaved();return;}const sp=E.ORDER[i++];const d=E.defaultCharacter(sp);d.seed=777;
     const ph=$('#ph-'+sp);if(ph)ph.outerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};
   setTimeout(next,60);
 }
-$('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;
+$('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
   const keep={name:c.name,skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
@@ -137,7 +137,7 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+b.dataset.pane);});
 
 $('#surprise').addEventListener('click',()=>{
-  const r=a=>a[Math.floor(Math.random()*a.length)],sp=r(E.ORDER);c=E.defaultCharacter(sp);
+  const r=a=>a[Math.floor(Math.random()*a.length)],sp=r(E.openOrder());c=E.defaultCharacter(sp);
   ['body','pattern','accent','eye'].forEach(k=>{if(Math.random()<.6)c.colors[k]=r(PALETTE);});
   const pats=Object.keys(E.PATTERNS).filter(p=>p!=='knees'||E.SPECIES[sp].plan==='spider');c.pattern=r(pats);c.patternSize=r([.7,1,1.4]);
   Object.keys(c.addons).forEach(a=>{if(Math.random()<.28)c.addons[a]=true;});
