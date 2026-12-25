@@ -89,9 +89,46 @@ SPECIES.toonFrog={...SPECIES.treefrog,name:'Cartoon Frog',blurb:'Larry! A happy 
 // Loki the Boston Terrier: the Open World's main boss, unlocked as a character by beating him. He keeps his own tuxedo coat.
 SPECIES.loki={...SPECIES.bearded,name:'Loki',blurb:'The Boston Terrier boss. You beat him, now he is on your team!',locked:true,ownCoat:true,
   colors:{body:'#25262e',belly:'#f4f2ee',pattern:'#25262e',eye:'#7a3a14',accent:'#f0a8b8'},pattern:'none'};
-export function isUnlocked(sp){const S=SPECIES[sp];if(!S||!S.locked)return true;try{return !!JSON.parse(localStorage.getItem('jsgames.unlocks')||'{}')[sp];}catch(e){return false;}}
-export function unlock(sp){try{const u=JSON.parse(localStorage.getItem('jsgames.unlocks')||'{}');u[sp]=true;localStorage.setItem('jsgames.unlocks',JSON.stringify(u));}catch(e){}}
+/* ================= progress: what the player has unlocked =================
+   You start by picking one of three starters. Everything else is earned by playing:
+   world = best level in Open World, runner / hunt = best score, wins = battle matches won, boss = beat Loki. */
+export const PROGRESS_KEY='jsgames.progress';
+export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
+export const GOALS={
+  species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
+    tokay:['world',8],treefrog:['hunt',250],gecko:['runner',400],bearded:['wins',1],redknee:['world',15],python:['runner',800],
+    dartfrog:['hunt',600],frilled:['wins',3],goliath:['world',22],chameleon:['world',30],viper:['hunt',900],cobra:['runner',1500],
+    croc:['wins',6],blackspider:['runner',2500],komodo:['world',45],loki:['boss',1]},
+  patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
+  addons:{spikes:['world',5],horns:['wins',1],crest:['runner',600],frill:['world',18],beard:['hunt',500],wings:['world',35],glow:['runner',2000]},
+  tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
+  skills:{climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
+const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss'};
+const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skills:k=>SKILLS[k]&&SKILLS[k].name};
+export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
+  if(!p||p.v!==1){ // first time on this version: start everyone fresh
+    try{['jsgames.creatures','jsgames.activeCreature','jsgames.draft','jsgames.unlocks','jsgames.best.runner','jsgames.best.grow','jsgames.best.hunt','jsgames.best.battle'].forEach(k=>localStorage.removeItem(k));}catch(e){}
+    p={v:1,starter:null,stats:{world:0,runner:0,hunt:0,wins:0,boss:0}};try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
+  p.stats=Object.assign({world:0,runner:0,hunt:0,wins:0,boss:0},p.stats||{});return p;}
+function saveProgress(p){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
+export function setStarter(sp){const p=getProgress();if(!p.starter){p.starter=sp;saveProgress(p);}}
+export function hasStarter(){return !!getProgress().starter;}
+export function itemUnlocked(type,key,p){p=p||getProgress();if(type==='species'&&key===p.starter)return true;const g=GOALS[type]&&GOALS[type][key];if(!g)return true;return (p.stats[g[0]]||0)>=g[1];}
+export function goalText(type,key){const g=GOALS[type]&&GOALS[type][key];return g?GOAL_TEXT[g[0]](g[1]):'';}
+export function isUnlocked(sp){return itemUnlocked('species',sp);}
 export function openOrder(){return ORDER.filter(isUnlocked);}
+// record a result; returns the names of anything that just got unlocked
+export function recordStat(stat,value,add){const p=getProgress();const before=JSON.parse(JSON.stringify(p));
+  p.stats[stat]=add?(p.stats[stat]||0)+value:Math.max(p.stats[stat]||0,value);saveProgress(p);
+  const fresh=[];for(const type in GOALS)for(const k in GOALS[type]){if(!itemUnlocked(type,k,before)&&itemUnlocked(type,k,p))fresh.push({type,key:k,name:LABELS[type](k)});}
+  return fresh;}
+export function unlock(sp){if(sp==='loki')recordStat('boss',1);}
+// make a creature use only things the player has unlocked (its species' own natural features are always allowed)
+export function allowedCharacter(c){if(!c)return c;const S=SPECIES[c.species],p=getProgress();
+  if(c.pattern&&c.pattern!==S.pattern&&!itemUnlocked('patterns',c.pattern,p))c.pattern=S.pattern||'none';
+  for(const a in c.addons)if(c.addons[a]&&!((a==='frill'&&S.frill)||(a==='beard'&&S.beard))&&!itemUnlocked('addons',a,p))c.addons[a]=false;
+  if(c.tail&&c.tail!=='none'&&!itemUnlocked('tails',c.tail,p))c.tail='none';
+  c.skills=(c.skills||[]).filter(k=>itemUnlocked('skills',k,p));return c;}
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
 export const ADDONS={spikes:{name:'Back spikes',stat:{defense:1}},horns:{name:'Horns',stat:{strength:1}},frill:{name:'Neck frill',stat:{defense:1}},
   wings:{name:'Dragon wings',stat:{jump:2}},crest:{name:'Head crest',stat:{}},beard:{name:'Spiky beard',stat:{defense:1}},glow:{name:'Glow',stat:{stealth:-1}}};

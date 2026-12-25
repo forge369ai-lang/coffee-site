@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=18';
+import * as E from './creature3d.js?v=19';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -18,7 +18,10 @@ function clean(x){ // upgrade older saves
   c.skills=(x.skills||[]).filter(k=>E.SKILLS[k]).slice(0,3);if(!E.PATTERNS[c.pattern])c.pattern=d.pattern;
   if(!E.TAILS[c.tail])c.tail='none';return c;}
 
-let c=clean(load('jsgames.draft'))||E.defaultCharacter('gecko');
+const PROG=E.getProgress(); // also starts everyone fresh the first time this version runs
+const startSp=PROG.starter||'toonCobra';
+let c=clean(load('jsgames.draft'));if(c&&!E.isUnlocked(c.species))c=null;c=E.allowedCharacter(c||E.defaultCharacter(startSp));
+const lockTip=(type,key)=>'🔒 '+E.goalText(type,key);
 
 /* ---------- 3D stage ---------- */
 const canvas=$('#view'),stageEl=$('#stage');
@@ -69,12 +72,12 @@ addEventListener('creaturemodel',e=>{const sp=e.detail;for(const k of [...thumbC
 function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
   if(!thumbCache.has(key))thumbCache.set(key,E.snapshot(ch,w,h,.85));return thumbCache.get(key);}
 function buildSpecies(){
-  $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);return '<button class="sp'+(open?'':' locked')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'"'+(open?'':' title="Beat Loki in the Open World to unlock"')+'><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:'🔒 Secret')+'</b>'+(open?'':'<small class="lockNote">Beat the boss in Open World</small>')+'</button>';}).join('');
+  $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);const secret=sp==='loki';return '<button class="sp'+(open?'':' locked')+(secret&&!open?' secret':'')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'" title="'+(open?'':E.goalText('species',sp))+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:secret?'🔒 Secret':'🔒 '+E.SPECIES[sp].name)+'</b>'+(open?'':'<small class="lockNote">'+E.goalText('species',sp)+'</small>')+'</button>';}).join('');
   let i=0;const next=()=>{if(i>=E.ORDER.length){renderSaved();return;}const sp=E.ORDER[i++];const d=E.defaultCharacter(sp);d.seed=777;
     const ph=$('#ph-'+sp);if(ph)ph.outerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};
   setTimeout(next,60);
 }
-$('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return;}
+$('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
   const keep={name:c.name,skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
@@ -96,11 +99,11 @@ $('#pane-colours').addEventListener('input',e=>{if(e.target.type==='color'){c.co
 function buildPattern(){
   const spider=E.SPECIES[c.species].plan==='spider';
   $('#pane-pattern').innerHTML='<div class="row"><div class="lbl">Pattern</div><div class="opts" id="patopts">'+
-    Object.keys(E.PATTERNS).filter(p=>p!=='knees'||spider).map(p=>'<button class="opt" type="button" data-p="'+p+'">'+E.PATTERNS[p]+'</button>').join('')+'</div></div>'+
+    Object.keys(E.PATTERNS).filter(p=>p!=='knees'||spider).map(p=>{const ok=p===E.SPECIES[c.species].pattern||E.itemUnlocked('patterns',p);return '<button class="opt'+(ok?'':' locked')+'" type="button" data-p="'+p+'"'+(ok?'':' data-lock="patterns"')+'>'+(ok?'':'🔒 ')+E.PATTERNS[p]+(ok?'':'<small>'+E.goalText('patterns',p)+'</small>')+'</button>';}).join('')+'</div></div>'+
     '<div class="row"><div class="lbl">Size</div><div class="seg" id="patsize">'+[['.7','Small'],['1','Medium'],['1.4','Big']].map(s=>'<button class="opt" type="button" data-s="'+s[0]+'">'+s[1]+'</button>').join('')+'</div></div>'+
     '<button class="big alt" type="button" id="shuffle" style="width:100%">🔀 Shuffle the pattern</button>';
 }
-$('#pane-pattern').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+$('#pane-pattern').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lock){toast(lockTip('patterns',b.dataset.p));return;}
   if(b.dataset.p){c.pattern=b.dataset.p;}else if(b.dataset.s){c.patternSize=+b.dataset.s;}else if(b.id==='shuffle'){c.seed=Math.floor(Math.random()*1e9)+1;}update();});
 
 /* ---------- add-ons ---------- */
@@ -108,19 +111,19 @@ function statText(o){const p=[];for(const k in o)if(o[k])p.push((o[k]>0?'+':'')+
 function buildAddons(){
   const tail=E.hasTail(c.species),plan=E.SPECIES[c.species].plan;
   $('#pane-addons').innerHTML='<div class="row"><div class="lbl">Add to your creature</div><div class="opts">'+
-    Object.keys(E.ADDONS).map(a=>'<button class="opt" type="button" data-a="'+a+'">'+E.ADDONS[a].name+'<small>'+statText(E.ADDONS[a].stat)+'</small></button>').join('')+'</div></div>'+
+    Object.keys(E.ADDONS).map(a=>{const S=E.SPECIES[c.species];const ok=(a==='frill'&&S.frill)||(a==='beard'&&S.beard)||E.itemUnlocked('addons',a);return '<button class="opt'+(ok?'':' locked')+'" type="button" data-a="'+a+'"'+(ok?'':' data-lock="addons"')+'>'+(ok?'':'🔒 ')+E.ADDONS[a].name+'<small>'+(ok?statText(E.ADDONS[a].stat):E.goalText('addons',a))+'</small></button>';}).join('')+'</div></div>'+
     '<div class="row"><div class="lbl">Tail tip'+(tail?'':' <small style="text-transform:none;letter-spacing:0">('+(plan==='frog'?'frogs':'tarantulas')+' have no tail)</small>')+'</div><div class="opts">'+
-    Object.keys(E.TAILS).map(t=>'<button class="opt" type="button" data-t="'+t+'" '+(!tail&&t!=='none'?'disabled':'')+'>'+E.TAILS[t]+'</button>').join('')+'</div></div>';
+    Object.keys(E.TAILS).map(t=>{const ok=E.itemUnlocked('tails',t);return '<button class="opt'+(ok?'':' locked')+'" type="button" data-t="'+t+'" '+(!tail&&t!=='none'?'disabled':'')+(ok?'':' data-lock="tails"')+'>'+(ok?'':'🔒 ')+E.TAILS[t]+(ok?'':'<small>'+E.goalText('tails',t)+'</small>')+'</button>';}).join('')+'</div></div>';
 }
-$('#pane-addons').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+$('#pane-addons').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.lock){toast(lockTip(b.dataset.lock,b.dataset.a||b.dataset.t));return;}
   if(b.dataset.a){c.addons[b.dataset.a]=!c.addons[b.dataset.a];}else if(b.dataset.t){c.tail=b.dataset.t;}update();});
 
 /* ---------- skills ---------- */
 function buildSkills(){
   $('#pane-skills').innerHTML='<div class="row"><div class="lbl">Pick 3 super skills <span id="skillcount"></span></div><div class="skills">'+
-    Object.keys(E.SKILLS).map(k=>{const s=E.SKILLS[k];return '<button class="opt skill" type="button" data-k="'+k+'"><span class="ic">'+s.icon+'</span><span><b>'+s.name+'</b><small>'+s.desc+'</small></span></button>';}).join('')+'</div></div>';
+    Object.keys(E.SKILLS).map(k=>{const s=E.SKILLS[k],ok=E.itemUnlocked('skills',k);return '<button class="opt skill'+(ok?'':' locked')+'" type="button" data-k="'+k+'"'+(ok?'':' data-lock="skills"')+'><span class="ic">'+(ok?s.icon:'🔒')+'</span><span><b>'+s.name+'</b><small>'+(ok?s.desc:E.goalText('skills',k))+'</small></span></button>';}).join('')+'</div></div>';
 }
-$('#pane-skills').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k,i=c.skills.indexOf(k);
+$('#pane-skills').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;if(b.dataset.lock){toast(lockTip('skills',b.dataset.k));return;}const k=b.dataset.k,i=c.skills.indexOf(k);
   if(i>=0)c.skills.splice(i,1);else{if(c.skills.length>=3){toast('Only 3 skills! Tap one to swap it out.');return;}c.skills.push(k);}update(false,true);});
 
 /* ---------- name ---------- */
@@ -139,10 +142,10 @@ $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#surprise').addEventListener('click',()=>{
   const r=a=>a[Math.floor(Math.random()*a.length)],sp=r(E.openOrder());c=E.defaultCharacter(sp);
   ['body','pattern','accent','eye'].forEach(k=>{if(Math.random()<.6)c.colors[k]=r(PALETTE);});
-  const pats=Object.keys(E.PATTERNS).filter(p=>p!=='knees'||E.SPECIES[sp].plan==='spider');c.pattern=r(pats);c.patternSize=r([.7,1,1.4]);
+  const pats=Object.keys(E.PATTERNS).filter(p=>(p!=='knees'||E.SPECIES[sp].plan==='spider')&&E.itemUnlocked('patterns',p));c.pattern=r(pats);c.patternSize=r([.7,1,1.4]);
   Object.keys(c.addons).forEach(a=>{if(Math.random()<.28)c.addons[a]=true;});
   if(E.hasTail(sp)&&Math.random()<.5)c.tail=r(Object.keys(E.TAILS));
-  c.skills=Object.keys(E.SKILLS).sort(()=>Math.random()-.5).slice(0,3);c.name=r(NAMES_A);update(true);});
+  c.skills=Object.keys(E.SKILLS).filter(k=>E.itemUnlocked('skills',k)).sort(()=>Math.random()-.5).slice(0,3);E.allowedCharacter(c);c.name=r(NAMES_A);update(true);});
 $('#reset').addEventListener('click',()=>{c=E.defaultCharacter(c.species);update(true);});
 
 /* ---------- update ---------- */
@@ -202,6 +205,17 @@ $('#download').addEventListener('click',()=>{
 });
 
 buildColours();buildSkills();update(true);buildSpecies();
+/* ---------- first visit: pick a starter ---------- */
+const STARTER_NAMES={toonCobra:['Pip','the Cobra','Friendly, sneaky and quick to strike'],toonChameleon:['Cam','the Chameleon','Sticky tongue and a curly tail'],toonFrog:['Larry','the Frog','Big jumper with a big croak']};
+function showStarter(){const ov=document.createElement('div');ov.id='starter';
+  ov.innerHTML='<div class="stBox"><h2>Pick your first creature!</h2><p>Play the games to unlock more creatures, patterns, extras and skills.</p><div class="stRow">'+
+    E.STARTERS.map(sp=>{const n=STARTER_NAMES[sp];return '<button type="button" class="stCard" data-st="'+sp+'"><div class="stPic" id="st-'+sp+'">…</div><b>'+n[0]+'</b><span>'+n[1]+'</span><small>'+n[2]+'</small></button>';}).join('')+'</div></div>';
+  document.body.appendChild(ov);
+  E.STARTERS.forEach(sp=>E.whenModel(sp).then(()=>{const el=$('#st-'+sp);if(!el)return;const d=E.defaultCharacter(sp);d.seed=777;el.innerHTML='<img alt="" src="'+E.snapshot(d,320,240,.85)+'">';}));
+  ov.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const sp=b.dataset.st;E.setStarter(sp);
+    c=E.defaultCharacter(sp);c.name=STARTER_NAMES[sp][0];c.skills=['venom','tailwhip','megabite'].filter(k=>E.itemUnlocked('skills',k));
+    ov.remove();buildSpecies();buildSkills();update(true);toast(STARTER_NAMES[sp][0]+' is yours! Save it and go play.');});}
+if(!E.hasStarter())showStarter();
 
 /* ---------- phone app (install + offline) ---------- */
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});}

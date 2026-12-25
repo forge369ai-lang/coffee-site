@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=18';
+import * as E from './creature3d.js?v=19';
 export {THREE,E};
 import * as ENVM from './env.js?v=3';
 export const env=ENVM;
@@ -23,7 +23,7 @@ export function clean(x){
   c.colors=Object.assign({},d.colors,x.colors||{});c.addons=Object.assign({},d.addons,x.addons||{});
   c.skills=(x.skills||[]).filter(k=>E.SKILLS[k]).slice(0,3);if(!E.TAILS[c.tail])c.tail='none';return c;}
 export function savedCreatures(){return(load(E.STORE_KEY)||[]).map(clean).filter(Boolean);}
-export function activeCreature(){return clean(load(E.ACTIVE_KEY))||clean(load('jsgames.draft'))||null;}
+export function activeCreature(){E.getProgress();const pick=x=>{const c=clean(x);return c&&E.isUnlocked(c.species)?E.allowedCharacter(c):null;};return pick(load(E.ACTIVE_KEY))||pick(load('jsgames.draft'))||null;}
 export function randomCreature(exclude){
   const sp=E.ORDER.filter(s=>s!==exclude&&!E.SPECIES[s].locked);const c=E.defaultCharacter(sp[Math.floor(Math.random()*sp.length)]);
   const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];

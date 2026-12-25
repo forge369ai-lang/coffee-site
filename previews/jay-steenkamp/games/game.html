@@ -64,6 +64,14 @@ body.playing #hud{display:block}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,24,15,.72);font-size:18px}
 #radar{position:absolute;display:none;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 118px);width:110px;height:110px}
 body[data-mode=world] #radar{display:block}
+/* phones turned sideways: level box and its bar sit side by side at the top, radar tucks in beside the pause button */
+@media (orientation:landscape) and (max-height:520px){
+  .top>div:nth-child(2){display:flex;align-items:stretch;gap:8px}
+  #hudSub{margin-top:0;display:flex;flex-direction:column;justify-content:center;border-radius:14px;padding:4px 12px}
+  .score{padding:3px 12px}.score b{font-size:20px}
+  #radar{top:max(8px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 54px);width:86px;height:86px}
+  #bossBar{top:calc(max(8px,env(safe-area-inset-top)) + 64px);width:min(56vw,520px)}#bossBar small{display:none}
+}
 #loading{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1f3a26,#0b160f 70%)}
 #loading[hidden]{display:none}#loading .ldBox{text-align:center;color:#e8f5d0;font-weight:700;font-size:18px}
 #loading .ldEgg{display:flex;gap:10px;justify-content:center;margin-bottom:14px}#loading .ldEgg i{width:16px;height:16px;border-radius:50%;background:var(--lime,#b8f24c);animation:ldHop .9s ease-in-out infinite}
@@ -160,7 +168,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=29"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=30"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

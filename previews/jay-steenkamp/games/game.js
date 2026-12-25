@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=25';
-import * as core from './game-core.js?v=25';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=26';
+import * as core from './game-core.js?v=26';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -127,8 +127,8 @@ const Runner={name:'Endless Runner',
     followShadow(p.pos);this.updHud();},
   score(){return Math.floor(this.dist/2)+this.bugs*10;},
   updHud(){$('#hudMain').innerHTML='<b>'+this.score()+'</b><small>score</small>';$('#hudSub').innerHTML='❤'.repeat(Math.max(0,this.hearts))+'<span class="dim">'+'❤'.repeat(Math.max(0,(3+(player.stats.defense>=7?1:0))-this.hearts))+'</span>  ·  🐛 '+this.bugs;},
-  over(){const s=this.score(),b=load(BEST.runner)||0,nb=s>b;if(nb)store(BEST.runner,s);
-    showResult(nb?'New high score!':'Game over',`<div class="big">${s}</div><p>Distance ${Math.floor(this.dist)} m · ${this.bugs} bugs</p><p>Best: ${Math.max(s,b)}</p>`);}
+  over(){const s=this.score(),b=load(BEST.runner)||0,nb=s>b;if(nb)store(BEST.runner,s);const fresh=E.recordStat('runner',s);
+    showResult(nb?'New high score!':'Game over',`<div class="big">${s}</div><p>Distance ${Math.floor(this.dist)} m · ${this.bugs} bugs</p><p>Best: ${Math.max(s,b)}</p>`+unlockHtml(fresh));}
 };
 
 function makeEnemy(obj,hp,radius){const e={obj,pos:obj.position,hp,maxHp:hp,radius,alive:true,stun:0,knockV:null,
@@ -159,7 +159,7 @@ function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;retur
 const Grow={name:'Open World',
   setup(){newScene('day');const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
     const H=this.H=core.env.worldHeight(R);core.setGround(H);sc().add(core.env.terrain(R+170,H,{hscale:6,rings:core.isLowPower?80:110,segs:core.isLowPower?150:200}));this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
-    this.size=.6;this.lvl=0;this.legend=false;this.boss=false;this.bossDead=false;this.bossM=null;
+    this.size=.6;this.lvl=0;this.legend=false;this.fresh=[];this.boss=false;this.bossDead=false;this.bossM=null;
     // the forest gets bigger the further out you go: small stuff in the middle, giant trees and boulders at the edge
     for(let i=0;i<70;i++){const a=i/70*Math.PI*2,r=R+rand(6,30);const o=Math.random()<.5?rock(rand(18,40)):tree(rand(60,110));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);o.rotation.y=Math.random()*6;sc().add(o);}
     for(let i=0;i<0;i++){const a=i/70*Math.PI*2,r=R+rand(1,5);const o=Math.random()<.6?rock(rand(2.5,5)):mushroom(rand(3,6));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);o.rotation.y=Math.random()*6;sc().add(o);}
@@ -273,7 +273,7 @@ const Grow={name:'Open World',
     const gain=Math.pow(m.size,1.5)*.16/Math.sqrt(this.size)*(m.gold?3:1);const before=this.lvl;this.size=Math.min(MAXSIZE,this.size+gain*(m.alpha?2:1));this.ate[m.name]=(this.ate[m.name]||0)+1;this.lvl=levelOf(this.size);
     this.applySize(false);player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.08+m.size*4);
     burst(m.pos.clone().setY(Math.max(.4,m.pos.y)),m.gold?0xffc83a:0xb8f24c,10+Math.min(30,m.size*6));
-    if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);{const newTitle=LEVELS[this.lvl][1]!==LEVELS[before][1];const nxt=this.unlocked<TIERS.length&&this.lvl+1===this.orbLevel();say(newTitle?`Level ${this.lvl+1}! You are now ${LEVELS[this.lvl][1]}!`:`Level ${this.lvl+1}!`+(nxt?' A power orb is coming...':''),1800);}if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();setTimeout(()=>{if(mode===Grow&&!this.boss)this.startBoss();},3800);}}
+    if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);{const fresh=E.recordStat('world',this.lvl+1);if(fresh.length){(this.fresh||(this.fresh=[])).push(...fresh);setTimeout(()=>{if(mode===Grow&&state==='play')say('🔓 Unlocked: '+fresh.map(u=>u.name).join(', ')+'!',2600);},2000);}}{const newTitle=LEVELS[this.lvl][1]!==LEVELS[before][1];const nxt=this.unlocked<TIERS.length&&this.lvl+1===this.orbLevel();say(newTitle?`Level ${this.lvl+1}! You are now ${LEVELS[this.lvl][1]}!`:`Level ${this.lvl+1}!`+(nxt?' A power orb is coming...':''),1800);}if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();setTimeout(()=>{if(mode===Grow&&!this.boss)this.startBoss();},3800);}}
     else if(m.size>this.size*.6)say('Yum! '+m.name,700);},
   relation(m){if(m.boss)return 'danger';const r=m.size/this.size;return r<.8?'prey':r<=1.25?'equal':'danger';},
   update(dt){const p=player,s=this.size;this.time+=dt;
@@ -404,12 +404,12 @@ const Grow={name:'Open World',
     for(let i=0;i<8;i++)setTimeout(()=>{if(mode!==Grow)return;ring(m.pos,[0xffc83a,0xb8f24c,0xff7a5a,0x7ad8ff][i%4],this.bossLen*(.6+i*.25));burst(m.pos.clone().setYg(this.bossLen*.4),[0xffc83a,0xb8f24c,0xff7a5a][i%3],50);},i*280);
     if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),600);
     setTimeout(()=>{if(mode!==Grow||state!=='play')return;if(bar)bar.hidden=true;this.bossWin();},4200);},
-  bossWin(){store(BEST.world,40);const first=!E.isUnlocked('loki');E.unlock('loki');const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
+  bossWin(){store(BEST.world,40);const first=!E.isUnlocked('loki');E.recordStat('boss',1);const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
     showResult('You beat Loki! 🐶👑',`<div class="big">Level 60</div><p>Ultimate Forest King · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>Loki says: good game, woof!</p><p class="unlockNote">🔓 ${first?'You unlocked LOKI! Pick him in the Creature Lab.':'Loki is already on your team.'}</p>`);},
   lose(){const bar=$('#bossBar');if(bar)bar.hidden=true;const s=this.size,b=load(BEST.world)||0,nb=s>b;if(nb)store(BEST.world,+s.toFixed(1));
     const by=this.killer?'Eaten by a '+this.killer.name:'A bigger creature got you';
     const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
-    showResult(nb?'New record size!':'Out of lives!',`<div class="big">${s.toFixed(1)}</div><p>${LEVELS[this.lvl][1]} · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>${esc(by)}</p><p>Biggest ever: ${Math.max(+s.toFixed(1),b)}</p>`);}
+    showResult(nb?'New record size!':'Out of lives!',`<div class="big">${s.toFixed(1)}</div><p>${LEVELS[this.lvl][1]} · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>${esc(by)}</p><p>Biggest ever: ${Math.max(+s.toFixed(1),b)}</p>`+unlockHtml(this.fresh));}
 };
 function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0');}
 
@@ -472,7 +472,7 @@ const Hunt={name:'Bug Hunt',
     this.birds=this.birds.filter(b=>!b.done);
     chaseCam(p.pos,8.5,6,dt);followShadow(p.pos);
     $('#hudMain').innerHTML=`<b>${this.score}</b><small>points</small>`;$('#hudSub').innerHTML=`⏱ ${Math.ceil(this.time)}s`;$('#hudSub').classList.toggle('warn',this.time<10);},
-  end(){const s=this.score,b=load(BEST.hunt)||0,nb=s>b;if(nb)store(BEST.hunt,s);showResult(nb?'New high score!':'Time\u2019s up!',`<div class="big">${s}</div><p>points</p><p>Best: ${Math.max(s,b)}</p>`);}
+  end(){const s=this.score,b=load(BEST.hunt)||0,nb=s>b;if(nb)store(BEST.hunt,s);const fresh=E.recordStat('hunt',s);showResult(nb?'New high score!':'Time\u2019s up!',`<div class="big">${s}</div><p>points</p><p>Best: ${Math.max(s,b)}</p>`+unlockHtml(fresh));}
 };
 
 /* ================= MODE: creature battles ================= */
@@ -516,8 +516,8 @@ const Battle={name:'Creature Battles',
     if(!this.done&&(p.hp<=0||o.hp<=0)){this.done=true;const youWon=o.hp<=0;this.wins[youWon?0:1]++;{const w=youWon?p:o,l=youWon?o:p;if(w.model.userData.happy)w.model.userData.happy(T);if(l.model.userData.hurt)l.model.userData.hurt(T);}say(youWon?'You win the round!':'Round lost!',1600);
       setTimeout(()=>{if(mode!==Battle||state!=='play')return;if(this.wins[0]>=2||this.wins[1]>=2)return this.finish();this.round++;this.startRound();},1800);}},
   cam(dt){const mid=player.pos.clone().lerp(this.opp.pos,.5);const sep=player.pos.distanceTo(this.opp.pos);chaseCam(mid,7+sep*.55,4.5+sep*.25,dt);followShadow(mid);},
-  finish(){const won=this.wins[0]>this.wins[1];if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);}
-    showResult(won?'Victory! 🏆':'Defeated!',`<div class="big">${this.wins[0]} - ${this.wins[1]}</div><p>vs ${this.oppChar.name} the ${E.SPECIES[this.oppChar.species].name}</p><p>Battles won: ${load(BEST.battle)||0}</p>`);}
+  finish(){const won=this.wins[0]>this.wins[1];let fresh=[];if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);fresh=E.recordStat('wins',1,true);}
+    showResult(won?'Victory! 🏆':'Defeated!',`<div class="big">${this.wins[0]} - ${this.wins[1]}</div><p>vs ${this.oppChar.name} the ${E.SPECIES[this.oppChar.species].name}</p><p>Battles won: ${load(BEST.battle)||0}</p>`+unlockHtml(fresh));}
 };
 
 /* ================= HUD ================= */
@@ -528,6 +528,7 @@ const MODES={runner:Runner,world:Grow,hunt:Hunt,battle:Battle};
 // Building the world and preparing its shaders happens behind a loading screen, so the game is smooth once you can move
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 const LOAD_LINES={world:'Growing the forest…',runner:'Clearing the trail…',hunt:'Waking up the bugs…',battle:'Building the arena…'};
+function unlockHtml(list){return list&&list.length?`<p class="unlockNote">🔓 Unlocked: ${list.map(u=>esc(u.name)).join(', ')}!</p><p style="opacity:.8;font-size:13px">Find them in the Creature Lab.</p>`:'';}
 async function startMode(key){
   if(!char){location.href='/games/creature-lab';return;}
   if(state==='loading')return;state='loading';
