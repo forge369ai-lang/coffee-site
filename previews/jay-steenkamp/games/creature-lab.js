@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=25';
+import * as E from './creature3d.js?v=26';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -80,7 +80,7 @@ function buildSpecies(){
   setTimeout(next,60);
 }
 $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
-  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Gus|Jerry|Snips|Chomper|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Gus|Spike|Jerry|Snips|Chomper|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
   if(E.hasTail(sp))c.tail=keep.tail;
@@ -165,7 +165,7 @@ function update(rebuildUI,textOnly){
   document.querySelectorAll('#pane-addons [data-a]').forEach(b=>b.setAttribute('aria-pressed',!!c.addons[b.dataset.a]));
   document.querySelectorAll('#pane-addons [data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===c.tail));
   document.querySelectorAll('#pane-skills [data-k]').forEach(b=>b.setAttribute('aria-pressed',c.skills.includes(b.dataset.k)));
-  {const sr=$('#skinRow'),SK=E.SKINS[c.species];if(sr){if(!SK)sr.innerHTML='';else{const cur=c.skin||'tokay';
+  {const sr=$('#skinRow'),SK=E.SKINS[c.species];if(sr){if(!SK)sr.innerHTML='';else{const cur=(c.skin&&SK[c.skin])?c.skin:E.defaultSkin(c.species);
     sr.innerHTML='<div class="row"><div class="lbl">Skin</div><div class="skins">'+Object.keys(SK).map(k=>{const ok=E.itemUnlocked('skins',k),sw=E.SKIN_SWATCH[k];return '<button type="button" class="skin'+(ok?'':' locked')+'" data-skin="'+k+'"'+(ok?'':' data-lock="1"')+' aria-pressed="'+(k===cur)+'" title="'+(ok?SK[k]:E.goalText('skins',k))+'"><i style="background:radial-gradient(circle at 30% 35%,'+sw[1]+' 0 18%,transparent 19%),radial-gradient(circle at 70% 65%,'+sw[1]+' 0 14%,transparent 15%),'+sw[0]+'"></i><b>'+(ok?'':'🔒 ')+SK[k]+'</b>'+(ok?'':'<small>'+E.goalText('skins',k)+'</small>')+'</button>';}).join('')+'</div></div>';}}}
   const sc=$('#skillcount');if(sc)sc.textContent=c.skills.length+' / 3';
   const stt=E.computeStats(c);
@@ -291,7 +291,7 @@ if(EMBED){
     const pats=part('🎨 Patterns','patterns',Object.keys(E.PATTERNS),()=>'🎨',k=>E.PATTERNS[k]+(k==='knees'?' (tarantulas)':''),()=>'Unlocked ✓');
     const adds=part('✨ Extras','addons',Object.keys(E.ADDONS),k=>ADD_IC[k]||'✨',k=>E.ADDONS[k].name,k=>statText(E.ADDONS[k].stat));
     const tails=part('🦎 Tail tips','tails',Object.keys(E.TAILS),k=>TAIL_IC[k]||'〰️',k=>E.TAILS[k],()=>'Unlocked ✓');
-    const skn=part('🦎 Gecko skins','skins',Object.keys(E.SKINS.gecko),()=>'🎨',k=>E.SKINS.gecko[k],()=>'Unlocked ✓');
+    const skn=part('🎨 Skins','skins',Object.values(E.SKINS).flatMap(o=>Object.keys(o)),()=>'🎨',k=>E.SKINS[E.skinOwner(k)][k]+' <small style="display:inline">('+E.SPECIES[E.skinOwner(k)].name.split(' ')[0]+')</small>',()=>'Unlocked ✓');
     const sks=part('⚡ Skills','skills',Object.keys(E.SKILLS),k=>E.SKILLS[k].icon,k=>E.SKILLS[k].name,k=>E.SKILLS[k].desc);
     col.innerHTML='<div class="colHead"><h2>Collection</h2><div class="colTotal"><b>'+have+'</b> of '+all+' collected</div><div class="colBar"><i style="width:'+(have/all*100).toFixed(1)+'%"></i></div><p class="note">Play the games to unlock everything. Each locked item tells you how to earn it.</p></div>'+
       '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+skn+adds+tails+sks;

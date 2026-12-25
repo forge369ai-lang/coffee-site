@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=32';
-import * as core from './game-core.js?v=32';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=33';
+import * as core from './game-core.js?v=33';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -30,7 +30,7 @@ function useSkill(c,i,ctx){
       if(best&&ctx.battle){best.pos.lerp(P.clone().addScaledVector(F,c.radius+best.radius+.2),.85);best.hit(6*mul,c,'tongue');}if(!(c.model.userData.tongue&&c.model.userData.tongue(T)))c.model.userData.flick(T);break;}
     case 'venom':projectile(mouth,F,0x8cff4a,16,.24,(t,p)=>{t.hit(15*mul,c,'venom');burst(p,0x8cff4a,16);},tg);if(ctx.blast)ctx.blast(c,9,'venom');break;
     case 'web':projectile(mouth,F,0xf4f4f4,15,.28,(t,p)=>{t.hit(6*mul,c,'web');t.stunFor&&t.stunFor(1.8);burst(p,0xffffff,16);},tg);if(ctx.blast)ctx.blast(c,9,'web');break;
-    case 'tailwhip':ring(P,new THREE.Color(c.char.colors.accent).getHex(),2.8);for(const t of tg()){if(t.alive&&t.pos.distanceTo(P)<2.6+t.radius){t.hit(12*mul,c,'whip');t.knock&&t.knock(t.pos.clone().sub(P).setY(0).normalize(),6);}}if(ctx.blast)ctx.blast(c,3.2,'whip',true);break;
+    case 'tailwhip':if(c.model.userData.swipe)c.model.userData.swipe(T);ring(P,new THREE.Color(c.char.colors.accent).getHex(),2.8);for(const t of tg()){if(t.alive&&t.pos.distanceTo(P)<2.6+t.radius){t.hit(12*mul,c,'whip');t.knock&&t.knock(t.pos.clone().sub(P).setY(0).normalize(),6);}}if(ctx.blast)ctx.blast(c,3.2,'whip',true);break;
     case 'fire':flame(c);break;
     case 'dash':c._dashHit=new Set();if(c.model.userData.dash)c.model.userData.dash(T);break;
     case 'glide':c.vel.y=Math.max(c.vel.y,5);c.onGround=false;break;
@@ -150,7 +150,7 @@ const TIERS=[
   {key:'beetle',name:'Beetles',band:[.45,1.45]},
   {key:'spider',name:'Spiders and Scorpions',band:[.6,1.9],species:['jerry','snips']},
   {key:'frog',name:'Frogs',band:[.7,2.2],species:['toonFrog']},
-  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon','gecko']},
+  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon','gecko','spike']},
   {key:'snake',name:'Snakes',band:[1,3],species:['toonCobra']},
   {key:'giant',name:'Crocodiles',band:[1.3,3.4],species:['chomper']}];
 const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where each next orb appears
