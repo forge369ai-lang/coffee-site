@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=10';
+import * as E from './creature3d.js?v=11';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -62,6 +62,10 @@ $('#resetview').addEventListener('click',()=>{if(current)setView();});
 
 /* ---------- species list (thumbnails rendered one by one) ---------- */
 const thumbCache=new Map();
+// sculpted models arrive in the background: swap them in when they land
+addEventListener('creaturemodel',e=>{const sp=e.detail;for(const k of [...thumbCache.keys()])if(k.startsWith('["'+sp+'"'))thumbCache.delete(k);
+  const b=document.querySelector('.sp[data-sp="'+sp+'"]');if(b){const im=b.querySelector('img');if(im){const d=E.defaultCharacter(sp);d.seed=777;im.src=thumb(d,240,150);}}
+  try{if(c.species===sp)rebuild();renderSaved();}catch(err){}});
 function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.colors,ch.pattern,ch.patternSize,ch.seed,ch.addons,ch.tail,w,h]);
   if(!thumbCache.has(key))thumbCache.set(key,E.snapshot(ch,w,h,.85));return thumbCache.get(key);}
 function buildSpecies(){

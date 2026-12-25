@@ -2,6 +2,7 @@
    Shared by the Creature Lab and the game (phase 2). */
 import * as THREE from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
+import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
 import * as SkeletonUtils from './vendor/SkeletonUtils.js';
 
 /* ================= data ================= */
@@ -620,23 +621,45 @@ function addMotion(root,U){
 /* ================= sculpted 3D models (GLB) =================
    Species listed here use a sculpted, rigged model file instead of the procedural body.
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
+const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 const MODEL_FILES={
-  cobra:{glb:'models/cobra.glb?v=1',mask:'models/cobra_mask.png?v=1',fit:'height',clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}},
-  tokay:{glb:'models/tokay.glb?v=1',fit:'length',clips:{idle:'idle',move:'walk',flick:'bite',react:'react',die:'death'}}};
+  cobra:{glb:'models/cobra.glb?v=3',mask:'models/cobra_mask.png?v=1',fit:'height',clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}},
+  tokay:{glb:'models/tokay.glb?v=3',fit:'length',clips:LZ},
+  gecko:{glb:'models/gecko.glb?v=3',fit:'length',clips:LZ},
+  bearded:{glb:'models/bearded.glb?v=3',fit:'length',clips:LZ},
+  komodo:{glb:'models/komodo.glb?v=3',fit:'length',clips:LZ},
+  frilled:{glb:'models/frilled.glb?v=3',fit:'length',clips:LZ},
+  chameleon:{glb:'models/chameleon.glb?v=3',fit:'length',clips:LZ},
+  croc:{glb:'models/croc.glb?v=3',fit:'length',clips:LZ},
+  python:{glb:'models/python.glb?v=3',fit:'length',clips:LZ},
+  viper:{glb:'models/viper.glb?v=3',fit:'length',clips:LZ},
+  treefrog:{glb:'models/treefrog.glb?v=3',fit:'length',clips:LZ},
+  dartfrog:{glb:'models/dartfrog.glb?v=3',fit:'length',clips:LZ},
+  redknee:{glb:'models/redknee.glb?v=3',fit:'length',clips:LZ},
+  goliath:{glb:'models/goliath.glb?v=3',fit:'length',clips:LZ},
+  blackspider:{glb:'models/blackspider.glb?v=3',fit:'length',clips:LZ}};
 const MODELS={};
-async function loadModels(){
-  const loader=new GLTFLoader();
-  await Promise.all(Object.entries(MODEL_FILES).map(async([sp,f])=>{
-    try{
-      const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),f.mask?new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;}):null]);
-      gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
-      const M={gltf:gl,f,tex:new Map()};
-      if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
-      MODELS[sp]=M;
-    }catch(e){console.warn('model failed, using the drawn body instead',sp,e);}
-  }));
+const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+const PENDING={};
+function loadOne(sp){if(!PENDING[sp])PENDING[sp]=loadOne_(sp);return PENDING[sp];}
+async function loadOne_(sp){
+  const f=MODEL_FILES[sp];if(!f||MODELS[sp])return;
+  try{
+    const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),f.mask?new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;}):null]);
+    gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
+    const M={gltf:gl,f,tex:new Map()};
+    if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
+    MODELS[sp]=M;
+    try{window.dispatchEvent(new CustomEvent('creaturemodel',{detail:sp}));}catch(e){}
+  }catch(e){console.warn('model failed, using the drawn body instead',sp,e);}
 }
-try{await Promise.race([loadModels(),new Promise(r=>setTimeout(r,12000))]);}catch(e){}
+// load the creatures the player uses first, then the rest quietly in the background
+function wantedSpecies(){const out=[];try{for(const k of ['jsgames.activeCreature','jsgames.draft']){const v=JSON.parse(localStorage.getItem(k)||'null');if(v&&v.species)out.push(v.species);}
+  const list=JSON.parse(localStorage.getItem('jsgames.creatures')||'[]');list.forEach(x=>x&&x.species&&out.push(x.species));}catch(e){}return [...new Set(out)];}
+const first=wantedSpecies().filter(sp=>MODEL_FILES[sp]).slice(0,4);
+try{await Promise.race([Promise.all(first.map(loadOne)),new Promise(r=>setTimeout(r,10000))]);}catch(e){}
+export const modelsReady=(async()=>{for(const sp of Object.keys(MODEL_FILES))await loadOne(sp);})();
+export function whenModel(sp){return MODELS[sp]?Promise.resolve():loadOne(sp);}
 function hexRGB(h){const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
 function modelSkin(M,colors){
   const key=[colors.body,colors.belly,colors.pattern].join();if(M.tex.has(key))return M.tex.get(key);
@@ -653,7 +676,7 @@ function modelSkin(M,colors){
 /* procedural skin: scales, bumps and pattern drawn from the bind-pose position, so nothing stretches when it moves */
 const PATID={none:0,spots:1,bands:2,stripe:3,diamonds:4,chevrons:5,speckles:6,tiger:7,knees:8};
 const SKIN_GLSL=`
-uniform vec3 uBody,uBelly,uPat;uniform float uPatType,uPatSize,uSeed;
+uniform vec3 uBody,uBelly,uPat,uAcc,uHair,uPS,uPO;uniform float uFur;varying float vAcc;uniform float uPatType,uPatSize,uSeed,uGran,uTub,uTubAmt,uBumpK,uScute,uGloss;
 varying vec3 vBP;varying vec3 vBN;
 float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
@@ -671,9 +694,12 @@ float skinH;
 `;
 const SKIN_COLOR=`
 { vec3 p=vBP; float fw=length(fwidth(p));
-  vec3 g=voro(p/.00085); float gran=smoothstep(.0,.3,g.y-g.x);
-  vec3 tb=voro(p/.0034+11.); float tub=(1.-smoothstep(.22,.42,tb.x))*step(.42,tb.z)*smoothstep(-.35,.15,vBN.y);
-  float fadeG=1.-smoothstep(.0003,.0009,fw), fadeT=1.-smoothstep(.0011,.0034,fw);
+  vec3 g=voro(p/uGran); float gran=smoothstep(.0,.3,g.y-g.x);
+  vec3 tb=voro(p/uTub+11.); float tub=(1.-smoothstep(.22,.42,tb.x))*step(.42,tb.z)*smoothstep(-.35,.15,vBN.y)*uTubAmt;
+  float fadeG=1.-smoothstep(uGran*.35,uGran*1.05,fw), fadeT=1.-smoothstep(uTub*.32,uTub,fw);
+  if(uScute>.5){ // armour plates (crocodile): rows of rectangles on the back and tail
+    vec2 q=vec2(abs(p.x)/(uTub*1.2),p.z/(uTub*1.5)); vec2 f=abs(fract(q)-.5); float plate=smoothstep(.5,.36,max(f.x,f.y));
+    float back=smoothstep(.0,.45,vBN.y); tub=max(tub*(1.-back),plate*back*(.6+.4*h31(floor(vec3(q,1.)))));}
   skinH=gran*.35*fadeG+tub*1.0*fadeT;
   float belly=smoothstep(-.15,-.55,vBN.y);
   float s=uPatSize, pat=0., n=fbm(p*90.+uSeed);
@@ -687,22 +713,29 @@ const SKIN_COLOR=`
   else if(T==7){pat=smoothstep(.06,.0,abs(fract((p.z+.35*abs(p.x)+(n-.5)*.012)/(.024*s))-.5)-.15)*smoothstep(-.3,.3,vBN.y);}
   else if(T==8){pat=step(.026,abs(p.x))*smoothstep(.06,.0,abs(fract(length(p.xz-vec2(sign(p.x)*.017,p.z))/(.008*s))-.5)-.14);}
   pat*=1.-belly*.85;
-  vec3 col=mix(uBody*(.88+.24*h31(floor(p/.00085))),uPat,pat);
+  vec3 col=mix(uBody*(.88+.24*h31(floor(p/uGran))),uPat,pat);
   col=mix(col,uBelly,belly);
   col*=.72+.28*mix(1.,gran,fadeG);
   col=mix(col,col*1.12+.03,tub*fadeT*.6);
+  col=mix(col,uAcc*(.8+.3*gran),vAcc);
+  if(uFur>0.){float rim=pow(1.-abs(dot(normalize(vNormal),normalize(vViewPosition))),2.);float strand=vn(p/vec3(.0003,.0003,.0012)*1.);
+    col=mix(col,mix(uHair,uAcc,vAcc*.7),clamp(rim*uFur*.75+strand*.12*uFur,0.,1.));}
   diffuseColor.rgb=col;
 }
 `;
-function proceduralSkin(m,c,S){
+function proceduralSkin(m,c,S,geo){
   const cols=c.colors||S.colors,lin=h=>new THREE.Color(h);
-  m.map=null;m.color.set(0xffffff);m.roughness=.5;m.metalness=0;
-  const U={uBody:{value:lin(cols.body)},uBelly:{value:lin(cols.belly)},uPat:{value:lin(cols.pattern)},uPatType:{value:PATID[c.pattern??S.pattern]??1},uPatSize:{value:c.patternSize||1},uSeed:{value:((c.seed||1)%97)*.37}};
+  m.map=null;m.color.set(0xffffff);m.roughness=(m.userData&&m.userData.rough)||.5;m.metalness=0;
+  const X=m.userData||{};m.vertexColors=false;
+  const PS=new THREE.Vector3(1,1,1),PO=new THREE.Vector3();
+  if(X.bmin&&geo){if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox;   // compressed files store positions squeezed into -1..1
+    for(const [i,k] of [[0,'x'],[1,'y'],[2,'z']]){const q0=b.min[k],q1=b.max[k];const sc=(X.bmax[i]-X.bmin[i])/Math.max(1e-9,q1-q0);PS.setComponent(i,sc);PO.setComponent(i,X.bmin[i]-q0*sc);}}
+  const U={uPS:{value:PS},uPO:{value:PO},uFur:{value:X.fur||0},uHair:{value:lin(S.hair||cols.pattern)},uAcc:{value:lin(cols.accent||cols.pattern)},uGran:{value:X.gran||.00085},uTub:{value:X.tub||.0034},uTubAmt:{value:X.tubAmt??1},uBumpK:{value:X.bump??1},uScute:{value:X.scute||0},uGloss:{value:X.gloss||.5},uBody:{value:lin(cols.body)},uBelly:{value:lin(cols.belly)},uPat:{value:lin(cols.pattern)},uPatType:{value:(X.vpat&&(c.pattern??S.pattern)===X.vpat)?0:(PATID[c.pattern??S.pattern]??1)},uPatSize:{value:(c.patternSize||1)*(X.patScale||1)},uSeed:{value:((c.seed||1)%97)*.37}};
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBP;varying vec3 vBN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position;vBN=normal;');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uPS,uPO;varying vec3 vBP;varying vec3 vBN;varying float vAcc;\n#ifndef USE_COLOR\nattribute vec4 color;\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvBP=position*uPS+uPO;vBN=normal;vAcc=color.r;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+SKIN_GLSL).replace('#include <color_fragment>','#include <color_fragment>\n'+SKIN_COLOR)
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float sc=length(dFdx(vViewPosition))/max(length(dFdx(vBP)),1e-9);normal=perturbArb(-vViewPosition,normal,vec2(dFdx(skinH),dFdy(skinH))*.00045*sc,faceDirection);}');};
-  m.customProgramCacheKey=()=>'skinv1';m.userData.skinU=U;m.needsUpdate=true;}
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float sc=length(dFdx(vViewPosition))/max(length(dFdx(vBP)),1e-9);normal=perturbArb(-vViewPosition,normal,vec2(dFdx(skinH),dFdy(skinH))*.00045*uBumpK*sc,faceDirection);}');};
+  m.customProgramCacheKey=()=>'skinv5';m.userData.skinU=U;m.needsUpdate=true;}
 const refSize={};
 function buildModel(c){
   const S=SPECIES[c.species],M=MODELS[c.species];
@@ -711,7 +744,7 @@ function buildModel(c){
   const skin=M.mask?modelSkin(M,c.colors||S.colors):null;
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();
     if(skin&&m.name==='Cobra skin')m.map=skin;
-    if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S);
+    if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S,o.geometry);
     o.material=m;}});
   const CL=M.f.clips,mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
   for(const [role,n] of Object.entries(CL)){act[role]=mixer.clipAction(clip(n));}

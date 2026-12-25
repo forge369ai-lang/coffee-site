@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=14';
-import * as core from './game-core.js?v=14';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=15';
+import * as core from './game-core.js?v=15';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
@@ -422,5 +422,6 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   else if(state==='menu'&&show){show.root.rotation.y+=dt*.5;show.update(dt,T,0);}
   else if(state==='result'||state==='paused'){consume();}
   renderer.render(core.scene,camera);requestAnimationFrame(frame);}
+addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.detail)showcase();});
 renderMenu();showcase();requestAnimationFrame(frame);
 window.__game={core,renderer,startMode,get player(){return player;},get mode(){return mode;},input};
