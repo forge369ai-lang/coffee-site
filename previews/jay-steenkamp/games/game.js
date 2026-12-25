@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=27';
-import * as core from './game-core.js?v=27';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=28';
+import * as core from './game-core.js?v=28';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -149,10 +149,10 @@ const TIERS=[
   {key:'hopper',name:'Grasshoppers',band:[.3,1.05]},
   {key:'beetle',name:'Beetles',band:[.45,1.45]},
   {key:'spider',name:'Spiders',band:[.6,1.9],species:['jerry']},
-  {key:'frog',name:'Frogs',band:[.7,2.2],species:['treefrog','dartfrog','toonFrog']},
-  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['gecko','tokay','chameleon','toonChameleon','bearded','frilled']},
-  {key:'snake',name:'Snakes',band:[1,3],species:['python','cobra','viper','toonCobra']},
-  {key:'giant',name:'Giants',band:[1.3,3.4],species:['croc','komodo']}];
+  {key:'frog',name:'Frogs',band:[.7,2.2],species:['toonFrog']},
+  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon']},
+  {key:'snake',name:'Snakes',band:[1,3],species:['toonCobra']},
+  {key:'giant',name:'Giants',band:[1.3,3.4],species:['toonCobra','toonChameleon','toonFrog','jerry']}];
 const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where each next orb appears
 function wildCreature(sp){const c=E.defaultCharacter(sp);const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];['spikes','horns','wings'].forEach(a=>{if(Math.random()<.2)c.addons[a]=true;});c.skills=[];return c;}
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}

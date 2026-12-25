@@ -78,7 +78,8 @@ export const SPECIES = {
     colors:{body:'#141416',belly:'#1d1d21',pattern:'#3a3a44',eye:'#0a0a0a',accent:'#6b6b7a'},pattern:'none',hair:'#4a4a55',
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
-export const ORDER=['gecko','tokay','chameleon','toonChameleon','bearded','komodo','frilled','croc','python','cobra','toonCobra','viper','treefrog','toonFrog','dartfrog','jerry','loki'];
+// only the cartoon creatures are playable (the older realistic ones were retired)
+export const ORDER=['toonCobra','toonChameleon','toonFrog','jerry','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Cartoon Cobra',blurb:'Pip! A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -96,9 +97,9 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    tokay:['world',8],treefrog:['hunt',250],gecko:['runner',400],bearded:['wins',1],jerry:['world',15],python:['runner',800],
-    dartfrog:['hunt',600],frilled:['wins',3],chameleon:['world',30],viper:['hunt',900],cobra:['runner',1500],
-    croc:['wins',6],komodo:['world',45],loki:['boss',1]},
+    jerry:['world',15],
+    
+    loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
   addons:{spikes:['world',5],horns:['wins',1],crest:['runner',600],frill:['world',18],beard:['hunt',500],wings:['world',35],glow:['runner',2000]},
   tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
@@ -761,21 +762,6 @@ function addMotion(root,U){
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
 const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 const MODEL_FILES={
-  cobra:{glb:'models/cobra.glb?v=4',fit:'height',clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}},
-  tokay:{glb:'models/tokay.glb?v=3',fit:'length',clips:LZ},
-  gecko:{glb:'models/gecko.glb?v=3',fit:'length',clips:LZ},
-  bearded:{glb:'models/bearded.glb?v=3',fit:'length',clips:LZ},
-  komodo:{glb:'models/komodo.glb?v=3',fit:'length',clips:LZ},
-  frilled:{glb:'models/frilled.glb?v=3',fit:'length',clips:LZ},
-  chameleon:{glb:'models/chameleon.glb?v=3',fit:'length',clips:LZ},
-  croc:{glb:'models/croc.glb?v=3',fit:'length',clips:LZ},
-  python:{glb:'models/python.glb?v=3',fit:'length',clips:LZ},
-  viper:{glb:'models/viper.glb?v=3',fit:'length',clips:LZ},
-  treefrog:{glb:'models/treefrog.glb?v=3',fit:'length',clips:LZ},
-  dartfrog:{glb:'models/dartfrog.glb?v=3',fit:'length',clips:LZ},
-  redknee:{glb:'models/redknee.glb?v=3',fit:'length',clips:LZ},
-  goliath:{glb:'models/goliath.glb?v=3',fit:'length',clips:LZ},
-  blackspider:{glb:'models/blackspider.glb?v=3',fit:'length',clips:LZ},
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   jerry:{glb:'models/jerry.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'rear_up',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},

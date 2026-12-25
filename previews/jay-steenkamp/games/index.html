@@ -42,7 +42,7 @@ footer a{color:var(--lime)}
   <div class="grid">
     <a class="game" href="/games/creature-lab">
       <div class="thumb" id="t1"></div>
-      <div class="body"><span class="tag">Play now · Phase 1</span><h2>Creature Lab</h2><p>Pick from 14 creatures, from geckos and cobras to tarantulas, spin them around in 3D and make them yours with colours, patterns, spikes, wings and super skills.</p><span class="cta" id="cta1">Start designing →</span></div>
+      <div class="body"><span class="tag">Play now · Phase 1</span><h2>Creature Lab</h2><p>Start with Pip the Cobra, Cam the Chameleon or Larry the Frog, then unlock more by playing. Spin them around in 3D and make them yours with colours, patterns, spikes, wings and super skills.</p><span class="cta" id="cta1">Start designing →</span></div>
     </a>
     <a class="game" href="/games/creature-game">
       <div class="thumb" id="t2"></div>
@@ -52,15 +52,15 @@ footer a{color:var(--lime)}
   <footer>Made by Jay and his youngest · <a href="/">jaysteenkamp.com</a></footer>
 </div>
 <script type="module">
-import * as E from '/previews/jay-steenkamp/games/creature3d.js?v=20';
+import * as E from '/previews/jay-steenkamp/games/creature3d.js?v=21';
 let mine=null;try{mine=JSON.parse(localStorage.getItem(E.ACTIVE_KEY));}catch(e){}
-const demo=E.defaultCharacter('chameleon');demo.seed=4242;demo.addons.wings=true;demo.addons.spikes=true;demo.colors.accent='#ffb53c';demo.tail='flame';
+const demo=E.defaultCharacter('toonChameleon');demo.seed=4242;demo.addons.wings=true;demo.addons.spikes=true;demo.colors.accent='#ffb53c';demo.tail='flame';
 let a=demo;if(mine&&E.SPECIES[mine.species]){a=Object.assign(E.defaultCharacter(mine.species),mine);a.addons=Object.assign(E.defaultCharacter(mine.species).addons,mine.addons||{});}
 const img=(c)=>'<img alt="" style="width:100%;height:100%;object-fit:contain" src="'+E.snapshot(c,560,330,.8)+'">';
-document.getElementById('t1').innerHTML=img(a);
+E.whenModel(a.species).then(()=>{document.getElementById('t1').innerHTML=img(a);});
 if(mine&&mine.name)document.getElementById('cta1').textContent='Keep designing '+mine.name+' →';
-const b=E.defaultCharacter('redknee');b.seed=99;
-document.getElementById('t2').innerHTML=img(b);
+const b=E.defaultCharacter('toonCobra');b.seed=99;
+E.whenModel('toonCobra').then(()=>{document.getElementById('t2').innerHTML=img(b);});
 </script>
 </body>
 </html>
