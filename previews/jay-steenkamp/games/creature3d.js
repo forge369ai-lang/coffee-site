@@ -727,7 +727,7 @@ const MODEL_FILES={
   redknee:{glb:'models/redknee.glb?v=3',fit:'length',clips:LZ},
   goliath:{glb:'models/goliath.glb?v=3',fit:'length',clips:LZ},
   blackspider:{glb:'models/blackspider.glb?v=3',fit:'length',clips:LZ},
-  toonCobra:{glb:'models/pip.glb?v=1',fit:'height',toon:true,clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}}};
+  toonCobra:{glb:'models/pip.glb?v=2',fit:'height',toon:true,clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}}};
 const MODELS={};
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const PENDING={};
@@ -737,7 +737,7 @@ async function loadOne_(sp){
   try{
     const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),f.mask?new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;}):null]);
     gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
-    if(f.toon)boostHood(gl);
+    if(f.toon){boostHood(gl);try{const mi=(gl.parser.json.materials||[]).findIndex(m=>m.name==='Scale_Outlines');if(mi>=0){const om=await gl.parser.getDependency('material',mi);if(om&&om.map){om.map.userData.shared=true;gl.userData.outline=om.map;}}}catch(e){console.warn('outline',e);}}
     const M={gltf:gl,f,tex:new Map()};
     if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
     MODELS[sp]=M;
@@ -756,33 +756,35 @@ function boostHood(gl){const clip=gl.animations.find(a=>a.name==='hood_up');if(!
   const q=new THREE.Quaternion(),r=new THREE.Quaternion(),ri=new THREE.Quaternion(),d=new THREE.Quaternion(),ax=new THREE.Vector3();
   for(const t of clip.tracks){const m=t.name.match(/^(Rib_[^.]+)\.quaternion$/);if(!m||!rest[m[1]])continue;r.copy(rest[m[1]]);ri.copy(r).invert();const v=t.values;
     for(let i=0;i<v.length;i+=4){q.fromArray(v,i);d.copy(ri).multiply(q);if(d.w<0){d.x=-d.x;d.y=-d.y;d.z=-d.z;d.w=-d.w;}const ang=2*Math.acos(Math.min(1,d.w)),sn=Math.sqrt(Math.max(1e-9,1-d.w*d.w));ax.set(d.x/sn,d.y/sn,d.z/sn);
-      if(ang>1e-4){d.setFromAxisAngle(ax,Math.min(1.6,ang*2.6));q.copy(r).multiply(d);q.toArray(v,i);}}}}
+      if(ang>1e-4){d.setFromAxisAngle(ax,Math.min(1.4,ang*1.5));q.copy(r).multiply(d);q.toArray(v,i);}}}}
 // Pip's painted skin, recoloured with the Lab colours: scale outlines kept, belly and scales take the chosen colours, eyes keep their sparkle
 const TOON_PAT={none:0,spots:1,bands:2,stripe:3,diamonds:4,chevrons:5,speckles:6,tiger:7,knees:2};
-function toonSkin(m,c,S){const col=c.colors||S.colors;
-  const U={tBody:{value:new THREE.Color(col.body)},tBelly:{value:new THREE.Color(col.belly)},tPat:{value:new THREE.Color(col.pattern)},tEye:{value:new THREE.Color(col.eye)},tPid:{value:TOON_PAT[c.pattern]||0},tPs:{value:c.patternSize||1},tSeed:{value:(c.seed||1)%97}};
+function toonSkin(m,c,S,outline){const col=c.colors||S.colors,part=m.name;
+  if(part==='Eyes'||part==='Mouth'||part==='Scale_Outlines')return;
+  const U={tBody:{value:new THREE.Color(col.body)},tBelly:{value:new THREE.Color(col.belly)},tPat:{value:new THREE.Color(col.pattern)},tEye:{value:new THREE.Color(col.eye)},tPid:{value:TOON_PAT[c.pattern]||0},tPs:{value:c.patternSize||1},tSeed:{value:(c.seed||1)%97},tOut:{value:outline||null}};
+  const body=part==='Body'||part==='Hazelnut',useOut=body&&!!outline;
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-uniform vec3 tBody,tBelly,tPat,tEye;uniform float tPid,tPs,tSeed;
+uniform vec3 tBody,tBelly,tPat,tEye;uniform float tPid,tPs,tSeed;uniform sampler2D tOut;
 float th(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+tSeed)*43758.5453);}
 float tcell(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(th(i+g),th(i+g+3.7));d=min(d,length(g+o-f));}return d;}`)
     .replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);vec3 tc=tx.rgb;vec2 tu=vMapUv;float L=dot(tc,vec3(.299,.587,.114));
-  if(tu.y<.94){float bm=(tu.y<.705&&(tu.x<.14||tu.x>.86))?smoothstep(.24,.34,L):0.;float ref=tu.y<.705?.115:.2;
-    float k=clamp(L/ref,.3,1.5);float line=1.-smoothstep(ref*.3,ref*.68,L);vec3 b=tBody*k;
-    {
-      if(tu.y<.705&&tPid>.5){float v=tu.y/.705*14./tPs,u=(tu.x-.5)/.79;float pm=0.;
-        if(tPid<1.5)pm=1.-smoothstep(.22,.3,tcell(vec2(u*4.,v)*1.3));
-        else if(tPid<2.5)pm=step(fract(v*.5),.38);
-        else if(tPid<3.5)pm=1.-smoothstep(.07,.1,abs(u));
-        else if(tPid<4.5)pm=1.-smoothstep(.3,.36,abs(fract(v*.5)-.5)+abs(u)*.9);
-        else if(tPid<5.5)pm=step(fract(v*.5+abs(u)*1.2),.3);
-        else if(tPid<6.5)pm=step(.82,th(floor(vec2(u*40.,v*6.))));
-        else pm=step(fract(v*.5+sin(u*9.+v)*.12),.24)*step(abs(u),.42);
-        b=mix(b,tPat*k,pm);}
-      tc=mix(b,tBody*.22,line*.8);tc=mix(tc,tBelly*clamp(L/.48,.6,1.2),bm);}
-  }else if(tu.x>.125&&tu.x<.375){tc=tEye*clamp(L/.12,.4,2.2);}
+  ${part==='Belly'?`tc=tBelly*clamp(L/.48,.62,1.18);`:part==='Iris'?`tc=tEye*clamp(L/.12,.4,2.2);`:`
+  float ref=tu.y<.705?.115:.2;float k=clamp(L/ref,.55,1.35);
+  float line=${useOut?`1.-texture2D(tOut,tu).r`:`1.-smoothstep(ref*.3,ref*.68,L)`};vec3 b=tBody*k;
+  if(tu.y<.705&&tPid>.5){float v=tu.y/.705*14./tPs,u=(tu.x-.5)/.79;float pm=0.;
+    if(tPid<1.5)pm=1.-smoothstep(.22,.3,tcell(vec2(u*4.,v)*1.3));
+    else if(tPid<2.5)pm=step(fract(v*.5),.38);
+    else if(tPid<3.5)pm=1.-smoothstep(.07,.1,abs(u));
+    else if(tPid<4.5)pm=1.-smoothstep(.3,.36,abs(fract(v*.5)-.5)+abs(u)*.9);
+    else if(tPid<5.5)pm=step(fract(v*.5+abs(u)*1.2),.3);
+    else if(tPid<6.5)pm=step(.82,th(floor(vec2(u*40.,v*6.))));
+    else pm=step(fract(v*.5+sin(u*9.+v)*.12),.24)*step(abs(u),.42);
+    b=mix(b,tPat*k,pm);}
+  else if(tu.y>=.705&&tPid>.5&&tPid<1.5){float pm=1.-smoothstep(.2,.28,tcell(tu*vec2(18.,30.)/tPs));b=mix(b,tPat*k,pm*.85);}
+  tc=mix(b,tBody*.2,clamp(line,0.,1.)*.85);`}
   diffuseColor*=vec4(tc,tx.a);`);};
-  m.customProgramCacheKey=()=>'toon';m.userData.toon=true;}
+  m.customProgramCacheKey=()=>'toon2'+part;m.userData.toon=true;}
 function hexRGB(h){const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
 function modelSkin(M,colors){
   const key=[colors.body,colors.belly,colors.pattern].join();if(M.tex.has(key))return M.tex.get(key);
@@ -948,7 +950,7 @@ function buildModel(c){
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();
     if(skin&&m.name==='Cobra skin')m.map=skin;
     if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S,o.geometry);
-    if(M.f.toon&&m.map&&m.name!=='Light Grey')toonSkin(m,c,S);
+    if(M.f.toon&&m.map&&m.name!=='Light Grey')toonSkin(m,c,S,M.gltf.userData.outline);
     o.material=m;}});
   const CL=M.f.clips,mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
   for(const [role,n] of Object.entries(CL)){act[role]=mixer.clipAction(clip(n));}
@@ -966,18 +968,33 @@ function buildModel(c){
   {const ct=canvasTex(128,128,g=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(0,0,0,.5)');gr.addColorStop(.6,'rgba(0,0,0,.22)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);});
    const cs=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.05,sz.z*1.1),new THREE.MeshBasicMaterial({map:ct,transparent:true,depthWrite:false}));cs.rotation.x=-Math.PI/2;cs.position.y=.008;cs.renderOrder=-1;wrap.add(cs);}
   let moving=true,gait=null,lastT=null,slw=0,oneShot=null,oneEnd=0;
+  // faces (morph targets) for models that have them: blink, happy, angry, hurt
+  const faceMeshes=[];root.traverse(o=>{if(o.morphTargetDictionary&&o.morphTargetInfluences)faceMeshes.push(o);});
+  const face={blink:0,happy:0,angry:0,hurt:0},faceT={happy:0,angry:0,hurt:0};let nextBlink=1+Math.random()*3,blinkT=-1,nextTongue=6+Math.random()*5,dead=false;
+  const setFaces=()=>{for(const o of faceMeshes){const d=o.morphTargetDictionary,inf=o.morphTargetInfluences;for(const k in face)if(d[k]!=null)inf[d[k]]=face[k];}};
+  const mood=(k,dur,t)=>{if(faceMeshes.length&&k in faceT)faceT[k]=t+dur;};
   function play(n,t){if(oneShot)oneShot.stop();const a=act[n];a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.setEffectiveWeight(1);a.play();oneShot=a;oneEnd=t+a.getClip().duration;}
   wrap.userData={
     update(t){const dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;
       const want=gait!=null?Math.min(1,gait*1.4):(moving?((t%7)<4?1:0):0);slw+=(want-slw)*Math.min(1,dt*4);
       let ow=0;if(oneShot){const left=oneEnd-t;ow=left>.2?1:Math.max(0,left/.2);if(left<=0){oneShot.stop();oneShot=null;ow=0;}else oneShot.setEffectiveWeight(ow);}
       act.idle.setEffectiveWeight((1-slw)*(1-ow));act.move.setEffectiveWeight(slw*(1-ow));
-      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);if(anim.wing)anim.wing.move=slw;for(const f of anim)f(t);},
-    flick(t){play('flick',t);if(anim.wing)anim.wing.burst=t;},
+      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);
+      if(faceMeshes.length){if(t>nextBlink&&blinkT<0){blinkT=t;nextBlink=t+2.5+Math.random()*3.5;}
+        let bl=0;if(blinkT>=0){const e=(t-blinkT)/.18;bl=e<1?Math.sin(e*Math.PI):0;if(e>=1)blinkT=-1;}
+        for(const k in faceT){const want=t<faceT[k]?1:0;face[k]+=(want-face[k])*Math.min(1,dt*10);}
+        face.blink=dead?1:Math.max(bl,face.hurt*.6);setFaces();
+        if(act.tongue&&!oneShot&&slw<.1&&t>nextTongue&&!dead){nextTongue=t+7+Math.random()*6;play('tongue',t);}}if(anim.wing)anim.wing.move=slw;for(const f of anim)f(t);},
+    flick(t){play('flick',t);mood('angry',.9,t);if(anim.wing)anim.wing.burst=t;},
+    hurt(t){if(dead)return;if(act.hurt)play('hurt',t);mood('hurt',.6,t);},
+    eat(t){if(act.eat)play('eat',t);mood('happy',1.2,t);},
+    tongue(t){if(act.tongue){play('tongue',t);return true;}return false;},
+    happy(t){if(act.happy)play('happy',t);mood('happy',1.6,t);},
+    jump(t){if(act.jump&&!oneShot)play('jump',t);},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
-    react(t){play('react',t);if(anim.wing)anim.wing.burst=t;},
-    die(t){play('die',t);oneEnd=t+1e9;},
+    react(t){play('react',t);mood('angry',1.2,t);if(anim.wing)anim.wing.burst=t;},
+    die(t){play('die',t);oneEnd=t+1e9;dead=true;},
     plan:S.plan,
     size:M.f.fit==='height'?new THREE.Vector3(R.x,sz.y,R.z):sz,   // snakes report the old footprint so the game sizes them like before
     model:true

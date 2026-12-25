@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=14';
+import * as E from './creature3d.js?v=15';
 export {THREE,E};
 import * as ENVM from './env.js?v=2';
 export const env=ENVM;
@@ -213,14 +213,14 @@ export class Creature{
     // gravity
     const g=this.has('glide')?4:24;this.vel.y-=g*dt;if(this.has('glide')&&this.vel.y<-1.2)this.vel.y=-1.2;
     this.pos.y+=this.vel.y*dt;const fl=gy(this.pos.x,this.pos.z);const stick=this.onGround&&this.vel.y<=0&&this.pos.y-fl<.35*Math.max(1,this.root.scale.x);if(this.pos.y<=fl||stick){this.pos.y=fl;if(this.vel.y<0){if(!this.onGround&&this.onLand)this.onLand();this.vel.y=0;}this.onGround=true;this.jumps=0;}else this.onGround=false;
-    this.model.userData.setGait(moving);this.model.userData.update(t);
+    this._t=t;this.model.userData.setGait(moving);this.model.userData.update(t);
     // camo look
     const camo=this.has('camo');if(camo!==this._camo){this._camo=camo;this.model.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)){if(!m.userData.orig)m.userData.orig={t:m.transparent,o:m.opacity};m.transparent=camo||m.userData.orig.t;m.opacity=camo?.2:m.userData.orig.o;m.needsUpdate=true;}});}
     if(this.shield)this.shield.visible=this.has('armour');
     this.model.visible=this.inv>0?(Math.floor(t*14)%2===0):true;
   }
-  jump(power){const canDouble=this.has('climb')&&this.jumps<2;if(this.onGround||canDouble){this.vel.y=this.jumpV*(power||1);this.onGround=false;this.jumps++;return true;}return false;}
-  damage(n,from){if(this.has('armour')||this.has('dash')||this.inv>0)return 0;if(this.has('camo')&&Math.random()<.6)return 0;const d=Math.round(n*this.defMul);this.hp=Math.max(0,this.hp-d);this.inv=.35;return d;}
+  jump(power){const canDouble=this.has('climb')&&this.jumps<2;if(this.onGround||canDouble){this.vel.y=this.jumpV*(power||1);this.onGround=false;this.jumps++;const u=this.model.userData;if(u.jump)u.jump(this._t||0);return true;}return false;}
+  damage(n,from){if(this.has('armour')||this.has('dash')||this.inv>0)return 0;if(this.has('camo')&&Math.random()<.6)return 0;const d=Math.round(n*this.defMul);this.hp=Math.max(0,this.hp-d);this.inv=.35;if(d>0){const u=this.model.userData;if(u.hurt)u.hurt(this._t||0);}return d;}
 }
 export function makeShield(c){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.22,depthWrite:false}));
   m.scale.setScalar(Math.max(1.1,c.radius*1.7));m.position.y=c.height*.5;m.visible=false;c.root.add(m);c.shield=m;}

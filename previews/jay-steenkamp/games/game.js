@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=20';
-import * as core from './game-core.js?v=20';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=21';
+import * as core from './game-core.js?v=21';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
@@ -26,7 +26,7 @@ function useSkill(c,i,ctx){
   switch(k){
     case 'superjump':c.vel.y=c.jumpV*1.75;c.onGround=false;c.slam=true;ring(P,0xb8f24c,2.4);break;
     case 'tongue':{if(ctx.pull)ctx.pull(c,7.5);let best=null,bd=7.5;for(const t of tg()){if(!t.alive)continue;const d=t.pos.distanceTo(P);if(d<bd){bd=d;best=t;}}
-      if(best&&ctx.battle){best.pos.lerp(P.clone().addScaledVector(F,c.radius+best.radius+.2),.85);best.hit(6*mul,c,'tongue');}c.model.userData.flick(T);break;}
+      if(best&&ctx.battle){best.pos.lerp(P.clone().addScaledVector(F,c.radius+best.radius+.2),.85);best.hit(6*mul,c,'tongue');}if(!(c.model.userData.tongue&&c.model.userData.tongue(T)))c.model.userData.flick(T);break;}
     case 'venom':projectile(mouth,F,0x8cff4a,16,.24,(t,p)=>{t.hit(15*mul,c,'venom');burst(p,0x8cff4a,16);},tg);if(ctx.blast)ctx.blast(c,9,'venom');break;
     case 'web':projectile(mouth,F,0xf4f4f4,15,.28,(t,p)=>{t.hit(6*mul,c,'web');t.stunFor&&t.stunFor(1.8);burst(p,0xffffff,16);},tg);if(ctx.blast)ctx.blast(c,9,'web');break;
     case 'tailwhip':ring(P,new THREE.Color(c.char.colors.accent).getHex(),2.8);for(const t of tg()){if(t.alive&&t.pos.distanceTo(P)<2.6+t.radius){t.hit(12*mul,c,'whip');t.knock&&t.knock(t.pos.clone().sub(P).setY(0).normalize(),6);}}if(ctx.blast)ctx.blast(c,3.2,'whip',true);break;
@@ -217,11 +217,11 @@ const Grow={name:'Open World',
   drop(m){m.alive=false;if(m.crown){m.cr.root.remove(m.crown);m.crown=null;}sc().remove(m.ring);m.ring.material.dispose();if(m.pe){m.pe.used=false;m.obj.visible=false;}else sc().remove(m.obj);},
   hitMob(m,d,cont){if(!m.alive)return;m.hp-=d;m.aggro=4;if(!cont){m.flash=.15;}
     if(m.hp<=0){this.eat(m);}},
-  eat(m){this.drop(m);this.eaten++;
+  eat(m){this.drop(m);this.eaten++;if(player.model.userData.eat)player.model.userData.eat(T);
     const gain=Math.pow(m.size,1.5)*.16/Math.sqrt(this.size)*(m.gold?3:1);const before=this.lvl;this.size=Math.min(MAXSIZE,this.size+gain*(m.alpha?2:1));this.ate[m.name]=(this.ate[m.name]||0)+1;this.lvl=levelOf(this.size);
     this.applySize(false);player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.08+m.size*4);
     burst(m.pos.clone().setY(Math.max(.4,m.pos.y)),m.gold?0xffc83a:0xb8f24c,10+Math.min(30,m.size*6));
-    if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);say('You grew! Now: '+LEVELS[this.lvl][1],1800);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();}}
+    if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);say('You grew! Now: '+LEVELS[this.lvl][1],1800);if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();}}
     else if(m.size>this.size*.6)say('Yum! '+m.name,700);},
   relation(m){const r=m.size/this.size;return r<.8?'prey':r<=1.25?'equal':'danger';},
   update(dt){const p=player,s=this.size;this.time+=dt;
@@ -346,7 +346,7 @@ const Hunt={name:'Bug Hunt',
         if(b.k!=null&&b.k<1){b.k=Math.min(1,b.k+dt*2.2*es);o.position.lerpVectors(b.from,b.to,b.k);o.position.y=Math.sin(b.k*Math.PI)*.8;}}
       if(b.magnet)o.position.lerp(p.pos.clone().setYg(.4),Math.min(1,dt*7));
       const near=o.position.clone().sub(p.pos);const bigBite=input.bite&&near.clone().setY(0).normalize().dot(p.facing)>.2&&near.length()<catchR+1.1;
-      if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);this.score+=b.pts;burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
+      if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);this.score+=b.pts;if(p.model.userData.eat)p.model.userData.eat(T);burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
     this.bugs=this.bugs.filter(b=>b.alive);
     // birds
     this.nextBird-=dt;if(this.nextBird<=0){this.nextBird=rand(4,7);const target=p.pos.clone().setY(0);const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.copy(target).setYg(.05);sc().add(sh);
@@ -401,7 +401,7 @@ const Battle={name:'Creature Battles',
     const sep=p.pos.clone().sub(o.pos).setY(0),sl=sep.length(),mn=p.radius+o.radius*.9;if(sl<mn&&sl>1e-4){sep.normalize().multiplyScalar((mn-sl)/2);p.pos.add(sep);o.pos.sub(sep);}
     this.cam(dt);hpBar(p.hp/p.maxHp,o.hp/o.maxHp);
     $('#hudMain').innerHTML=`<b>${this.wins[0]} - ${this.wins[1]}</b><small>round ${this.round}</small>`;$('#hudSub').innerHTML='';
-    if(!this.done&&(p.hp<=0||o.hp<=0)){this.done=true;const youWon=o.hp<=0;this.wins[youWon?0:1]++;say(youWon?'You win the round!':'Round lost!',1600);
+    if(!this.done&&(p.hp<=0||o.hp<=0)){this.done=true;const youWon=o.hp<=0;this.wins[youWon?0:1]++;{const w=youWon?p:o,l=youWon?o:p;if(w.model.userData.happy)w.model.userData.happy(T);if(l.model.userData.hurt)l.model.userData.hurt(T);}say(youWon?'You win the round!':'Round lost!',1600);
       setTimeout(()=>{if(mode!==Battle||state!=='play')return;if(this.wins[0]>=2||this.wins[1]>=2)return this.finish();this.round++;this.startRound();},1800);}},
   cam(dt){const mid=player.pos.clone().lerp(this.opp.pos,.5);const sep=player.pos.distanceTo(this.opp.pos);chaseCam(mid,7+sep*.55,4.5+sep*.25,dt);followShadow(mid);},
   finish(){const won=this.wins[0]>this.wins[1];if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);}
