@@ -64,6 +64,7 @@ body.playing #hud{display:block}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,24,15,.72);font-size:18px}
 #radar{position:absolute;display:none;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 118px);width:110px;height:110px}
 body[data-mode=world] #radar{display:block}
+#hudSub .orbT{display:block;font-size:13px;font-weight:700;color:#d8b0ff;text-shadow:0 0 8px #9a4dff}
 #hudSub .lives{display:block;text-align:center;font-size:13px;letter-spacing:1px;color:#ff8a7a}#hudSub .lives .dim{opacity:.25}
 .atelist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.atelist span{background:#1a3324;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--ink)}
 #say{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font-family:Bungee,sans-serif;font-size:clamp(20px,4vw,32px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:.25s;white-space:nowrap}
@@ -146,7 +147,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=22"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=23"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

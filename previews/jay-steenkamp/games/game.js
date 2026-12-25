@@ -139,7 +139,21 @@ function headSpot(c){const r=c.root,ry=r.rotation.y,sc0=r.scale.x;r.rotation.y=0
   const len=b.max.x-b.min.x;return {x:b.max.x-len*.13,y:b.max.y+.02,w:Math.max(.12,(b.max.z-b.min.z)*.35)};}
 
 const MAXSIZE=40;
-const LEVELS=[[0,'Hatchling'],[1,'Young'],[1.8,'Grown'],[3,'Big'],[4.5,'Huge'],[6.5,'Giant'],[9,'Legend'],[13,'Titan'],[18,'Colossus'],[24,'Monster'],[31,'Kaiju'],[40,'Forest King']];
+// 60 levels from a tiny hatchling (size .6) to the Forest King (size 40); a new title every 5 levels
+const TITLES=['Hatchling','Young','Grown','Big','Huge','Giant','Legend','Titan','Colossus','Monster','Kaiju','Forest King'];
+const LEVELS=Array.from({length:60},(_,n)=>[n===0?0:+(0.6*Math.pow(40/0.6,n/59)).toFixed(3),TITLES[Math.min(11,Math.floor(n/5))]]);LEVELS[59][0]=39.9;
+// the prey ladder: you start with flies; each power orb adds the next, bigger kind. band = size range compared to you
+const TIERS=[
+  {key:'fly',name:'Flies',band:[.12,.55]},
+  {key:'hopper',name:'Grasshoppers',band:[.3,1.05]},
+  {key:'beetle',name:'Beetles',band:[.45,1.45]},
+  {key:'spider',name:'Spiders',band:[.6,1.9],species:['redknee','goliath','blackspider']},
+  {key:'frog',name:'Frogs',band:[.7,2.2],species:['treefrog','dartfrog']},
+  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['gecko','tokay','chameleon','toonChameleon','bearded','frilled']},
+  {key:'snake',name:'Snakes',band:[1,3],species:['python','cobra','viper','toonCobra']},
+  {key:'giant',name:'Giants',band:[1.3,3.4],species:['croc','komodo']}];
+const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where each next orb appears
+function wildCreature(sp){const c=E.defaultCharacter(sp);const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];['spikes','horns','wings'].forEach(a=>{if(Math.random()<.2)c.addons[a]=true;});c.skills=[];return c;}
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}
 const Grow={name:'Open World',
   setup(){newScene('day');const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
@@ -175,12 +189,10 @@ const Grow={name:'Open World',
     for(const o of this.obs)o.y=H(o.x,o.z);
     bakeNow();
     // build the wild creatures once and reuse them (building and shader set-up is what caused the lag)
-    this.pool=[];const used=new Set();for(let i=0;i<6;i++){let ch;for(let k=0;k<8;k++){ch=randomCreature();if(!used.has(ch.species))break;}used.add(ch.species);
-      const c=new Creature(ch,{size:1.9});c.pos.set((i-3)*3,0,-6);sc().add(c.root);this.pool.push({c,used:false,name:E.SPECIES[ch.species].name});}
+    this.pool=[];this.unlocked=1;this.orb=null;this.orbWait=0;
     this.ringGeo=new THREE.RingGeometry(.85,1,32);
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);input.camYaw=0;
     try{renderer.compile(sc(),camera);}catch(e){}
-    for(const pe of this.pool)pe.c.root.visible=false;
     player.base={r:player.radius,h:player.height,speed:player.speed,dmg:player.dmgMul,hp:player.maxHp,jump:player.jumpV};
     this.applySize(true);camera.position.set(0,3,5);
     const me=this;
@@ -189,26 +201,56 @@ const Grow={name:'Open World',
     addLife({butterflies:16,birds:7,motes:70,height:H},()=>[player.pos,this.size]);
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='world';
     for(let i=0;i<40;i++)this.spawn(true);
-    say('Eat smaller things to grow!',2400);},
+    say('Eat the flies to grow! Reach level 3 for a power orb.',2600);},
   scaleK(){return this.size;},
+  // build the wild creatures of a tier once and reuse them
+  addPool(tier){if(!tier.species)return;const list=tier.species.slice().sort(()=>Math.random()-.5);const n=Math.min(4,Math.max(3,list.length));
+    for(let i=0;i<n;i++){const sp=list[i%list.length];const c=new Creature(wildCreature(sp),{size:1.9});c.pos.set(0,-50,0);sc().add(c.root);c.root.visible=false;this.pool.push({c,used:false,tier:tier.key,name:E.SPECIES[sp].name});}
+    try{renderer.compile(sc(),camera);}catch(e){}},
+  /* ---------- power orb ---------- */
+  orbLevel(){return ORB_LEVELS[this.unlocked-1];},
+  placeOrb(){const p=player,s=this.size;let x=0,z=0;for(let k=0;k<30;k++){const a=Math.random()*6.283,d=rand(14,26)*Math.max(1,Math.pow(s,.75));x=p.pos.x+Math.cos(a)*d;z=p.pos.z+Math.sin(a)*d;
+      if(Math.hypot(x,z)<this.R-8&&this.obs.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+1.5*Math.max(1,s*.5)))break;}
+    if(Math.hypot(x,z)>this.R-8){const l=Math.hypot(x,z);x*=(this.R-8)/l;z*=(this.R-8)/l;}
+    const o=this.orb.obj,k=Math.max(1,s*.7);o.scale.setScalar(k);o.position.set(x,this.H(x,z),z);this.orb.t=60;this.orb.k=k;},
+  makeOrb(){const g=new THREE.Group();
+    const core_=new THREE.Mesh(new THREE.SphereGeometry(.45,24,16),new THREE.MeshStandardMaterial({color:0xc9a0ff,emissive:0x9a4dff,emissiveIntensity:1.6,roughness:.2,metalness:.1}));core_.position.y=1.1;g.add(core_);
+    const shell=new THREE.Mesh(new THREE.IcosahedronGeometry(.7,1),new THREE.MeshBasicMaterial({color:0xe6c8ff,wireframe:true,transparent:true,opacity:.55}));shell.position.y=1.1;g.add(shell);
+    const halo=new THREE.Mesh(new THREE.SphereGeometry(1.1,20,14),new THREE.MeshBasicMaterial({color:0xb07aff,transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending}));halo.position.y=1.1;g.add(halo);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.3,.7,60,16,1,true),new THREE.MeshBasicMaterial({color:0xd0a0ff,transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false}));beam.position.y=30;g.add(beam);
+    const base=new THREE.Mesh(new THREE.RingGeometry(.9,1.25,40),new THREE.MeshBasicMaterial({color:0xd8b0ff,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));base.rotation.x=-Math.PI/2;base.position.y=.06;g.add(base);
+    sc().add(g);this.orb={obj:g,core:core_,shell,halo,beam,base,t:60,k:1};this.placeOrb();say('🔮 A power orb appeared! Follow the purple light and grab it within a minute!',3200);},
+  orbTick(dt){const lvl=this.lvl+1;
+    if(!this.orb){if(this.unlocked<TIERS.length&&lvl>=this.orbLevel()){this.orbWait-=dt;if(this.orbWait<=0)this.makeOrb();}return;}
+    const o=this.orb,p=player;o.t-=dt;o.core.position.y=1.1+Math.sin(T*2.4)*.15;o.shell.position.y=o.core.position.y;o.halo.position.y=o.core.position.y;o.shell.rotation.y+=dt*1.2;o.shell.rotation.x+=dt*.7;
+    o.halo.scale.setScalar(1+Math.sin(T*4)*.12);o.base.scale.setScalar(1+((T*.8)%1)*.6);o.base.material.opacity=.7*(1-((T*.8)%1));
+    const d=Math.hypot(p.pos.x-o.obj.position.x,p.pos.z-o.obj.position.z);
+    if(d<p.radius+.9*o.k){this.collectOrb();return;}
+    if(o.t<=0){burst(o.obj.position.clone().setYg(1.1*o.k),0xc08aff,24);this.placeOrb();say('🔮 Too slow! The orb moved somewhere else.',2200);}},
+  collectOrb(){const o=this.orb;burst(o.obj.position.clone().setYg(1.1*o.k),0xd8b0ff,60);ring(o.obj.position,0xc08aff,5*o.k);sc().remove(o.obj);o.obj.traverse(q=>{if(q.geometry)q.geometry.dispose();if(q.material)q.material.dispose();});this.orb=null;this.orbWait=4;
+    const tier=TIERS[this.unlocked];this.unlocked++;this.addPool(tier);this.newTierT=40;this.newTier=tier.key;
+    if(player.model.userData.happy)player.model.userData.happy(T);
+    say(`🔮 New creatures: ${tier.name}!`+(tier.band[1]>1.3?' Watch out, some are bigger than you!':''),3400);
+    for(let i=0;i<5;i++)this.spawn(false,tier);},
   applySize(full){const p=player,s=this.size,b=p.base;p.root.scale.setScalar(s);p.radius=b.r*s;p.height=b.h*s;
     p.speed=b.speed*(.55+.45*Math.sqrt(s));p.dmgMul=b.dmg*Math.pow(s,1.25);p.jumpV=b.jump*(.8+.2*Math.sqrt(s));
     const oldMax=p.maxHp;p.maxHp=Math.round(b.hp*(.5+.5*s));if(full)p.hp=p.maxHp;else p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-oldMax));
     if(p.shield)p.shield.scale.setScalar(Math.max(1.1,b.r*1.7));},
-  pickSize(){const s=this.size,r=Math.random();let m;
-    if(r<.55)m=s*rand(.2,.75);else if(r<.75)m=s*rand(.8,1.2);else m=s*rand(1.35,2.8);
-    if(Math.random()<.15)m=rand(.25,.6); // always some snacks around
-    return clamp(m,.22,90);},
-  spawn(initial){const s=this.size,ps=player.pos;let x,z;for(let k=0;k<20;k++){const a=Math.random()*Math.PI*2,d=initial?rand(5,45):rand(20+s*2.5,40+s*4);x=ps.x+Math.cos(a)*d;z=ps.z+Math.sin(a)*d;if(Math.hypot(x,z)<this.R-3)break;}
+  pickTier(){const open=TIERS.slice(0,this.unlocked);if(open.length===1)return open[0];
+    // flies stay common as snacks; a newly unlocked kind shows up more for a while
+    const w=open.map((t,i)=>i===0?1.2:t.key===this.newTier&&this.newTierT>0?2.2:1);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<open.length;i++){r-=w[i];if(r<=0)return open[i];}return open[open.length-1];},
+  pickSize(tier){const s=this.size,b=tier.band;return clamp(s*rand(b[0],b[1]),.12,95);},
+  spawn(initial,forceTier){const s=this.size,ps=player.pos;let x,z;for(let k=0;k<20;k++){const a=Math.random()*Math.PI*2,d=initial?rand(5,45):rand(20+s*2.5,40+s*4);x=ps.x+Math.cos(a)*d;z=ps.z+Math.sin(a)*d;if(Math.hypot(x,z)<this.R-3)break;}
     if(Math.hypot(x,z)>this.R-3){const l=Math.hypot(x,z);x*=(this.R-3)/l;z*=(this.R-3)/l;}
-    const size=this.pickSize();let m;
-    const creatures=this.mobs.filter(q=>q.alive&&q.cr).length;
-    if(size<.5&&!this._forceCr){const t=Math.random();const o=t<.45?cricket(Math.random()<.08):fly();o.scale.setScalar(size/.32);const isFly=!o.children.find(c=>c.isPointLight)&&t>=.45;
-      m={kind:isFly?'fly':'cricket',obj:o,name:isFly?'Fly':'Cricket',fly:isFly,gold:!!o.children.find(c=>c.isPointLight)};}
-    else if(!this._forceCr&&(size<1.4||Math.random()<.35)){const cols=[0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a,0x6a1a1a];const o=beetle(cols[Math.floor(Math.random()*cols.length)]);o.scale.setScalar(size/1.4);m={kind:'beetle',obj:o,name:'Beetle'};}
-    else{const pe=this.pool.filter(q=>!q.used)[0];
+    let tier=forceTier||this.pickTier();if(this._forceCr){const ct=TIERS.slice(0,this.unlocked).filter(t=>t.species);tier=ct[Math.floor(Math.random()*ct.length)]||tier;}
+    let size=this._alphaSize?this._alphaSize():this.pickSize(tier);let m;
+    const beetleCols=[0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a,0x6a1a1a];
+    if(tier.species){const pe=this.pool.filter(q=>!q.used&&q.tier===tier.key)[0];
       if(pe){pe.used=true;const c=pe.c;c.root.visible=true;c.root.scale.setScalar(size/1.9);c.vel.set(0,0,0);c.setFacingNow(rand(-1,1),rand(-1,1));m={kind:'creature',obj:c.root,cr:c,pe,name:pe.name};}
-      else{const cols=[0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a,0x6a1a1a];const o=beetle(cols[Math.floor(Math.random()*cols.length)]);o.scale.setScalar(size/1.4);m={kind:'beetle',obj:o,name:'Beetle'};}}
+      else{if(this._forceCr)return;tier=TIERS[Math.floor(Math.random()*Math.min(3,this.unlocked))];size=this.pickSize(tier);}}
+    if(!m){if(tier.key==='fly'){const o=fly();o.scale.setScalar(size/.32);m={kind:'fly',obj:o,name:'Fly',fly:true};}
+      else if(tier.key==='hopper'){const gold=Math.random()<.08;const o=cricket(gold);o.scale.setScalar(size/.32);m={kind:'cricket',obj:o,name:gold?'Golden Grasshopper':'Grasshopper',gold};}
+      else{const o=beetle(beetleCols[Math.floor(Math.random()*beetleCols.length)]);o.scale.setScalar(size/1.4);m={kind:'beetle',obj:o,name:'Beetle'};}}
     m.size=size;m.pos=m.obj.position;m.pos.set(x,(m.fly?size*2.2:0)+this.H(x,z),z);m.alive=true;m.maxHp=Math.round(14*Math.pow(size,1.6)+6);m.hp=m.maxHp;
     m.radius=size*.45;m.speed=(m.kind==='creature'?2.6:m.kind==='beetle'?2.2:m.fly?2.6:1.6)*(.6+.4*Math.sqrt(size));m.wander=Math.random()*6;m.atk=0;m.stun=0;m.aggro=0;m.hop=0;
     m.hit=(d,from,kind,cont)=>this.hitMob(m,d,cont);m.stunFor=t=>{m.stun=Math.max(m.stun,t);};m.knock=(dir,f)=>{m.knockV=dir.clone().setY(0).normalize().multiplyScalar(f/Math.sqrt(Math.max(.5,m.size/this.size)));};
@@ -221,7 +263,7 @@ const Grow={name:'Open World',
     const gain=Math.pow(m.size,1.5)*.16/Math.sqrt(this.size)*(m.gold?3:1);const before=this.lvl;this.size=Math.min(MAXSIZE,this.size+gain*(m.alpha?2:1));this.ate[m.name]=(this.ate[m.name]||0)+1;this.lvl=levelOf(this.size);
     this.applySize(false);player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.08+m.size*4);
     burst(m.pos.clone().setY(Math.max(.4,m.pos.y)),m.gold?0xffc83a:0xb8f24c,10+Math.min(30,m.size*6));
-    if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);say('You grew! Now: '+LEVELS[this.lvl][1],1800);if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();}}
+    if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);{const newTitle=LEVELS[this.lvl][1]!==LEVELS[before][1];const nxt=this.unlocked<TIERS.length&&this.lvl+1===this.orbLevel();say(newTitle?`Level ${this.lvl+1}! You are now ${LEVELS[this.lvl][1]}!`:`Level ${this.lvl+1}!`+(nxt?' A power orb is coming...':''),1800);}if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();}}
     else if(m.size>this.size*.6)say('Yum! '+m.name,700);},
   relation(m){const r=m.size/this.size;return r<.8?'prey':r<=1.25?'equal':'danger';},
   update(dt){const p=player,s=this.size;this.time+=dt;
@@ -260,7 +302,8 @@ const Grow={name:'Open World',
       if((dist>70+s*5&&!m.alpha)||dist>220+s*8||(m.size<s*.18&&dist>22+s*3)){this.drop(m);}}
     this.mobs=this.mobs.filter(m=>m.alive);
     const want=38+Math.min(14,Math.floor(s*2));if(this.mobs.length<want&&(this.buildQ<=0||Math.random()<.3))this.spawn(false);
-    this.alphaT-=dt;if(this.alphaT<=0&&s>=1.5&&!this.mobs.some(m=>m.alpha)){this.alphaT=rand(50,80);this.spawnAlpha();}
+    this.newTierT=Math.max(0,(this.newTierT||0)-dt);this.orbTick(dt);
+    this.alphaT-=dt;if(this.alphaT<=0&&s>=1.5&&this.unlocked>3&&!this.mobs.some(m=>m.alpha)){this.alphaT=rand(50,80);this.spawnAlpha();}
     if(p.hp<=0)return this.die();
     this.grass.radius=Math.min(70,15+s*3);this.grass.scale=Math.min(3.2,.85+s*.14);
     chaseCam(V(p.pos.x,p.pos.y+(s-1)*.35,p.pos.z),3+s*2.6,1.3+s*1.7,dt);
@@ -269,8 +312,8 @@ const Grow={name:'Open World',
     const k=core.scene.userData.key;if(k&&k.shadow){const f=Math.max(1,s*.7);k.position.set(p.pos.x+8*f,p.pos.y+14*f,p.pos.z+6*f);k.target.position.copy(p.pos);
       const ext=Math.round(10+s*6);const c=k.shadow.camera;if(c.right!==ext){c.left=c.bottom=-ext;c.right=c.top=ext;c.far=60*f+ext*2;c.updateProjectionMatrix();}}
     const lo=LEVELS[this.lvl][0],hi=this.lvl<LEVELS.length-1?LEVELS[this.lvl+1][0]:MAXSIZE+1;
-    $('#hudMain').innerHTML=`<b>${LEVELS[this.lvl][1]}</b><small>size ${s.toFixed(1)}</small>`;
-    $('#hudSub').innerHTML=`<span class="grow"><i style="width:${s>=MAXSIZE?100:Math.min(100,(s-lo)/(hi-lo)*100)}%"></i></span><span class="lives">${'❤'.repeat(this.lives)}<span class="dim">${'❤'.repeat(3-this.lives)}</span></span>`;
+    $('#hudMain').innerHTML=`<b>Level ${this.lvl+1}</b><small>${LEVELS[this.lvl][1]} · size ${s.toFixed(1)}</small>`;
+    $('#hudSub').innerHTML=`<span class="grow"><i style="width:${s>=MAXSIZE?100:Math.min(100,(s-lo)/(hi-lo)*100)}%"></i></span><span class="lives">${'❤'.repeat(this.lives)}<span class="dim">${'❤'.repeat(3-this.lives)}</span></span>${this.orb?`<span class="orbT">🔮 ${Math.ceil(this.orb.t)}s</span>`:''}`;
     this.radar();
     hpBar(p.hp/p.maxHp,null);},
   die(){const p=player;if(this.lives>1){this.lives--;const by=this.killer?this.killer.name:'a bigger creature';
@@ -291,8 +334,10 @@ const Grow={name:'Open World',
       const rx=(dx*cs-dz*sn)/d*k*rad,ry=(dx*sn+dz*cs)/d*k*rad,rel=this.relation(m);
       x.fillStyle=rel==='prey'?'#7cff6a':rel==='equal'?'#ffc83a':'#ff4a3a';const r=Math.max(2,Math.min(7,2+m.size/s*2));
       x.beginPath();x.arc(cx+rx,cy+ry,r,0,6.283);x.fill();if(m.alpha){x.font='13px sans-serif';x.textAlign='center';x.fillText('👑',cx+rx,cy+ry-6);}}
+    if(this.orb){const o=this.orb.obj.position,dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,d/range);const rx=(dx*cs-dz*sn)/d*k*rad,ry=(dx*sn+dz*cs)/d*k*rad;
+      const pu=1+Math.sin(T*6)*.25;x.fillStyle='#c08aff';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(cx+rx,cy+ry-7*pu);x.lineTo(cx+rx+6*pu,cy+ry);x.lineTo(cx+rx,cy+ry+7*pu);x.lineTo(cx+rx-6*pu,cy+ry);x.closePath();x.fill();x.stroke();}
     x.fillStyle='#fff';x.beginPath();x.moveTo(cx,cy-6);x.lineTo(cx+4.5,cy+5);x.lineTo(cx-4.5,cy+5);x.closePath();x.fill();},
-  spawnAlpha(){const pe=this.pool.filter(q=>!q.used)[0];if(!pe)return;const before=this.mobs.length;const save=this.pickSize;this.pickSize=()=>clamp(this.size*rand(1.6,2.2),2.5,95);this._forceCr=true;this.spawn(false);this._forceCr=false;this.pickSize=save;
+  spawnAlpha(){if(!this.pool.some(q=>!q.used))return;const before=this.mobs.length;this._alphaSize=()=>clamp(this.size*rand(1.6,2.2),2.5,95);this._forceCr=true;this.spawn(false);this._forceCr=false;this._alphaSize=null;
     const m=this.mobs[this.mobs.length-1];if(!m||!m.cr||this.mobs.length===before){return;}m.alpha=true;m.name='Alpha '+m.name;m.maxHp*=1.8;m.hp=m.maxHp;m.speed*=1.1;
     const hs=headSpot(m.cr),c=crown();c.scale.setScalar(hs.w/.4);c.position.set(hs.x,hs.y+hs.w*.3,0);m.cr.root.add(c);m.crown=c;say('👑 An '+m.name+' has appeared! Beat it for a big boost!',3000);},
   lose(){const s=this.size,b=load(BEST.world)||0,nb=s>b;if(nb)store(BEST.world,+s.toFixed(1));
