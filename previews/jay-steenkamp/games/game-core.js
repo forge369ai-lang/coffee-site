@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import * as E from './creature3d.js?v=17';
 export {THREE,E};
-import * as ENVM from './env.js?v=2';
+import * as ENVM from './env.js?v=3';
 export const env=ENVM;
 // ground height under any point (flat unless a mode sets rolling ground)
 export let gy=(x,z)=>0;

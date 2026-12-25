@@ -187,7 +187,7 @@ function cardsGeo(centres,cardSize,perClump,spread){const pos=[],nor=[],uv=[],id
       idx.push(base,base+1,base+2,base,base+2,base+3);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;}
 
-export function niceTree(h,opts){opts=opts||{};const M=mats(),w=new THREE.Group(),lean=new THREE.Vector3((R_()-.5)*.12,1,(R_()-.5)*.12);
+function buildTree(h,opts){opts=opts||{};const M=mats(),w=new THREE.Group(),lean=new THREE.Vector3((R_()-.5)*.12,1,(R_()-.5)*.12);
   const pts=[];const N=8;for(let i=0;i<=N;i++){const k=i/N;pts.push(new THREE.Vector3(lean.x*k*h+Math.sin(k*3+h)*h*.015,k*h*.72,lean.z*k*h+Math.cos(k*2.5+h)*h*.015));}
   const r0=h*.055;const trunk=new THREE.Mesh(trunkGeo(pts,r0,r0*.35,10,1.2),M.bark);w.add(trunk);
   // roots
@@ -215,18 +215,18 @@ const _rockGeos=[];
 export function niceRock(s){const M=mats();if(_rockGeos.length<6)_rockGeos.push(rockGeo(_rockGeos.length+1));const g=_rockGeos[Math.floor(R_()*_rockGeos.length)];
   const m=new THREE.Mesh(g,M.rock);m.scale.set(s*(.9+R_()*.3),s,s*(.9+R_()*.3));m.rotation.y=R_()*6.28;m.castShadow=m.receiveShadow=true;return m;}
 
-export function niceFern(s){const M=mats(),w=new THREE.Group(),nf=10+Math.floor(R_()*5);
+function buildFern(s){const M=mats(),w=new THREE.Group(),nf=10+Math.floor(R_()*5);
   for(let i=0;i<nf;i++){const L=.9+R_()*.5,W=.3,g=new THREE.PlaneGeometry(W,L,1,6);g.translate(0,L/2,0);const p=g.attributes.position;
     for(let k=0;k<p.count;k++){const y=p.getY(k),t=y/L;p.setXYZ(k,p.getX(k)*(1-t*.2),y*(1-t*.35),-t*t*L*.55);}g.computeVertexNormals();
     const n=g.attributes.normal;for(let k=0;k<n.count;k++)n.setXYZ(k,n.getX(k)*.4,1,n.getZ(k)*.4);
     const m=new THREE.Mesh(g,M.fern);m.rotation.y=i/nf*6.28+R_()*.3;m.rotation.x=-.25-R_()*.35;m.castShadow=true;w.add(m);}
   w.scale.setScalar(s||1);return w;}
 
-export function bush(s){const M=mats(),w=new THREE.Group();const cl=[];const n=3+Math.floor(R_()*3);for(let i=0;i<n;i++){const a=R_()*6.28,r=R_()*.5;cl.push({p:new THREE.Vector3(Math.cos(a)*r,.45+R_()*.3,Math.sin(a)*r),s:.8+R_()*.4});}
+function buildBush(s){const M=mats(),w=new THREE.Group();const cl=[];const n=3+Math.floor(R_()*3);for(let i=0;i<n;i++){const a=R_()*6.28,r=R_()*.5;cl.push({p:new THREE.Vector3(Math.cos(a)*r,.45+R_()*.3,Math.sin(a)*r),s:.8+R_()*.4});}
   const m=new THREE.Mesh(cardsGeo(cl,.75,12,.55),M.bush);m.castShadow=true;m.receiveShadow=true;w.add(m);w.scale.setScalar(s||1);return w;}
 
 const FLOWER_COLS=[0xffffff,0xffd84a,0xff7aa8,0xb08cff,0xff8a4a];
-export function flowers(s){const M=mats(),w=new THREE.Group(),col=new THREE.Color(FLOWER_COLS[Math.floor(R_()*FLOWER_COLS.length)]);const n=5+Math.floor(R_()*6);
+function buildFlowers(s,ci){const M=mats(),w=new THREE.Group(),col=new THREE.Color(FLOWER_COLS[ci]);const n=5+Math.floor(R_()*6);
   const pos=[],uv=[],cc=[],idx=[],sp=[],v=new THREE.Vector3();
   for(let i=0;i<n;i++){const a=R_()*6.28,r=R_()*.5,x=Math.cos(a)*r,z=Math.sin(a)*r,h=.25+R_()*.25,sz=.13+R_()*.06;
     sp.push(new THREE.Vector3(x,0,z),new THREE.Vector3(x,h,z));
@@ -290,3 +290,15 @@ export function dustPuff(scene,pos,size,color){const n=6,g=new THREE.BufferGeome
   g.setAttribute('position',new THREE.BufferAttribute(P,3));const m=new THREE.PointsMaterial({map:dotTex(),color:color||0xc9b48a,size:size*.9,transparent:true,opacity:.5,depthWrite:false});const pts=new THREE.Points(g,m);pts.userData.dynamic=true;scene.add(pts);
   let age=0;pts.userData.tick=dt=>{age+=dt;const a=g.attributes.position;for(let i=0;i<n;i++){V[i].multiplyScalar(Math.pow(.15,dt));a.setXYZ(i,a.getX(i)+V[i].x*dt,a.getY(i)+V[i].y*dt,a.getZ(i)+V[i].z*dt);}a.needsUpdate=true;m.opacity=.5*(1-age/.7);m.size=size*(.9+age*1.5);if(age>.7){scene.remove(pts);g.dispose();m.dispose();return true;}return false;};
   return pts;}
+
+/* Templates: each plant is built a handful of times and then copied and scaled.
+   Copies share their geometry, which makes building the world many times faster. */
+const _tpl={};
+function fromTpl(key,n,make,scale){const list=_tpl[key]||(_tpl[key]=[]);let t;if(list.length<n){t=make();list.push(t);}else t=list[Math.floor(R_()*list.length)];
+  const c=t.clone(true);c.scale.multiplyScalar(scale);return c;}
+const TREE_SIZES=[2.5,7,16,40,85];
+export function niceTree(h,opts){opts=opts||{};let b=TREE_SIZES[0];for(const v of TREE_SIZES)if(Math.abs(Math.log(v/h))<Math.abs(Math.log(b/h)))b=v;
+  return fromTpl('tree'+b+(opts.autumn?'a':''),4,()=>buildTree(b,opts),h/b);}
+export function niceFern(s){return fromTpl('fern',5,()=>buildFern(1),s||1);}
+export function bush(s){return fromTpl('bush',5,()=>buildBush(1),s||1);}
+export function flowers(s){const ci=Math.floor(R_()*FLOWER_COLS.length);return fromTpl('fl'+ci,2,()=>buildFlowers(1,ci),s||1);}

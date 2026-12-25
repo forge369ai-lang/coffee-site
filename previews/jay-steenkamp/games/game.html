@@ -64,10 +64,15 @@ body.playing #hud{display:block}
 #pauseBtn{pointer-events:auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(10,24,15,.72);font-size:18px}
 #radar{position:absolute;display:none;right:max(12px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 118px);width:110px;height:110px}
 body[data-mode=world] #radar{display:block}
+#loading{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1f3a26,#0b160f 70%)}
+#loading[hidden]{display:none}#loading .ldBox{text-align:center;color:#e8f5d0;font-weight:700;font-size:18px}
+#loading .ldEgg{display:flex;gap:10px;justify-content:center;margin-bottom:14px}#loading .ldEgg i{width:16px;height:16px;border-radius:50%;background:var(--lime,#b8f24c);animation:ldHop .9s ease-in-out infinite}
+#loading .ldEgg i:nth-child(2){animation-delay:.15s;background:var(--amber,#ffc83a)}#loading .ldEgg i:nth-child(3){animation-delay:.3s;background:#ff8a5a}
+@keyframes ldHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
 #hudSub .orbT{display:block;font-size:13px;font-weight:700;color:#d8b0ff;text-shadow:0 0 8px #9a4dff}
 #hudSub .lives{display:block;text-align:center;font-size:13px;letter-spacing:1px;color:#ff8a7a}#hudSub .lives .dim{opacity:.25}
 .atelist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.atelist span{background:#1a3324;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--ink)}
-#say{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font-family:Bungee,sans-serif;font-size:clamp(20px,4vw,32px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:.25s;white-space:nowrap}
+#say{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font-family:Bungee,sans-serif;font-size:clamp(20px,4vw,32px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:.25s;white-space:normal;width:max-content;max-width:min(92vw,760px);text-align:center;line-height:1.15}
 #say.show{opacity:1;transform:translate(-50%,0)}
 body.nv #game{filter:saturate(.6) hue-rotate(40deg) brightness(1.15)}
 
@@ -106,6 +111,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <body>
 <canvas id="game" aria-label="Game view"></canvas>
 
+<div id="loading" hidden><div class="ldBox"><div class="ldEgg"><i></i><i></i><i></i></div><p id="loadMsg">Loading…</p></div></div>
 <section id="menu">
   <div class="mtop"><a href="/games">← All games</a><a href="/games/creature-lab">🧪 Creature Lab</a></div>
   <h1>Creature Game</h1>
@@ -147,7 +153,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=26"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=27"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

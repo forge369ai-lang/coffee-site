@@ -1,12 +1,12 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=23';
-import * as core from './game-core.js?v=23';
-import * as BUGS from './bugs.js?v=2';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=24';
+import * as core from './game-core.js?v=24';
+import * as BUGS from './bugs.js?v=3';
 const sc=()=>core.scene;
-function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
+function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
-  const cells=new Map();for(const o of roots){const d=Math.hypot(o.position.x,o.position.z);const c=d<95?cell:d<210?cell*2.5:cell*4.5;
+  const cells=new Map();for(const o of roots){const d=Math.hypot(o.position.x,o.position.z);const c=d<95?cell:d<210?cell*2.2:cell*3.6;
     const k=c+':'+Math.floor(o.position.x/c)+','+Math.floor(o.position.z/c);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o);}
   for(const list of cells.values())sc().add(bakeStatic(list));}
 
@@ -158,7 +158,7 @@ function wildCreature(sp){const c=E.defaultCharacter(sp);const pal=['#e63b2e','#
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}
 const Grow={name:'Open World',
   setup(){newScene('day');const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
-    const H=this.H=core.env.worldHeight(R);core.setGround(H);sc().add(core.env.terrain(R+170,H,{hscale:6}));this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
+    const H=this.H=core.env.worldHeight(R);core.setGround(H);sc().add(core.env.terrain(R+170,H,{hscale:6,rings:core.isLowPower?80:110,segs:core.isLowPower?150:200}));this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
     this.size=.6;this.lvl=0;this.legend=false;
     // the forest gets bigger the further out you go: small stuff in the middle, giant trees and boulders at the edge
     for(let i=0;i<70;i++){const a=i/70*Math.PI*2,r=R+rand(6,30);const o=Math.random()<.5?rock(rand(18,40)):tree(rand(60,110));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);o.rotation.y=Math.random()*6;sc().add(o);}
@@ -198,7 +198,7 @@ const Grow={name:'Open World',
     this.applySize(true);camera.position.set(0,3,5);
     const me=this;
     this.ctx={targets:()=>this.mobs.filter(m=>m.alive),pull:(c,r)=>{for(const m of this.mobs)if(m.alive&&m.size<this.size*.5&&m.pos.distanceTo(c.pos)<r*this.scaleK())m.pos.lerp(c.pos,.8);}};
-    this.grass=core.env.makeGrass(sc(),{count:core.isLowPower?3200:6000,radius:16,height:H});sc().userData.grass=this.grass;sc().userData.grassAt=()=>player.pos;
+    this.grass=core.env.makeGrass(sc(),{count:core.isLowPower?2600:4800,radius:16,height:H});sc().userData.grass=this.grass;sc().userData.grassAt=()=>player.pos;
     addLife({butterflies:16,birds:7,motes:70,height:H},()=>[player.pos,this.size]);
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='world';
     for(let i=0;i<40;i++)this.spawn(true);
@@ -206,8 +206,13 @@ const Grow={name:'Open World',
   scaleK(){return this.size;},
   // build the wild creatures of a tier once and reuse them
   addPool(tier){if(!tier.species)return;const list=tier.species.slice().sort(()=>Math.random()-.5);const n=Math.min(4,Math.max(3,list.length));
-    for(let i=0;i<n;i++){const sp=list[i%list.length];const c=new Creature(wildCreature(sp),{size:1.9});c.pos.set(0,-50,0);sc().add(c.root);c.root.visible=false;this.pool.push({c,used:false,tier:tier.key,name:E.SPECIES[sp].name});}
-    try{renderer.compile(sc(),camera);}catch(e){}},
+    for(let i=0;i<n;i++){const sp=list[i%list.length];const c=new Creature(wildCreature(sp),{size:1.9});c.pos.set(0,-50,0);sc().add(c.root);c.root.visible=false;this.pool.push({c,used:false,ready:false,tier:tier.key,name:E.SPECIES[sp].name});}
+    // prepare their shaders in the background; they join the world once ready, so collecting an orb doesn't freeze the game
+    const fresh=this.pool.filter(q=>!q.ready);const done=()=>fresh.forEach(q=>q.ready=true);
+    if(renderer.compileAsync){const tmp=new THREE.Scene();tmp.fog=sc().fog;sc().traverse(o=>{if(o.isLight){const l=o.clone();tmp.add(l);if(l.target){tmp.add(l.target);}}});
+      for(const q of fresh){q.c.root.visible=true;tmp.add(q.c.root);}
+      const back=()=>{for(const q of fresh){q.c.root.visible=false;if(mode===Grow)sc().add(q.c.root);}done();};
+      renderer.compileAsync(tmp,camera).then(back,back);}else{try{renderer.compile(sc(),camera);}catch(e){}done();}},
   /* ---------- power orb ---------- */
   orbLevel(){return ORB_LEVELS[this.unlocked-1];},
   placeOrb(){const p=player,s=this.size;let x=0,z=0;for(let k=0;k<30;k++){const a=Math.random()*6.283,d=rand(14,26)*Math.max(1,Math.pow(s,.75));x=p.pos.x+Math.cos(a)*d;z=p.pos.z+Math.sin(a)*d;
@@ -247,7 +252,7 @@ const Grow={name:'Open World',
     let size=this._alphaSize?this._alphaSize():this.pickSize(tier);let m;
     const beetleCols=[0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a,0x6a1a1a];
     const cartoonSpider=tier.key==='spider'&&BUGS.hasBug('spider')&&!this._forceCr&&Math.random()<.7;
-    if(tier.species&&!cartoonSpider){const pe=this.pool.filter(q=>!q.used&&q.tier===tier.key)[0];
+    if(tier.species&&!cartoonSpider){const pe=this.pool.filter(q=>!q.used&&q.ready!==false&&q.tier===tier.key)[0];
       if(pe){pe.used=true;const c=pe.c;c.root.visible=true;c.root.scale.setScalar(size/1.9);c.vel.set(0,0,0);c.setFacingNow(rand(-1,1),rand(-1,1));m={kind:'creature',obj:c.root,cr:c,pe,name:pe.name};}
       else{if(this._forceCr)return;tier=TIERS[Math.floor(Math.random()*Math.min(3,this.unlocked))];size=this.pickSize(tier);}}
     if(!m){const pickV=o=>{const k=Object.keys(o);return k[Math.floor(Math.random()*k.length)];};
@@ -295,7 +300,8 @@ const Grow={name:'Open World',
       m.pos.addScaledVector(v,dt);const l=Math.hypot(m.pos.x,m.pos.z);if(l>this.R-1){m.pos.x*=(this.R-1)/l;m.pos.z*=(this.R-1)/l;m.wander+=Math.PI;}
       if(v.lengthSq()>.01){if(m.cr){m.cr.face(v.x,v.z);}else m.obj.rotation.y=Math.atan2(-v.z,v.x);}
       if(m.kind==='beetle'||m.kind==='spider'||(m.cr&&!(dist<42+s*5)))m.pos.y=this.H(m.pos.x,m.pos.z);
-      const vis=dist<42+s*5;m.obj.visible=vis;
+      // only draw things big enough to see from here; only bigger bugs cast shadows
+      const vis=dist<Math.min(42+s*5,10+m.size*55);m.obj.visible=vis;if(m.bug&&vis)m.bug.setShadow(m.size>s*.55&&dist<20+s*6);
       if(m.cr&&vis)m.cr.update(dt,T,Math.min(1,v.length()/m.speed));
       else if(m.bug){if(vis&&dist<26+s*6)m.bug.update(dt,Math.min(1,v.length()/m.speed),T);}
       else if(m.kind==='beetle'){const legs=m.obj.getObjectByName('legs');if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;}
@@ -317,7 +323,7 @@ const Grow={name:'Open World',
     this.grass.radius=Math.min(70,15+s*3);this.grass.scale=Math.min(3.2,.85+s*.14);
     chaseCam(V(p.pos.x,p.pos.y+(s-1)*.35,p.pos.z),3+s*2.6,1.3+s*1.7,dt);
     const fNear=30+s*3,fFar=120+s*11;const fog=core.scene.fog;fog.near+=(fNear-fog.near)*Math.min(1,dt*2);fog.far+=(fFar-fog.far)*Math.min(1,dt*2);
-    const cf=Math.max(300,fog.far+40);if(Math.abs(camera.far-cf)>5){camera.far=cf;camera.updateProjectionMatrix();}
+    const cf=fog.far*1.08+10;if(Math.abs(camera.far-cf)>cf*.04){camera.far=cf;camera.updateProjectionMatrix();} // nothing past the fog is visible, so don't draw it
     const k=core.scene.userData.key;if(k&&k.shadow){const f=Math.max(1,s*.7);k.position.set(p.pos.x+8*f,p.pos.y+14*f,p.pos.z+6*f);k.target.position.copy(p.pos);
       const ext=Math.round(10+s*6);const c=k.shadow.camera;if(c.right!==ext){c.left=c.bottom=-ext;c.right=c.top=ext;c.far=60*f+ext*2;c.updateProjectionMatrix();}}
     const lo=LEVELS[this.lvl][0],hi=this.lvl<LEVELS.length-1?LEVELS[this.lvl+1][0]:MAXSIZE+1;
@@ -346,7 +352,7 @@ const Grow={name:'Open World',
     if(this.orb){const o=this.orb.obj.position,dx=o.x-p.pos.x,dz=o.z-p.pos.z,d=Math.hypot(dx,dz)||1,k=Math.min(1,d/range);const rx=(dx*cs-dz*sn)/d*k*rad,ry=(dx*sn+dz*cs)/d*k*rad;
       const pu=1+Math.sin(T*6)*.25;x.fillStyle='#c08aff';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(cx+rx,cy+ry-7*pu);x.lineTo(cx+rx+6*pu,cy+ry);x.lineTo(cx+rx,cy+ry+7*pu);x.lineTo(cx+rx-6*pu,cy+ry);x.closePath();x.fill();x.stroke();}
     x.fillStyle='#fff';x.beginPath();x.moveTo(cx,cy-6);x.lineTo(cx+4.5,cy+5);x.lineTo(cx-4.5,cy+5);x.closePath();x.fill();},
-  spawnAlpha(){if(!this.pool.some(q=>!q.used))return;const before=this.mobs.length;this._alphaSize=()=>clamp(this.size*rand(1.6,2.2),2.5,95);this._forceCr=true;this.spawn(false);this._forceCr=false;this._alphaSize=null;
+  spawnAlpha(){if(!this.pool.some(q=>!q.used&&q.ready!==false))return;const before=this.mobs.length;this._alphaSize=()=>clamp(this.size*rand(1.6,2.2),2.5,95);this._forceCr=true;this.spawn(false);this._forceCr=false;this._alphaSize=null;
     const m=this.mobs[this.mobs.length-1];if(!m||!m.cr||this.mobs.length===before){return;}m.alpha=true;m.name='Alpha '+m.name;m.maxHp*=1.8;m.hp=m.maxHp;m.speed*=1.1;
     const hs=headSpot(m.cr),c=crown();c.scale.setScalar(hs.w/.4);c.position.set(hs.x,hs.y+hs.w*.3,0);m.cr.root.add(c);m.crown=c;say('👑 An '+m.name+' has appeared! Beat it for a big boost!',3000);},
   lose(){const s=this.size,b=load(BEST.world)||0,nb=s>b;if(nb)store(BEST.world,+s.toFixed(1));
@@ -468,12 +474,24 @@ function hpBar(a,b){$('#hpMe i').style.width=(Math.max(0,a)*100)+'%';$('#hpOpp')
 
 /* ================= flow ================= */
 const MODES={runner:Runner,world:Grow,hunt:Hunt,battle:Battle};
-function startMode(key){
+// Building the world and preparing its shaders happens behind a loading screen, so the game is smooth once you can move
+const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+const LOAD_LINES={world:'Growing the forest…',runner:'Clearing the trail…',hunt:'Waking up the bugs…',battle:'Building the arena…'};
+async function startMode(key){
   if(!char){location.href='/games/creature-lab';return;}
-  clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;slowT=0;
-  $('#hudSub').classList.remove('warn');hpBar(1,null);mode.setup();setSkillButtons(player);
-  document.body.classList.add('playing');$('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
-  $('#hpMe .nm').textContent=char.name||E.SPECIES[char.species].name;
+  if(state==='loading')return;state='loading';
+  const ld=$('#loading');if(ld){$('#loadMsg').textContent=LOAD_LINES[key]||'Loading…';ld.hidden=false;}
+  $('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
+  await nextFrame();await nextFrame();
+  try{
+    clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;slowT=0;
+    $('#hudSub').classList.remove('warn');hpBar(1,null);mode.setup();setSkillButtons(player);
+    $('#hpMe .nm').textContent=char.name||E.SPECIES[char.species].name;
+    // let the graphics card prepare every material now (in parallel where the phone supports it), then draw once to warm up shadows
+    if(renderer.compileAsync){try{await Promise.race([renderer.compileAsync(core.scene,camera),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
+    await nextFrame();renderer.render(core.scene,camera);await nextFrame();
+  }finally{if(ld)ld.hidden=true;}
+  document.body.classList.add('playing');
   state='play';consume();
 }
 function showResult(title,html){state='result';$('#resTitle').textContent=title;$('#resBody').innerHTML=html;$('#result').hidden=false;document.body.classList.remove('playing');}
@@ -514,7 +532,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
   core.env.envTick(T,camera,core.scene);{const ud=core.scene.userData;if(ud.life&&ud.lifeAt){const [c,sz]=ud.lifeAt();ud.life.update(T,c,sz);}
     if(state==='play'&&player){const pp=player.pos;if(ud.lastP){const mv=Math.hypot(pp.x-ud.lastP.x,pp.z-ud.lastP.z);ud.dustT=(ud.dustT||0)-dt;if(player.onGround&&mv>dt*1.5*player.root.scale.x&&ud.dustT<=0){ud.dustT=.14;const s=player.root.scale.x*player.scale*1.4;(ud.puffs||(ud.puffs=[])).push(core.env.dustPuff(core.scene,pp.clone().addScaledVector(player.facing,-player.radius*.6),Math.max(.25,s*.25)));}}ud.lastP=pp.clone();}
     if(ud.puffs)ud.puffs=ud.puffs.filter(p=>!p.userData.tick(dt));}if(core.scene.userData.grass&&core.scene.userData.grassAt){const g=core.scene.userData.grassAt();core.scene.userData.grass.update(g.x,g.z);}
-  renderer.render(core.scene,camera);requestAnimationFrame(frame);}
+  if(state!=='loading')renderer.render(core.scene,camera);requestAnimationFrame(frame);}
 addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.detail)showcase();});
 renderMenu();showcase();requestAnimationFrame(frame);
 window.__game={core,renderer,startMode,get player(){return player;},get mode(){return mode;},input};

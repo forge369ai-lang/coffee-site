@@ -62,7 +62,9 @@ export function makeBug(kind,size,variant){const B=BANK[kind];if(!B)return null;
   mixer.update(Math.random()*2);
   let one=null,oneEnd=0,mw=0,lastT=null,blinkAt=1+Math.random()*3,blinkT=-1,hurtT=0;
   const morph=body&&body.morphTargetDictionary?body:null;
+  let shadow=null;
   const api={obj,kind,
+    setShadow(on){if(on===shadow)return;shadow=on;inner.traverse(o=>{if(o.isMesh)o.castShadow=on;});},
     play(n,t){const a=act[n];if(!a)return;if(one&&one!==a)one.fadeOut(.08);a.reset().setEffectiveWeight(1).fadeIn(.06).play();one=a;oneEnd=(t||0)+a.getClip().duration*.95;},
     hurt(t){api.play('hurt',t);hurtT=(t||0)+.5;},
     update(dt,mv,t){dt=Math.min(.1,dt);mw+=((mv>.15?1:0)-mw)*Math.min(1,dt*8);
