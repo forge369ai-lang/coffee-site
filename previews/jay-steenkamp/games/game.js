@@ -2,6 +2,7 @@ import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCr
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
   addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=23';
 import * as core from './game-core.js?v=23';
+import * as BUGS from './bugs.js?v=1';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
@@ -131,7 +132,7 @@ const Runner={name:'Endless Runner',
 };
 
 function makeEnemy(obj,hp,radius){const e={obj,pos:obj.position,hp,maxHp:hp,radius,alive:true,stun:0,knockV:null,
-  hit(d,from,kind,cont){if(!this.alive)return;this.hp-=d;if(!cont)this.flash=.15;if(this.hp<=0){this.alive=false;burst(this.pos.clone().setYg(.5),0xb8f24c,24);sc().remove(this.obj);if(this.onDie)this.onDie();}},
+  hit(d,from,kind,cont){if(!this.alive)return;this.hp-=d;if(!cont){this.flash=.15;if(this.bug)this.bug.hurt(T);}if(this.hp<=0){this.alive=false;burst(this.pos.clone().setYg(.5),0xb8f24c,24);sc().remove(this.obj);if(this.onDie)this.onDie();}},
   stunFor(t){this.stun=Math.max(this.stun,t);},knock(dir,f){this.knockV=dir.clone().setY(0).normalize().multiplyScalar(f);}};return e;}
 /* ================= MODE: open world (eat and grow) ================= */
 function headSpot(c){const r=c.root,ry=r.rotation.y,sc0=r.scale.x;r.rotation.y=0;r.scale.setScalar(1);const pp=r.position.clone();r.position.set(0,0,0);r.updateMatrixWorld(true);
@@ -245,19 +246,22 @@ const Grow={name:'Open World',
     let tier=forceTier||this.pickTier();if(this._forceCr){const ct=TIERS.slice(0,this.unlocked).filter(t=>t.species);tier=ct[Math.floor(Math.random()*ct.length)]||tier;}
     let size=this._alphaSize?this._alphaSize():this.pickSize(tier);let m;
     const beetleCols=[0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a,0x6a1a1a];
-    if(tier.species){const pe=this.pool.filter(q=>!q.used&&q.tier===tier.key)[0];
+    const cartoonSpider=tier.key==='spider'&&BUGS.hasBug('spider')&&!this._forceCr&&Math.random()<.7;
+    if(tier.species&&!cartoonSpider){const pe=this.pool.filter(q=>!q.used&&q.tier===tier.key)[0];
       if(pe){pe.used=true;const c=pe.c;c.root.visible=true;c.root.scale.setScalar(size/1.9);c.vel.set(0,0,0);c.setFacingNow(rand(-1,1),rand(-1,1));m={kind:'creature',obj:c.root,cr:c,pe,name:pe.name};}
       else{if(this._forceCr)return;tier=TIERS[Math.floor(Math.random()*Math.min(3,this.unlocked))];size=this.pickSize(tier);}}
-    if(!m){if(tier.key==='fly'){const o=fly();o.scale.setScalar(size/.32);m={kind:'fly',obj:o,name:'Fly',fly:true};}
-      else if(tier.key==='hopper'){const gold=Math.random()<.08;const o=cricket(gold);o.scale.setScalar(size/.32);m={kind:'cricket',obj:o,name:gold?'Golden Grasshopper':'Grasshopper',gold};}
-      else{const o=beetle(beetleCols[Math.floor(Math.random()*beetleCols.length)]);o.scale.setScalar(size/1.4);m={kind:'beetle',obj:o,name:'Beetle'};}}
+    if(!m){const pickV=o=>{const k=Object.keys(o);return k[Math.floor(Math.random()*k.length)];};
+      if(tier.key==='fly'){const b=BUGS.makeBug('fly',size);if(b)m={kind:'fly',obj:b.obj,bug:b,name:'Fly',fly:true};else{const o=fly();o.scale.setScalar(size/.32);m={kind:'fly',obj:o,name:'Fly',fly:true};}}
+      else if(tier.key==='hopper'){const gold=Math.random()<.08;const b=BUGS.makeBug('hopper',size,gold?'gold':'normal');if(b)m={kind:'cricket',obj:b.obj,bug:b,name:gold?'Golden Grasshopper':'Grasshopper',gold};else{const o=cricket(gold);o.scale.setScalar(size/.32);m={kind:'cricket',obj:o,name:gold?'Golden Grasshopper':'Grasshopper',gold};}}
+      else if(tier.key==='spider'){const v=['normal','normal','dark','orange'][Math.floor(Math.random()*4)];const b=BUGS.makeBug('spider',size,v);m={kind:'spider',obj:b.obj,bug:b,name:'Spider'};}
+      else{const v=['blue','purple','green','red'][Math.floor(Math.random()*4)];const b=BUGS.makeBug('beetle',size,v);if(b)m={kind:'beetle',obj:b.obj,bug:b,name:'Beetle'};else{const o=beetle(beetleCols[Math.floor(Math.random()*beetleCols.length)]);o.scale.setScalar(size/1.4);m={kind:'beetle',obj:o,name:'Beetle'};}}}
     m.size=size;m.pos=m.obj.position;m.pos.set(x,(m.fly?size*2.2:0)+this.H(x,z),z);m.alive=true;m.maxHp=Math.round(14*Math.pow(size,1.6)+6);m.hp=m.maxHp;
-    m.radius=size*.45;m.speed=(m.kind==='creature'?2.6:m.kind==='beetle'?2.2:m.fly?2.6:1.6)*(.6+.4*Math.sqrt(size));m.wander=Math.random()*6;m.atk=0;m.stun=0;m.aggro=0;m.hop=0;
+    m.radius=size*.45;m.speed=(m.kind==='creature'?2.6:m.kind==='beetle'||m.kind==='spider'?2.2:m.fly?2.6:1.6)*(.6+.4*Math.sqrt(size));m.wander=Math.random()*6;m.atk=0;m.stun=0;m.aggro=0;m.hop=0;
     m.hit=(d,from,kind,cont)=>this.hitMob(m,d,cont);m.stunFor=t=>{m.stun=Math.max(m.stun,t);};m.knock=(dir,f)=>{m.knockV=dir.clone().setY(0).normalize().multiplyScalar(f/Math.sqrt(Math.max(.5,m.size/this.size)));};
     const ring=new THREE.Mesh(this.ringGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.0,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;sc().add(ring);m.ring=ring;
     if(!m.cr)sc().add(m.obj);this.mobs.push(m);},
-  drop(m){m.alive=false;if(m.crown){m.cr.root.remove(m.crown);m.crown=null;}sc().remove(m.ring);m.ring.material.dispose();if(m.pe){m.pe.used=false;m.obj.visible=false;}else sc().remove(m.obj);},
-  hitMob(m,d,cont){if(!m.alive)return;m.hp-=d;m.aggro=4;if(!cont){m.flash=.15;}
+  drop(m){m.alive=false;if(m.crown){m.cr.root.remove(m.crown);m.crown=null;}sc().remove(m.ring);m.ring.material.dispose();if(m.pe){m.pe.used=false;m.obj.visible=false;}else{sc().remove(m.obj);if(m.bug)m.bug.dispose();}},
+  hitMob(m,d,cont){if(!m.alive)return;m.hp-=d;m.aggro=4;if(!cont){m.flash=.15;if(m.bug)m.bug.hurt(T);}
     if(m.hp<=0){this.eat(m);}},
   eat(m){this.drop(m);this.eaten++;if(player.model.userData.eat)player.model.userData.eat(T);
     const gain=Math.pow(m.size,1.5)*.16/Math.sqrt(this.size)*(m.gold?3:1);const before=this.lvl;this.size=Math.min(MAXSIZE,this.size+gain*(m.alpha?2:1));this.ate[m.name]=(this.ate[m.name]||0)+1;this.lvl=levelOf(this.size);
@@ -282,13 +286,14 @@ const Grow={name:'Open World',
         else{m.wander+=dt*rand(-.8,.8);v=V(Math.cos(m.wander),0,Math.sin(m.wander)).multiplyScalar(m.speed*.4);}
         v.multiplyScalar(es);}
       if(m.knockV){v.add(m.knockV);m.knockV.multiplyScalar(Math.pow(.02,dt));if(m.knockV.length()<.1)m.knockV=null;}
-      if(m.kind==='cricket'){m.hop-=dt;const hopping=m.hop>0;if(!hopping&&v.lengthSq()>.5&&Math.random()<dt*3)m.hop=.4;m.pos.y=this.H(m.pos.x,m.pos.z)+(hopping?Math.sin((m.hop/.4)*Math.PI)*m.size*1.8:0);if(!hopping&&v.lengthSq()>.5)v.multiplyScalar(.3);else v.multiplyScalar(2);}
+      if(m.kind==='cricket'){m.hop-=dt;const hopping=m.hop>0;if(!hopping&&v.lengthSq()>.5&&Math.random()<dt*3){m.hop=.4;if(m.bug)m.bug.play('jump',T);}m.pos.y=this.H(m.pos.x,m.pos.z)+(hopping?Math.sin((m.hop/.4)*Math.PI)*m.size*1.8:0);if(!hopping&&v.lengthSq()>.5)v.multiplyScalar(.3);else v.multiplyScalar(2);}
       if(m.fly){m.pos.y=this.H(m.pos.x,m.pos.z)+m.size*2.2+Math.sin(T*3+m.wander)*m.size*.5;m.obj.children.filter(c=>c.name==='wing').forEach(x=>x.rotation.y=Math.sin(T*60)*.6*x.userData.sd);}
       m.pos.addScaledVector(v,dt);const l=Math.hypot(m.pos.x,m.pos.z);if(l>this.R-1){m.pos.x*=(this.R-1)/l;m.pos.z*=(this.R-1)/l;m.wander+=Math.PI;}
       if(v.lengthSq()>.01){if(m.cr){m.cr.face(v.x,v.z);}else m.obj.rotation.y=Math.atan2(-v.z,v.x);}
-      if(m.kind==='beetle'||(m.cr&&!(dist<42+s*5)))m.pos.y=this.H(m.pos.x,m.pos.z);
+      if(m.kind==='beetle'||m.kind==='spider'||(m.cr&&!(dist<42+s*5)))m.pos.y=this.H(m.pos.x,m.pos.z);
       const vis=dist<42+s*5;m.obj.visible=vis;
       if(m.cr&&vis)m.cr.update(dt,T,Math.min(1,v.length()/m.speed));
+      else if(m.bug){if(vis&&dist<26+s*6)m.bug.update(dt,Math.min(1,v.length()/m.speed),T);}
       else if(m.kind==='beetle'){const legs=m.obj.getObjectByName('legs');if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;}
       if(m.flash>0){m.flash-=dt;}
       // ring indicator near the player
@@ -298,7 +303,7 @@ const Grow={name:'Open World',
       const touch=dist<p.radius+m.radius+.15&&Math.abs(m.pos.y-p.pos.y)<Math.max(p.height,m.size)+.3;
       if(touch&&m.size<s*.35){this.eat(m);continue;}
       if(touch&&rel!=='prey'&&m.atk<=0&&m.stun<=0&&(rel==='danger'||m.aggro>0)){m.atk=1.1;const dmg=p.damage(9*m.size/Math.sqrt(s),m);
-        if(dmg){p.knockV=d.clone().normalize().multiplyScalar(4+m.size);if(m.cr)m.cr.model.userData.flick(T);if(p.hp<=0){this.killer=m;return this.die();}}}
+        if(dmg){p.knockV=d.clone().normalize().multiplyScalar(4+m.size);if(m.cr)m.cr.model.userData.flick(T);if(m.bug)m.bug.play(m.kind==='spider'&&Math.random()<.4?'rear_up':'attack',T);if(p.hp<=0){this.killer=m;return this.die();}}}
       if((dist>70+s*5&&!m.alpha)||dist>220+s*8||(m.size<s*.18&&dist>22+s*3)){this.drop(m);}}
     this.mobs=this.mobs.filter(m=>m.alive);
     const want=38+Math.min(14,Math.floor(s*2));if(this.mobs.length<want&&(this.buildQ<=0||Math.random()<.3))this.spawn(false);
@@ -366,11 +371,11 @@ const Hunt={name:'Bug Hunt',
     this.ctx={targets:()=>this.enemies.filter(e=>e.alive),pull:(c,r)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<r)b.magnet=true;},
       blast:(c,range,kind,around)=>{for(const b of this.bugs){if(!b.alive)continue;const d=b.obj.position.clone().sub(c.pos);if(d.length()<range&&(around||d.setY(0).normalize().dot(c.facing)>.3))b.snap=true;}}};
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='hunt';say('Catch bugs! Bite the beetles!',2200);},
-  spawnBeetle(){const [x,z]=this.free(1);const b=beetle([0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a][Math.floor(Math.random()*4)]);b.position.set(x,0,z);sc().add(b);
-    const e=makeEnemy(b,45,.75);e.wander=Math.random()*6;e.atk=0;e.onDie=()=>{this.score+=40;say('Beetle beaten! +40',900);setTimeout(()=>{if(mode===Hunt&&state==='play')this.spawnBeetle();},7000);};this.enemies.push(e);},
-  addBug(){const r=Math.random();const type=r<.55?'cricket':r<.9?'fly':'golden';const o=type==='fly'?fly():cricket(type==='golden');
+  spawnBeetle(){const [x,z]=this.free(1);const bb=BUGS.makeBug('beetle',1.35,['blue','purple','green','red'][Math.floor(Math.random()*4)]);const b=bb?bb.obj:beetle([0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a][Math.floor(Math.random()*4)]);b.position.set(x,0,z);sc().add(b);
+    const e=makeEnemy(b,45,.75);e.bug=bb;e.wander=Math.random()*6;e.atk=0;e.onDie=()=>{this.score+=40;say('Beetle beaten! +40',900);setTimeout(()=>{if(mode===Hunt&&state==='play')this.spawnBeetle();},7000);};this.enemies.push(e);},
+  addBug(){const r=Math.random();const type=r<.55?'cricket':r<.9?'fly':'golden';const bb=type==='fly'?BUGS.makeBug('fly',.34):BUGS.makeBug('hopper',.32,type==='golden'?'gold':'normal');const o=bb?bb.obj:(type==='fly'?fly():cricket(type==='golden'));
     const [bx,bz]=this.free(.3);o.position.set(bx,type==='fly'?rand(.6,1.3):0,bz);sc().add(o);
-    this.bugs.push({type,obj:o,alive:true,t:Math.random()*3,hop:0,tgt:o.position.clone(),pts:type==='fly'?20:type==='golden'?50:10});},
+    this.bugs.push({type,obj:o,bug:bb,alive:true,t:Math.random()*3,hop:0,tgt:o.position.clone(),pts:type==='fly'?20:type==='golden'?50:10});},
   update(dt){const p=player;this.time-=dt;if(this.time<=0)return this.end();
     const catchR=p.radius+(p.has('dash')?.9:.55);
     const moving=standardMove(p,dt,this.ctx,this.obs,this.R);followYaw(p,moving,dt);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
@@ -380,18 +385,19 @@ const Hunt={name:'Bug Hunt',
       if(e.stun<=0){if(dist<7*p.detect&&!p.has('camo'))v=d.normalize().multiplyScalar(2.8*esl);else{e.wander+=dt*.6;v=V(Math.cos(e.wander),0,Math.sin(e.wander*1.3)).multiplyScalar(1.1*esl);}}
       if(e.knockV){v.add(e.knockV);e.knockV.multiplyScalar(Math.pow(.02,dt));if(e.knockV.length()<.1)e.knockV=null;}
       e.pos.addScaledVector(v,dt);if(v.lengthSq()>.01)e.obj.rotation.y=Math.atan2(-v.z,v.x);collide({pos:e.pos,radius:e.radius},this.obs,this.R);
-      if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;e.obj.scale.setScalar(e.flash>0?1.15:1);e.flash=Math.max(0,(e.flash||0)-dt);
-      if(dist<e.radius+p.radius&&e.atk<=0&&e.stun<=0&&p.pos.y<.8&&!p.has('armour')&&!p.has('dash')&&p.inv<=0){e.atk=1.2;this.score=Math.max(0,this.score-15);p.stun=.6;p.inv=1;p.knockV=d.clone().normalize().multiplyScalar(-5);say('Beetle pinch! -15',900);}}
+      if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;if(e.bug)e.bug.update(dt,Math.min(1,v.length()/2.8),T);e.obj.scale.setScalar(e.flash>0?1.15:1);e.flash=Math.max(0,(e.flash||0)-dt);
+      if(dist<e.radius+p.radius&&e.atk<=0&&e.stun<=0&&p.pos.y<.8&&!p.has('armour')&&!p.has('dash')&&p.inv<=0){e.atk=1.2;this.score=Math.max(0,this.score-15);p.stun=.6;p.inv=1;p.knockV=d.clone().normalize().multiplyScalar(-5);if(e.bug)e.bug.play('attack',T);say('Beetle pinch! -15',900);}}
     const es=slowT>0?.4:1;
     for(const b of this.bugs){if(!b.alive)continue;const o=b.obj;b.t+=dt*es;
       if(b.type==='fly'){const w=o.children.filter(c=>c.name==='wing');w.forEach(x=>x.rotation.y=Math.sin(T*60)*.6*x.userData.sd);
         if(o.position.distanceTo(b.tgt)<.5){const a=Math.random()*6.28,d=rand(1,this.R-1);b.tgt=V(Math.cos(a)*d,rand(.5,1.3),Math.sin(a)*d);}
         const v=b.tgt.clone().sub(o.position).normalize().multiplyScalar(2.2*es);o.position.addScaledVector(v,dt);o.rotation.y=Math.atan2(-v.z,v.x);}
-      else{b.hop-=dt*es;if(b.hop<=0){b.hop=rand(.9,2);let away=b.type==='golden'?o.position.clone().sub(p.pos).setY(0).normalize():V(rand(-1,1),0,rand(-1,1)).normalize();b.from=o.position.clone();b.to=o.position.clone().addScaledVector(away,rand(1.5,3));const l=Math.hypot(b.to.x,b.to.z);if(l>this.R-1)b.to.multiplyScalar((this.R-1)/l);b.k=0;o.rotation.y=Math.atan2(-away.z,away.x);}
+      else{b.hop-=dt*es;if(b.hop<=0){b.hop=rand(.9,2);let away=b.type==='golden'?o.position.clone().sub(p.pos).setY(0).normalize():V(rand(-1,1),0,rand(-1,1)).normalize();b.from=o.position.clone();b.to=o.position.clone().addScaledVector(away,rand(1.5,3));const l=Math.hypot(b.to.x,b.to.z);if(l>this.R-1)b.to.multiplyScalar((this.R-1)/l);b.k=0;o.rotation.y=Math.atan2(-away.z,away.x);if(b.bug)b.bug.play('jump',T);}
         if(b.k!=null&&b.k<1){b.k=Math.min(1,b.k+dt*2.2*es);o.position.lerpVectors(b.from,b.to,b.k);o.position.y=Math.sin(b.k*Math.PI)*.8;}}
+      if(b.bug)b.bug.update(dt,b.type==='fly'?1:(b.k!=null&&b.k<1?1:0),T);
       if(b.magnet)o.position.lerp(p.pos.clone().setYg(.4),Math.min(1,dt*7));
       const near=o.position.clone().sub(p.pos);const bigBite=input.bite&&near.clone().setY(0).normalize().dot(p.facing)>.2&&near.length()<catchR+1.1;
-      if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);this.score+=b.pts;if(p.model.userData.eat)p.model.userData.eat(T);burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
+      if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);if(b.bug)b.bug.dispose();this.score+=b.pts;if(p.model.userData.eat)p.model.userData.eat(T);burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
     this.bugs=this.bugs.filter(b=>b.alive);
     // birds
     this.nextBird-=dt;if(this.nextBird<=0){this.nextBird=rand(4,7);const target=p.pos.clone().setY(0);const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.copy(target).setYg(.05);sc().add(sh);
