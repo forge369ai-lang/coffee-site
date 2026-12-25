@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=30';
-import * as core from './game-core.js?v=30';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=31';
+import * as core from './game-core.js?v=31';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -561,7 +561,7 @@ function renderMenu(){
   if(!char){$('#menuCreature').innerHTML='<p class="none">You need a creature first!</p><button type="button" class="labBtn" data-lab="edit">🎨 Design your creature →</button>';document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=true);return;}
   document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=false);
   const st=E.computeStats(char);
-  $('#menuCreature').innerHTML=`<div class="cname">${esc(char.name||E.SPECIES[char.species].name)}</div><div class="csp">${E.SPECIES[char.species].name}</div>
+  $('#menuCreature').innerHTML=`<div class="cname">${esc(char.name||E.SPECIES[char.species].name)}</div><div class="csp">${char.name?E.SPECIES[char.species].name:E.SPECIES[char.species].blurb}</div>
    <div class="cskills">${char.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join('')||'<span>No skills yet</span>'}</div>
    <div class="cstats">${E.STATS.map(k=>`<div><small>${k}</small><i style="width:${st[k]*10}%"></i></div>`).join('')}</div>
    <button type="button" class="labBtn" data-lab="mine">🎒 Creatures &amp; Collection<small>Change, design and see what you've unlocked</small></button>

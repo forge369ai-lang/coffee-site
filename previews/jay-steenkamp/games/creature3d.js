@@ -81,11 +81,11 @@ export const SPECIES = {
 // only the cartoon creatures are playable (the older realistic ones were retired)
 export const ORDER=['toonCobra','toonChameleon','toonFrog','gecko','jerry','chomper','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
-SPECIES.toonCobra={...SPECIES.cobra,name:'Cartoon Cobra',blurb:'Pip! A friendly cartoon cobra with big eyes.',toon:true,
+SPECIES.toonCobra={...SPECIES.cobra,name:'Pip the Cobra',blurb:'A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
-SPECIES.toonChameleon={...SPECIES.chameleon,name:'Cartoon Chameleon',blurb:'A friendly cartoon chameleon with a curly tail.',toon:true,
+SPECIES.toonChameleon={...SPECIES.chameleon,name:'Cam the Chameleon',blurb:'A friendly cartoon chameleon with a curly tail.',toon:true,
   colors:{body:'#3fb03f',belly:'#97cd55',pattern:'#1b6a2e',eye:'#c4581c',accent:'#e3ee8e'},pattern:'none'};
-SPECIES.toonFrog={...SPECIES.treefrog,name:'Cartoon Frog',blurb:'Larry! A happy cartoon frog with a big croak.',toon:true,
+SPECIES.toonFrog={...SPECIES.treefrog,name:'Larry the Frog',blurb:'A happy cartoon frog with a big croak.',toon:true,
   colors:{body:'#a6cf2e',belly:'#f5f2d0',pattern:'#1f6b2a',eye:'#c07a14',accent:'#d8e85a'},pattern:'none'};
 // Loki the Boston Terrier: the Open World's main boss, unlocked as a character by beating him. He keeps his own tuxedo coat.
 SPECIES.loki={...SPECIES.bearded,name:'Loki',blurb:'The Boston Terrier boss. You beat him, now he is on your team!',locked:true,ownCoat:true,
@@ -134,7 +134,7 @@ export function allowedCharacter(c){if(!c)return c;const S=SPECIES[c.species],p=
   c.skills=(c.skills||[]).filter(k=>itemUnlocked('skills',k,p));return c;}
 SPECIES.jerry={...SPECIES.redknee,name:'Jerry the Tarantula',blurb:'A fuzzy cartoon tarantula with big shiny eyes.',ownCoat:true,
   colors:{body:'#22253a',belly:'#141420',pattern:'#f08a24',eye:'#1a1a22',accent:'#f08a24'},pattern:'none'};
-SPECIES.gecko={...SPECIES.tokay,name:'Gecko',blurb:'A happy cartoon gecko with sticky toes. Six skins to collect!',ownCoat:true,
+SPECIES.gecko={...SPECIES.tokay,name:'Gus the Gecko',blurb:'A happy cartoon gecko with sticky toes. Six skins to collect!',ownCoat:true,
   colors:{body:'#7cc7e6',belly:'#eef3ef',pattern:'#f08a5a',eye:'#c08a2a',accent:'#f08a5a'},pattern:'none'};
 // species that swap whole painted skins instead of recolouring
 export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'}};

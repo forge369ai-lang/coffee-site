@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=23';
+import * as E from './creature3d.js?v=24';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -80,7 +80,7 @@ function buildSpecies(){
   setTimeout(next,60);
 }
 $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
-  const keep={name:c.name,skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Gus|Jerry|Chomper|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
   if(E.hasTail(sp))c.tail=keep.tail;
@@ -130,11 +130,11 @@ $('#pane-skills').addEventListener('click',e=>{const b=e.target.closest('button[
 
 /* ---------- name ---------- */
 function buildName(){
-  $('#pane-name').innerHTML='<div class="row"><div class="lbl">Name your creature</div><div class="namerow"><input type="text" id="nameIn" maxlength="22" placeholder="e.g. Spike" autocomplete="off"><button class="big alt" type="button" id="dice" aria-label="Random name">🎲</button></div></div><p class="note">Pick a cool name, or tap the dice for ideas.</p>';
+  $('#pane-name').innerHTML='<div class="row"><div class="lbl">Give it a nickname</div><div class="namerow"><input type="text" id="nameIn" maxlength="22" placeholder="'+esc(E.SPECIES[c.species].name)+'" autocomplete="off"><button class="big alt" type="button" id="dice" aria-label="Random name">🎲</button></div></div><p class="note">Optional. Leave it empty and your creature keeps its own name. Tap the dice for ideas.</p><button class="big alt" type="button" id="clearName" style="width:100%">↺ Use its own name</button>';
   $('#nameIn').value=c.name||'';
 }
 $('#pane-name').addEventListener('input',e=>{if(e.target.id==='nameIn'){c.name=e.target.value.slice(0,22);update(false,true);}});
-$('#pane-name').addEventListener('click',e=>{if(e.target.closest('#dice')){const r=a=>a[Math.floor(Math.random()*a.length)];c.name=Math.random()<.5?r(NAMES_A):r(NAMES_A)+' '+r(NAMES_B);$('#nameIn').value=c.name;update(false,true);}});
+$('#pane-name').addEventListener('click',e=>{if(e.target.closest('#clearName')){c.name='';$('#nameIn').value='';update(false,true);return;}if(e.target.closest('#dice')){const r=a=>a[Math.floor(Math.random()*a.length)];c.name=Math.random()<.5?r(NAMES_A):r(NAMES_A)+' '+r(NAMES_B);$('#nameIn').value=c.name;update(false,true);}});
 
 /* ---------- tabs ---------- */
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -147,7 +147,7 @@ $('#surprise').addEventListener('click',()=>{
   const pats=Object.keys(E.PATTERNS).filter(p=>(p!=='knees'||E.SPECIES[sp].plan==='spider')&&E.itemUnlocked('patterns',p));c.pattern=r(pats);c.patternSize=r([.7,1,1.4]);
   Object.keys(c.addons).forEach(a=>{if(Math.random()<.28)c.addons[a]=true;});
   if(E.hasTail(sp)&&Math.random()<.5)c.tail=r(Object.keys(E.TAILS));
-  if(E.SKINS[sp]){const ks=Object.keys(E.SKINS[sp]).filter(k=>E.itemUnlocked('skins',k));c.skin=r(ks);}c.skills=Object.keys(E.SKILLS).filter(k=>E.itemUnlocked('skills',k)).sort(()=>Math.random()-.5).slice(0,3);E.allowedCharacter(c);c.name=r(NAMES_A);update(true);});
+  if(E.SKINS[sp]){const ks=Object.keys(E.SKINS[sp]).filter(k=>E.itemUnlocked('skins',k));c.skin=r(ks);}c.skills=Object.keys(E.SKILLS).filter(k=>E.itemUnlocked('skills',k)).sort(()=>Math.random()-.5).slice(0,3);E.allowedCharacter(c);c.name='';update(true);});
 $('#reset').addEventListener('click',()=>{c=E.defaultCharacter(c.species);update(true);});
 
 /* ---------- update ---------- */
@@ -156,7 +156,7 @@ function update(rebuildUI,textOnly){
   if(rebuildUI||lastSpecies!==c.species){buildAddons();buildName();buildPattern();lastSpecies=c.species;}
   const S=E.SPECIES[c.species];
   if(!textOnly)rebuild();
-  $('#plateName').textContent=c.name||'Your '+S.name;
+  $('#plateName').textContent=c.name||S.name;
   $('#plateSpecies').textContent=S.name+' · '+S.blurb;
   document.querySelectorAll('.sp').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sp===c.species));
   document.querySelectorAll('.sw').forEach(sw=>{const v=(c.colors[sw.dataset.k]||'').toLowerCase();sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c.toLowerCase()===v));const ci=sw.querySelector('input');if(ci&&/^#[0-9a-f]{6}$/.test(v))ci.value=v;});
@@ -188,20 +188,19 @@ $('#saved').addEventListener('click',e=>{const d=e.target.closest('[data-del]');
     const gone=list.splice(i,1)[0];store(E.STORE_KEY,list);const a=load(E.ACTIVE_KEY);if(a&&gone&&a.id===gone.id)localStorage.removeItem(E.ACTIVE_KEY);renderSaved();toast('Deleted');return;}
   const card=e.target.closest('.card');if(!card)return;const x=list[+card.dataset.i];c=JSON.parse(JSON.stringify(x));store(E.ACTIVE_KEY,x);firstView=true;update(true);renderSaved();toast('⭐ '+(x.name||'Creature')+' is ready for the game');});
 $('#save').addEventListener('click',()=>{
-  if(!c.name){$('#tabs [data-pane=name]').click();$('#nameIn').focus();toast('Give your creature a name first!');return;}
   const list=savedList();if(!c.id)c.id='c'+Date.now().toString(36);
   c.stats=E.computeStats(c);c.saved=new Date().toISOString();
   const i=list.findIndex(x=>x.id===c.id);const copy=JSON.parse(JSON.stringify(c));if(i>=0)list[i]=copy;else list.unshift(copy);
   if(list.length>24)list.length=24;
   if(!store(E.STORE_KEY,list)){toast('Could not save on this browser');return;}
-  store(E.ACTIVE_KEY,c);renderSaved();update(false,true);toast('Saved! '+c.name+' is ready for the game 🎉');});
+  store(E.ACTIVE_KEY,c);renderSaved();update(false,true);toast('Saved! '+(c.name||E.SPECIES[c.species].name)+' is ready for the game 🎉');});
 $('#download').addEventListener('click',()=>{
   const S=E.SPECIES[c.species],W=1600,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
   const bg=g.createRadialGradient(W/2,H*.3,50,W/2,H*.4,W*.7);bg.addColorStop(0,'#3a6a45');bg.addColorStop(.5,'#24452f');bg.addColorStop(1,'#152a1d');g.fillStyle=bg;g.fillRect(0,0,W,H);
   const gr=g.createLinearGradient(0,H*.62,0,H);gr.addColorStop(0,'rgba(60,50,34,0)');gr.addColorStop(1,'rgba(46,40,28,.95)');g.fillStyle=gr;g.fillRect(0,H*.62,W,H*.38);
   const shot=new Image();shot.onload=()=>{
     const r=Math.min(1400/shot.width,780/shot.height),w=shot.width*r,h=shot.height*r;g.drawImage(shot,(W-w)/2,170+(780-h)/2,w,h);
-    g.fillStyle='#b8f24c';g.font='64px Bungee, sans-serif';g.fillText(c.name||('My '+S.name),60,100);
+    g.fillStyle='#b8f24c';g.font='64px Bungee, sans-serif';g.fillText(c.name||S.name,60,100);
     g.fillStyle='#9db7a2';g.font='800 28px Nunito, sans-serif';g.fillText(S.name.toUpperCase()+(c.skills.length?'  ·  '+c.skills.map(k=>E.SKILLS[k].name).join(' · '):''),62,140);
     g.font='800 22px Nunito, sans-serif';g.fillText('Creature Lab · jaysteenkamp.com/games',62,H-30);
     cv.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=((c.name||S.name).replace(/[^a-z0-9 _-]/gi,'').trim()||'creature')+'.png';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);},'image/png');};
@@ -217,7 +216,7 @@ function showStarter(){const ov=document.createElement('div');ov.id='starter';
   document.body.appendChild(ov);
   E.STARTERS.forEach(sp=>E.whenModel(sp).then(()=>{const el=$('#st-'+sp);if(!el)return;const d=E.defaultCharacter(sp);d.seed=777;el.innerHTML='<img alt="" src="'+E.snapshot(d,320,240,.85)+'">';}));
   ov.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;const sp=b.dataset.st;E.setStarter(sp);
-    c=E.defaultCharacter(sp);c.name=STARTER_NAMES[sp][0];c.skills=['venom','tailwhip','megabite'].filter(k=>E.itemUnlocked('skills',k));
+    c=E.defaultCharacter(sp);c.name='';c.skills=['venom','tailwhip','megabite'].filter(k=>E.itemUnlocked('skills',k));
     ov.remove();buildSpecies();buildSkills();update(true);toast(STARTER_NAMES[sp][0]+' is yours! Save it and go play.');});}
 if(!E.hasStarter())showStarter();
 
