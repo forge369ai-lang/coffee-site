@@ -281,17 +281,20 @@ if(EMBED){
   const ADD_IC={spikes:'🦔',horns:'🦏',crest:'👑',frill:'🌀',beard:'🧔',wings:'🪽',glow:'✨'};
   function buildEgg(){const st=E.featherState(),box=$('#eggBox');if(!box)return;if(st.hatched){box.innerHTML='';return;}
     const stage=st.since?Math.min(3,st.games):0;
-    const slots=Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=st.have.includes(k);return '<div class="fSlot'+(ok?' got':'')+'" title="'+F.goal+'">'+E.featherSvg('fIc')+'<b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('');
+    const slots=Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=st.have.includes(k);return '<div class="fSlot'+(ok?' got':'')+'" title="'+F.goal+'"><img class="fIc" alt="" data-tro="'+k+'"><b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('');
     let msg,btn='';
     if(!st.since)msg='Collect all 5 celestial feathers to find the legendary golden egg.';
     else if(st.canHatch&&st.modelReady){msg='It\'s hatching!';btn='<button type="button" class="big go" id="hatchBtn">🐣 Hatch the egg!</button>';}
     else if(st.canHatch)msg='Something is moving inside… it will hatch very soon!';
     else msg='Play '+(E.EGG_GAMES-st.games)+' more game'+(E.EGG_GAMES-st.games>1?'s':'')+' and it will hatch. ('+st.games+' / '+E.EGG_GAMES+')';
-    box.innerHTML='<div class="eggPanel'+(st.since?' found':'')+'"><div class="eggArt">'+E.eggSvg(stage,'eggSvg')+'</div><div class="eggInfo"><h2>'+(st.since?'The Golden Egg':'A legendary secret')+'</h2><p>'+msg+'</p>'+btn+'<div class="fSlots">'+slots+'</div><p class="note">'+st.have.length+' of 5 feathers</p></div></div>';}
+    box.innerHTML='<div class="eggPanel'+(st.since?' found':'')+'"><div class="eggArt"><canvas class="eggCv"></canvas></div><div class="eggInfo"><h2>'+(st.since?'The Golden Egg':'A legendary secret')+'</h2><p>'+msg+'</p>'+btn+'<div class="fSlots">'+slots+'</div><p class="note">'+st.have.length+' of 5 feathers</p></div></div>';trophies(box);
+    import('./trophy.js?v=1').then(T=>{const cv=box.querySelector('.eggCv');if(cv)T.viewTrophy(cv,'egg',{spin:st.since?.5:.25,fill:1.1});}).catch(()=>{});}
+  function trophies(root){import('./trophy.js?v=1').then(T=>root.querySelectorAll('img[data-tro]').forEach(im=>T.trophyImage(im.dataset.tro).then(u=>{im.src=u;}))).catch(()=>{});}
   mine.addEventListener('click',e=>{if(!e.target.closest('#hatchBtn'))return;if(!E.hatchEgg())return;const ov=document.createElement('div');ov.className='hatchOv';
-    ov.innerHTML='<div class="hatchEgg">'+E.eggSvg(3,'eggSvg')+'</div><div class="hatchTxt"></div>';document.body.appendChild(ov);
-    setTimeout(()=>ov.classList.add('crack'),1600);setTimeout(()=>{ov.classList.add('burst');const d=E.defaultCharacter('gryff');d.seed=777;
-      ov.querySelector('.hatchEgg').innerHTML='<img alt="" src="'+E.snapshot(d,420,300,.85)+'">';ov.querySelector('.hatchTxt').innerHTML='<b>Gryff hatched!</b><span>Legendary creature unlocked</span><small>Tap to meet him</small>';},2700);
+    ov.innerHTML='<div class="hatchEgg"><canvas class="hatchCv"></canvas></div><div class="hatchTxt"></div>';document.body.appendChild(ov);
+    let ev=null;import('./trophy.js?v=1').then(T=>{ev=T.viewTrophy(ov.querySelector('.hatchCv'),'egg',{fill:1.6});}).catch(()=>{});
+    setTimeout(()=>{ov.classList.add('crack');if(ev)ev.ready.then(()=>ev.play('hatch',true));},1500);setTimeout(()=>{ov.classList.add('burst');const d=E.defaultCharacter('gryff');d.seed=777;
+      ov.querySelector('.hatchEgg').innerHTML='<img alt="" src="'+E.snapshot(d,420,300,.85)+'">';ov.querySelector('.hatchTxt').innerHTML='<b>Gryff hatched!</b><span>Legendary creature unlocked</span><small>Tap to meet him</small>';},3300);
     ov.addEventListener('click',()=>{if(!ov.classList.contains('burst'))return;ov.remove();buildSpecies();buildEgg();c=E.defaultCharacter('gryff');firstView=true;update(true);setMain('edit');});});
   function buildCollection(){
     const P=E.getProgress();let have=0,all=0;
@@ -308,9 +311,9 @@ if(EMBED){
     const skn=part('🎨 Skins','skins',Object.values(E.SKINS).flatMap(o=>Object.keys(o)),()=>'🎨',k=>E.SKINS[E.skinOwner(k)][k]+' <small style="display:inline">('+E.SPECIES[E.skinOwner(k)].name.split(' ')[0]+')</small>',()=>'Unlocked ✓');
     const sks=part('⚡ Skills','skills',Object.keys(E.SKILLS),k=>E.SKILLS[k].icon,k=>E.SKILLS[k].name,k=>E.SKILLS[k].desc);
     col.innerHTML='<div class="colHead"><h2>Collection</h2><div class="colTotal"><b>'+have+'</b> of '+all+' collected</div><div class="colBar"><i style="width:'+(have/all*100).toFixed(1)+'%"></i></div><p class="note">Play the games to unlock everything. Each locked item tells you how to earn it.</p></div>'+
-      '<section class="colSec"><h3>🪶 Celestial Feathers <span>'+E.featherState().have.length+' / 5</span></h3><div class="colGrid">'+Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=E.featherState().have.includes(k);return '<div class="colItem'+(ok?'':' locked')+'"><span class="ci">'+(ok?'🪶':'🔒')+'</span><b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('')+'</div></section>'+
+      '<section class="colSec"><h3>🪶 Celestial Feathers <span>'+E.featherState().have.length+' / 5</span></h3><div class="colGrid">'+Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=E.featherState().have.includes(k);return '<div class="colItem feath'+(ok?'':' locked')+'"><img class="ci" alt="" data-tro="'+k+'"><b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('')+'</div></section>'+
       '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+skn+adds+tails+sks;
-    let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};setTimeout(next,30);
+    trophies(col);let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};setTimeout(next,30);
   }
   col.addEventListener('click',e=>{const b=e.target.closest('.colCreature');if(!b)return;if(b.classList.contains('locked')){toast(b.querySelector('small').textContent);return;}
     const sp=b.dataset.sp;c=E.defaultCharacter(sp);c.name='';firstView=true;update(true);setMain('edit');toast('Design your '+E.SPECIES[sp].name+'!');});

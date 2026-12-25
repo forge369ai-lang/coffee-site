@@ -596,8 +596,9 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='
   if(state!=='loading')renderer.render(core.scene,camera);requestAnimationFrame(frame);}
 addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.detail)showcase();});
 function featherPop(a){const el=document.createElement('div');el.className='featherPop';
-  const k=a.fresh[a.fresh.length-1];el.innerHTML=(a.eggNew?E.eggSvg(0,'popArt'):E.featherSvg('popArt'))+'<div class="fpTxt"><b>'+(a.eggNew?'The Golden Egg!':'Celestial Feather!')+'</b><span>'+(a.eggNew?'Something legendary is inside…':(E.FEATHERS[k].name+' · '+a.count+' of 5'))+'</span><small>Tap to continue</small></div>';
-  document.body.appendChild(el);el.addEventListener('click',()=>el.remove());setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),5800);}
+  const k=a.fresh[a.fresh.length-1];el.innerHTML='<canvas class="popArt"></canvas>'+'<div class="fpTxt"><b>'+(a.eggNew?'The Golden Egg!':'Celestial Feather!')+'</b><span>'+(a.eggNew?'Something legendary is inside…':(E.FEATHERS[k].name+' · '+a.count+' of 5'))+'</span><small>Tap to continue</small></div>';
+  document.body.appendChild(el);el.addEventListener('click',()=>el.remove());setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),5800);
+  import('./trophy.js?v=1').then(T=>{const v=T.viewTrophy(el.querySelector('canvas'),a.eggNew?'egg':k,{clip:a.eggNew?'idle':'collect',once:!a.eggNew,spin:.9,fill:1.15});v.ready.then(()=>{if(!a.eggNew)setTimeout(()=>v.play('idle'),800);});}).catch(()=>{});}
 /* ================= creatures screen (the Lab, inside the game) ================= */
 function openLab(tab){
   if(state!=='menu'&&state!=='result')return;
