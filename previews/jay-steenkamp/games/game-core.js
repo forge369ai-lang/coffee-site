@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=12';
+import * as E from './creature3d.js?v=13';
 export {THREE,E};
 
 export const V=(x,y,z)=>new THREE.Vector3(x,y,z);

@@ -523,10 +523,9 @@ function addOns(c,S,G,A,anim){
     // keep the open side at the bottom
     m.rotateZ(Math.PI*.5);m.translateZ(-.02);m.castShadow=true;G.add(m);
     anim.push(t=>{const s=1+Math.sin(t*1.5)*.03;m.scale.set(s,s,1);});}
-  if(c.addons.wings){const sh=A.shoulder,span=A.spider?1.8:Math.max(1.6,(S.L||4)*.38)*(S.plan==='frog'?S.S:1);
-    for(const sd of[-1,1]){const wg=makeWing(span,col.accent);wg.position.copy(sh).add(V(0,0,sd*.06));G.add(wg);
-      const X=V(1,0,0),setPhi=ph=>{const out=V(0,Math.sin(ph),sd*Math.cos(ph)),Z=new THREE.Vector3().crossVectors(X,out);wg.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X,out,Z));};
-      setPhi(.85);anim.push(t=>setPhi(.85+Math.sin(t*2.6)*.38));}}
+  if(c.addons.wings){const W=anim.wing||(anim.wing={move:0,burst:-9});
+    const len=A.len||new THREE.Box3().setFromObject(G).getSize(new THREE.Vector3()).x;
+    if(A.spider)addInsectWings(G,A,col,len,W,anim);else addDragonWings(G,A,col,S,len,W,anim);}
   // tail tips
   if(A.tail&&c.tail&&c.tail!=='none'){const tp=A.tail.p,dir=A.tail.dir,s=Math.max(.14,A.tail.s);
     if(c.tail==='club'){const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(s*1.1,2),std(col.body,{roughness:.6}));ball.position.copy(tp);G.add(ball);
@@ -541,26 +540,113 @@ function addOns(c,S,G,A,anim){
       fl.add(o,i2);const pl=new THREE.PointLight(0xff8a2a,2.5,4,1.6);pl.position.y=s*1.2;fl.add(pl);G.add(fl);
       anim.push(t=>{const f=1+Math.sin(t*20)*.08+Math.sin(t*13)*.06;fl.scale.set(1.5/f,1.5*f,1.5/f);pl.intensity=2+Math.sin(t*17)*.6;});}}
 }
-function makeWing(span,color){
-  const g=new THREE.Group();
-  const tips=[[.35,1.0],[-.25,1.05],[-.75,.78],[-1.05,.35]].map(p=>[p[0]*span,p[1]*span]),elbow=[.08*span,.42*span];
-  const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(elbow[0],elbow[1]);sh.lineTo(tips[0][0],tips[0][1]);
-  for(let i=1;i<tips.length;i++){const a=tips[i-1],c2=tips[i],m=[(a[0]+c2[0])/2,(a[1]+c2[1])/2],ctl=[m[0]+(elbow[0]-m[0])*.4,m[1]+(elbow[1]-m[1])*.4];sh.quadraticCurveTo(ctl[0],ctl[1],c2[0],c2[1]);}
-  const end=[-.55*span,-.02*span],l=tips[tips.length-1];sh.quadraticCurveTo((l[0]+end[0])/2*.7,(l[1]+end[1])/2*.7,end[0],end[1]);sh.closePath();
-  const mem=new THREE.Mesh(new THREE.ShapeGeometry(sh,24),new THREE.MeshStandardMaterial({color,side:THREE.DoubleSide,roughness:.55,transparent:true,opacity:.93}));
-  mem.castShadow=true;
-  const bm=std(shadeHex('#'+new THREE.Color(color).getHexString(),-.5),{roughness:.5});
-  const bones=new THREE.Group();
-  bones.add(new THREE.Mesh(tube([V(0,0,0),V(elbow[0],elbow[1],0)],()=>.035*span/1.6,8,4),bm));
-  tips.forEach(tp=>bones.add(new THREE.Mesh(tube([V(elbow[0],elbow[1],0),V((elbow[0]+tp[0])/2,(elbow[1]+tp[1])/2+.03*span,0),V(tp[0],tp[1],0)],u=>.022*span/1.6*(1-.6*u),6,10),bm)));
-  const claw=new THREE.Mesh(new THREE.ConeGeometry(.03*span,.1*span,6),std(0xefe6d2));claw.position.set(elbow[0],elbow[1]+.05*span,0);bones.add(claw);
-  // wing plane: shape is in XY; rotate so it stands up and spreads sideways (+z)
-  const holder=new THREE.Group();holder.add(mem,bones);holder.rotation.x=-Math.PI/2*.85;holder.rotation.order='YXZ';
-  holder.rotation.x=0;holder.rotation.y=0;
-  // map shape x -> world x (front/back), shape y -> world (up+side)
-  holder.rotation.set(0,0,0);
-  g.add(holder);
-  return g;
+/* ================= wings =================
+   Dragon wings: a real arm (shoulder, elbow, wrist) with four long fingers and a skin that
+   stretches between them, rebuilt every frame so the wing can fold flat on the back and
+   open out to fly. Insect wings (spiders): two pairs of thin veined wings that shimmer. */
+const _cyl=new THREE.CylinderGeometry(.62,1,1,10,1);_cyl.translate(0,.5,0);_cyl.userData.shared=true;
+const _knob=new THREE.SphereGeometry(1,12,8);_knob.userData.shared=true;
+const _wingTex={};
+function wingSkinTex(body,accent){const key=body+accent;if(_wingTex[key])return _wingTex[key];
+  const t=canvasTex(512,256,(g,w,h)=>{const NP=4;
+    for(let p=0;p<NP;p++){const x0=p*w/NP,x1=(p+1)*w/NP;
+      const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,shadeHex(accent,-.35));gr.addColorStop(.55,accent);gr.addColorStop(.92,shadeHex(accent,.18));gr.addColorStop(1,shadeHex(accent,-.45));
+      g.fillStyle=gr;g.fillRect(x0,0,x1-x0+1,h);
+      // darker skin along the fingers, lighter in the middle of each panel
+      const sg=g.createLinearGradient(x0,0,x1,0);sg.addColorStop(0,'rgba(0,0,0,.35)');sg.addColorStop(.18,'rgba(0,0,0,0)');sg.addColorStop(.5,'rgba(255,255,255,.10)');sg.addColorStop(.82,'rgba(0,0,0,0)');sg.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=sg;g.fillRect(x0,0,x1-x0,h);
+      // veins branching out from the fingers
+      g.strokeStyle=shadeHex(accent,-.5);g.globalAlpha=.55;
+      for(let k=0;k<5;k++){const side=k%2?x1:x0,dir=k%2?-1:1;let x=side,y=h*(.08+k*.17);g.lineWidth=2.2;g.beginPath();g.moveTo(x,y);
+        for(let q=0;q<6;q++){x+=dir*(w/NP)*.09;y+=h*.035+Math.sin(k*7+q*3)*h*.02;g.lineTo(x,y);if(q==2){g.stroke();g.lineWidth=1.2;g.beginPath();g.moveTo(x,y);}}g.stroke();}
+      // little speckles so it reads as skin, not plastic
+      g.globalAlpha=.18;for(let k=0;k<160;k++){g.fillStyle=Math.random()<.5?shadeHex(accent,-.5):shadeHex(accent,.4);g.beginPath();g.arc(x0+Math.random()*(x1-x0),Math.random()*h,Math.random()*2.2+.4,0,7);g.fill();}
+      g.globalAlpha=1;}});
+  t.userData.shared=true;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;_wingTex[key]=t;return t;}
+function wingState(W,t){ // how open the wings are (0 folded .. 1 spread) and how hard they flap
+  const dt=W.lt==null?0:Math.min(.1,Math.max(0,t-W.lt));W.lt=t;const b=t-W.burst,burst=b>=0&&b<1.6;
+  const target=burst?1:Math.min(1,W.move*1.2);W.e=(W.e||0)+(target-(W.e||0))*Math.min(1,dt*(target>(W.e||0)?5:2.5));
+  W.ph=(W.ph||0)+dt*(burst?11:6.5);return {e:W.e,ph:W.ph,amp:burst?.75:.45};}
+function addDragonWings(G,A,col,S,len,W,anim){
+  const span=THREE.MathUtils.clamp(len*.42,.7,3.2)*(S.plan==='frog'?.8:1);
+  const bodyC=col.body,boneM=std(shadeHex(bodyC,-.12),{roughness:.7}),clawM=std(0xefe6d2,{roughness:.35});
+  const skin=new THREE.MeshStandardMaterial({map:wingSkinTex(bodyC,col.accent),side:THREE.DoubleSide,roughness:.62,emissive:new THREE.Color(col.accent),emissiveIntensity:.12});
+  const fingL=[.78,.92,.84,.66].map(v=>v*span),a1=.3*span,a2=.36*span;
+  // bone directions as (sweep back from straight out, lift up): open and folded
+  const OPEN={arm:[.35,.42],fore:[-.55,.12],fing:[[-.05,-.02],[.38,-.08],[.78,-.14],[1.15,-.2]]};
+  const FOLD={arm:[1.05,.2],fore:[-1.5,.04],fing:[[1.32,-.12],[1.42,-.24],[1.52,-.36],[1.62,-.48]]};
+  const NR=9,NC=7,NP=4;
+  for(const sd of[-1,1]){
+    const wg=new THREE.Group();wg.userData.wing=true;wg.position.copy(A.shoulder).add(V(-span*.02,-span*.02,sd*span*.06));G.add(wg);
+    const nV=NP*(NR+1)*(NC+1),pos=new Float32Array(nV*3),uv=new Float32Array(nV*2),idx=[];
+    for(let p=0;p<NP;p++)for(let r=0;r<=NR;r++)for(let c=0;c<=NC;c++){const k=(p*(NR+1)+r)*(NC+1)+c;uv[k*2]=(p+c/NC)/NP;uv[k*2+1]=1-r/NR;
+      if(r<NR&&c<NC){const a=k,b=k+1,d=k+NC+1,e=d+1;idx.push(a,d,b,b,d,e);}}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.setIndex(idx);
+    const mem=new THREE.Mesh(geo,skin);mem.castShadow=true;mem.frustumCulled=false;wg.add(mem);
+    const seg=()=>{const m=new THREE.Mesh(_cyl,boneM);m.castShadow=true;wg.add(m);return m;};
+    const knob=r=>{const m=new THREE.Mesh(_knob,boneM);m.scale.setScalar(r);wg.add(m);return m;};
+    const armM=seg(),foreM=seg(),fingM=fingL.map(seg),elbowK=knob(span*.026),wristK=knob(span*.022);
+    const thumb=new THREE.Mesh(new THREE.ConeGeometry(span*.016,span*.07,6),clawM);wg.add(thumb);
+    const tipC=fingL.map(()=>{const m=new THREE.Mesh(new THREE.ConeGeometry(span*.008,span*.03,5),clawM);wg.add(m);return m;});
+    const qf=new THREE.Quaternion(),X=V(1,0,0),Y=V(0,1,0);
+    const dir=(yp,o)=>{const v=V(-Math.sin(yp[0])*Math.cos(yp[1]),Math.sin(yp[1]),sd*Math.cos(yp[0])*Math.cos(yp[1]));return v.applyQuaternion(qf);};
+    const mix=(a,b,e)=>[a[0]+(b[0]-a[0])*e,a[1]+(b[1]-a[1])*e];
+    const place=(m,a,b,r)=>{const d=b.clone().sub(a),l=d.length();m.position.copy(a);m.scale.set(r,Math.max(1e-4,l),r);m.quaternion.setFromUnitVectors(Y,d.divideScalar(l||1));};
+    const H=V(-len*.36,-span*.06,sd*span*.03),P=V();
+    function pose(t){const st=wingState(W,t),e=st.e,f=1-e;
+      const flap=e*(Math.sin(st.ph)*st.amp+.12)+f*.02*Math.sin(t*1.3);qf.setFromAxisAngle(X,-flap*sd);
+      const S0=V(0,0,0),E=dir(mix(FOLD.arm,OPEN.arm,e)).multiplyScalar(a1),Wr=E.clone().add(dir(mix(FOLD.fore,OPEN.fore,e)).multiplyScalar(a2));
+      const tips=fingL.map((L,i)=>Wr.clone().add(dir(mix(FOLD.fing[i],OPEN.fing[i],e)).multiplyScalar(L*(.72+.28*e))));
+      // the outer finger bends down a little on the downstroke
+      place(armM,S0,E,span*.024);place(foreM,E,Wr,span*.019);elbowK.position.copy(E);wristK.position.copy(Wr);
+      fingM.forEach((m,i)=>place(m,Wr,tips[i],span*(.011-.0012*i)));
+      tipC.forEach((m,i)=>{const d=tips[i].clone().sub(Wr).normalize();m.position.copy(tips[i]).addScaledVector(d,span*.012);m.quaternion.setFromUnitVectors(Y,d);});
+      const td=dir([-1.3+.6*f,.5]);thumb.position.copy(Wr).addScaledVector(td,span*.04);thumb.quaternion.setFromUnitVectors(Y,td);
+      // skin panels: finger to finger, and the last finger back to the body
+      const chain=[S0,E,Wr,tips[3]],cl=[0];for(let i=1;i<4;i++)cl.push(cl[i-1]+chain[i].distanceTo(chain[i-1]));
+      const along=(r,out)=>{const L=r*cl[3];let i=1;while(i<3&&cl[i]<L)i++;const u=(L-cl[i-1])/Math.max(1e-6,cl[i]-cl[i-1]);return out.copy(chain[i-1]).lerp(chain[i],u);};
+      const a=V(),b=V();let k=0;
+      for(let p=0;p<NP;p++){const sc=p<3?.2:.3;
+        for(let r=0;r<=NR;r++)for(let c=0;c<=NC;c++){const cc=c/NC,rr=r/NR*(1-sc*Math.sin(Math.PI*cc)*Math.pow(r/NR,3));
+          if(p<3){a.copy(Wr).lerp(tips[p],rr);b.copy(Wr).lerp(tips[p+1],rr);}else{along(rr,a);b.copy(H).multiplyScalar(rr);}
+          P.copy(a).lerp(b,cc);const w=a.distanceTo(b);P.y-=Math.sin(Math.PI*cc)*Math.sin(Math.PI*Math.min(1,rr*1.1))*w*.16*(.4+.6*e);
+          pos[k++]=P.x;pos[k++]=P.y;pos[k++]=P.z;}}
+      geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();}
+    pose(0);anim.push(pose);}
+}
+const _bugTex={};
+function insectWingTex(tint){if(_bugTex[tint])return _bugTex[tint];
+  const t=canvasTex(512,160,(g,w,h)=>{g.clearRect(0,0,w,h);
+    const out=(x)=>{const u=x/w;return [h*.5-h*.46*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.05)),.6)*(u<.08?u/.08:1),h*.5+h*.4*Math.pow(Math.sin(Math.PI*Math.min(1,u*1.02)),.75)*(u<.12?u/.12:1)];};
+    g.beginPath();for(let x=0;x<=w;x+=4)g.lineTo(x,out(x)[0]);for(let x=w;x>=0;x-=4)g.lineTo(x,out(x)[1]);g.closePath();
+    g.fillStyle='rgba(235,240,255,.22)';g.fill();g.save();g.clip();
+    const tg=g.createLinearGradient(0,0,w,0);tg.addColorStop(0,tint+'66');tg.addColorStop(.35,tint+'00');g.fillStyle=tg;g.fillRect(0,0,w,h);
+    g.strokeStyle='rgba(40,34,30,.8)';
+    // long veins along the wing, then cross veins making little cells
+    const ys=[.1,.2,.32,.46,.6,.74,.86];ys.forEach((f,i)=>{g.lineWidth=i<2?3:1.4;g.beginPath();for(let x=0;x<=w;x+=8){const [a,b]=out(x);g.lineTo(x,a+(b-a)*f+Math.sin(x*.02+i)*2);}g.stroke();});
+    g.lineWidth=.8;for(let x=20;x<w-10;x+=11+Math.random()*7){const [a,b]=out(x);for(let i=0;i<ys.length-1;i++){if(Math.random()<.25)continue;const y0=a+(b-a)*ys[i],y1=a+(b-a)*ys[i+1];g.beginPath();g.moveTo(x+Math.random()*4,y0);g.lineTo(x+Math.random()*4-2,y1);g.stroke();}}
+    g.fillStyle='rgba(30,24,20,.85)';const px=w*.83,[pa]=out(px);g.fillRect(px,pa+2,w*.06,h*.06);
+    g.restore();g.lineWidth=2.5;g.strokeStyle='rgba(40,34,30,.85)';g.beginPath();for(let x=0;x<=w;x+=4)g.lineTo(x,out(x)[0]);for(let x=w;x>=0;x-=4)g.lineTo(x,out(x)[1]);g.stroke();},true,false);
+  t.userData.shared=true;_bugTex[tint]=t;return t;}
+function addInsectWings(G,A,col,len,W,anim){
+  const L0=THREE.MathUtils.clamp(len*.95,.8,3.4);
+  const mat=new THREE.MeshPhysicalMaterial({map:insectWingTex(shadeHex(col.accent,0)),transparent:true,depthWrite:false,side:THREE.DoubleSide,roughness:.15,metalness:0,iridescence:1,iridescenceIOR:1.35,iridescenceThicknessRange:[200,700],alphaTest:.02});
+  const pairs=[{L:L0,C:L0*.3,open:[.25,.62],fold:[2.78,.1],x:.05},{L:L0*.86,C:L0*.33,open:[.75,.45],fold:[2.92,.06],x:-.05}];
+  const X=V(1,0,0),Y=V(0,1,0),qf=new THREE.Quaternion();
+  for(const pr of pairs)for(const sd of[-1,1]){
+    const geo=new THREE.PlaneGeometry(1,1,16,4);geo.translate(.5,0,0);
+    const pa=geo.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i);pa.setXYZ(i,x*pr.L,y*pr.C,Math.sin(Math.PI*x)*Math.abs(y)*pr.C*.15);}
+    geo.computeVertexNormals();
+    const m=new THREE.Mesh(geo,mat);m.renderOrder=2;m.castShadow=true;m.frustumCulled=false;
+    const wg=new THREE.Group();wg.userData.wing=true;wg.position.copy(A.shoulder).add(V(pr.x*L0,L0*.05,sd*L0*.03));wg.add(m);G.add(wg);
+    const ph0=pr===pairs[0]?0:1.4;
+    function pose(t){const st=wingState(W,t),e=st.e;
+      const yaw=pr.fold[0]+(pr.open[0]-pr.fold[0])*e,pit=pr.fold[1]+(pr.open[1]-pr.fold[1])*e;
+      const flap=e*Math.sin(st.ph*4.2+ph0)*(st.amp+.15);qf.setFromAxisAngle(X,-flap*sd);
+      const Lx=V(-Math.sin(yaw)*Math.cos(pit),Math.sin(pit),sd*Math.cos(yaw)*Math.cos(pit)).applyQuaternion(qf);
+      const up=V(0,1,0).applyQuaternion(qf);let Ly=new THREE.Vector3().crossVectors(up,Lx).normalize().multiplyScalar(sd);
+      if(Ly.lengthSq()<1e-6)Ly=V(sd,0,0);const Lz=new THREE.Vector3().crossVectors(Lx,Ly).normalize();
+      m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Lx,Ly,Lz));}
+    pose(0);anim.push(pose);}
 }
 
 /* ================= tongue ================= */
@@ -763,7 +849,7 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
   const hb0=bn[headB],spN=names.filter(n=>/^Spine_/.test(n)).sort(),rr=plan==='snake'&&spN.length?hb0.distanceTo(bn[spN[spN.length-1]])*1.4:0;
   const headPts=plan==='snake'?slice(B,(x,y,z)=>z>hz-rr*.2&&(x-hb0.x)**2+(y-hb0.y)**2+(z-hz)**2<rr*rr):slice(B,(x,y,z)=>z>(spider?hz+.006:hz));let hw=0,htop=-1e9,hbot=1e9;const hx0=plan==='snake'?hb0.x:0;for(const p of headPts){hw=Math.max(hw,Math.abs(p[0]-hx0));htop=Math.max(htop,p[1]);hbot=Math.min(hbot,p[1]);}
   hw*=.85;let hlen=zmax-hz;if(plan==='snake'){let mz=hz;for(const p of headPts)mz=Math.max(mz,p[2]);hlen=Math.max(.005,mz-hz);}if(!headPts.length){hw=.02;htop=bn[headB].y+.01;hbot=bn[headB].y-.01;}
-  const A={spider};
+  const A={spider,len:(zmax-zmin)*k};
   A.head={p:D(V(plan==='snake'?hb0.x:0,(htop+hbot)/2,hz+hlen*.4)),s:hw*k,fwd,up,side};
   const axis=names.filter(n=>/^(Pelvis|Spine|Chest|Neck|Tail|Hips|Body|Abdomen)/.test(n)).sort((a,b)=>bn[a].z-bn[b].z);
   const z0=plan==='snake'?zmin+(zmax-zmin)*.12:(bn.Tail_02?bn.Tail_02.z:zmin+(zmax-zmin)*.1),z1=bn.Neck?bn.Neck.z:hz-(zmax-zmin)*.04;
@@ -792,11 +878,11 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
     const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(r,seg)*k*2)};A.tailPin=tipName;}
   const Gd=new THREE.Group(),dummy=[];
   const tmpG=new THREE.Group();
-  const cc={...c,addons:{...c.addons,glow:false}};addOns(cc,S,Gd,A,dummy);
+  const cc={...c,addons:{...c.addons,glow:false}};addOns(cc,S,Gd,A,dummy);if(dummy.wing)anim.wing=dummy.wing;
   // pin to bones
   const boneObj={};root.traverse(o=>{if(o.isBone)boneObj[o.name]=o;});
   const centre=(obj)=>{const bb=new THREE.Box3().setFromObject(obj);return bb.isEmpty()?obj.position.clone():bb.getCenter(new THREE.Vector3());};
-  const rootInv=root.matrix.clone().invert();const pick=(obj)=>{const p=centre(obj).applyMatrix4(rootInv);
+  const rootInv=root.matrix.clone().invert();const wingPin=bn.Chest?'Chest':(bn.Body?'Body':null);const pick=(obj)=>{if(wingPin&&obj.userData.wing)return wingPin;const p=centre(obj).applyMatrix4(rootInv);
     let best=null,bd=1e9;for(const n of axis.concat([headB])){const d=bn[n].distanceTo(p);if(d<bd){bd=d;best=n;}}
     if(p.z>hz-.002&&!spider)best=headB;return best;};
   const par=root.parent;par.updateMatrixWorld(true);
@@ -844,11 +930,11 @@ function buildModel(c){
       const want=gait!=null?Math.min(1,gait*1.4):(moving?((t%7)<4?1:0):0);slw+=(want-slw)*Math.min(1,dt*4);
       let ow=0;if(oneShot){const left=oneEnd-t;ow=left>.2?1:Math.max(0,left/.2);if(left<=0){oneShot.stop();oneShot=null;ow=0;}else oneShot.setEffectiveWeight(ow);}
       act.idle.setEffectiveWeight((1-slw)*(1-ow));act.move.setEffectiveWeight(slw*(1-ow));
-      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);for(const f of anim)f(t);},
-    flick(t){play('flick',t);},
+      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);if(anim.wing)anim.wing.move=slw;for(const f of anim)f(t);},
+    flick(t){play('flick',t);if(anim.wing)anim.wing.burst=t;},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
-    react(t){play('react',t);},
+    react(t){play('react',t);if(anim.wing)anim.wing.burst=t;},
     die(t){play('die',t);oneEnd=t+1e9;},
     plan:S.plan,
     size:M.f.fit==='height'?new THREE.Vector3(R.x,sz.y,R.z):sz,   // snakes report the old footprint so the game sizes them like before
@@ -886,7 +972,7 @@ function buildProc(c){
   addMotion(wrap,U);
   let moving=true,walkPhase=0,gait=null,lastT=null;const baseW=U.uW.value;
   wrap.userData={
-    update(t){anim.forEach(f=>f(t));U.uT.value=t;const dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;U.uPh.value+=dt*U.uW.value;
+    update(t){if(anim.wing)anim.wing.move=U.uMove.value;anim.forEach(f=>f(t));U.uT.value=t;const dt=lastT==null?0:Math.min(.1,Math.max(0,t-lastT));lastT=t;U.uPh.value+=dt*U.uW.value;
       wrap.updateMatrixWorld(true);U.uRoot.value.copy(wrap.matrixWorld);U.uRootInv.value.copy(wrap.matrixWorld).invert();
       // walk in bursts: 4.5s walking, 2.5s resting (lab); in game the gait is driven directly
       if(gait!=null){U.uMove.value+=(gait-U.uMove.value)*.25;U.uW.value=baseW*(1+gait*.6);}
@@ -903,10 +989,10 @@ function buildProc(c){
       else if(plan==='snake'){const e=act?Math.max(0,Math.sin(Math.min(1,r/.6)*Math.PI)):0;U.uReact.value=e;}
       else{const e=act?Math.sin(Math.min(1,r/1.2)*Math.PI):0;wrap.rotation.z=e*.12;}
     },
-    flick(t){flickT=t;reactT=t;},
+    flick(t){flickT=t;reactT=t;if(anim.wing)anim.wing.burst=t;},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
-    react(t){reactT=t;},
+    react(t){reactT=t;if(anim.wing)anim.wing.burst=t;},
     plan,
     size
   };
