@@ -79,7 +79,7 @@ export const SPECIES = {
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
 // only the cartoon creatures are playable (the older realistic ones were retired)
-export const ORDER=['toonCobra','toonChameleon','toonFrog','gecko','jerry','chomper','loki'];
+export const ORDER=['toonCobra','toonChameleon','toonFrog','gecko','jerry','snips','chomper','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Pip the Cobra',blurb:'A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -97,7 +97,7 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    gecko:['hunt',150],jerry:['world',15],chomper:['world',40],
+    gecko:['hunt',150],jerry:['world',15],snips:['wins',4],chomper:['world',40],
     
     loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
@@ -139,6 +139,8 @@ SPECIES.gecko={...SPECIES.tokay,name:'Gus the Gecko',blurb:'A happy cartoon geck
 // species that swap whole painted skins instead of recolouring
 export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'}};
 export const SKIN_SWATCH={tokay:['#7cc7e6','#f08a5a'],jade:['#7fd14a','#1f6b3a'],lagoon:['#2a7fd0','#5ff0ff'],mango:['#f7962b','#c4471c'],leopard:['#f3c56b','#3a2230'],galaxy:['#5b3aa8','#ff7ae0']};
+SPECIES.snips={...SPECIES.redknee,name:'Snips the Scorpion',blurb:'Snappy pincers and a stinger tail. Cheeky but kind.',ownCoat:true,tail:true,
+  colors:{body:'#3f6fc0',belly:'#2a4a86',pattern:'#1b2b4f',eye:'#5fd6e6',accent:'#1b2b4f'},pattern:'none'};
 SPECIES.chomper={...SPECIES.croc,name:'Chomper the Crocodile',blurb:'A big friendly cartoon crocodile with a giant smile.',ownCoat:true,
   colors:{body:'#5ccf5a',belly:'#f2e6c0',pattern:'#2f8a3c',eye:'#c08a2a',accent:'#2f8a3c'},pattern:'none'};
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
@@ -164,7 +166,7 @@ export const SKILLS={
 export const STATS=['speed','jump','strength','stealth','defense'];
 export const STORE_KEY='jsgames.creatures', ACTIVE_KEY='jsgames.activeCreature';
 
-export function hasTail(sp){return SPECIES[sp].plan==='lizard'||SPECIES[sp].plan==='snake';}
+export function hasTail(sp){return SPECIES[sp].plan==='lizard'||SPECIES[sp].plan==='snake'||!!SPECIES[sp].tail;}
 export function defaultCharacter(sp){
   const S=SPECIES[sp];
   return{v:2,species:sp,name:'',colors:Object.assign({},S.colors),pattern:S.pattern,patternSize:1,seed:Math.floor(Math.random()*1e9)+1,
@@ -774,6 +776,7 @@ const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   gecko:{glb:'models/gecko_toon.glb?v=1',fit:'length',skins:true,clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy',dash:'dash'}},
+  snips:{glb:'models/snips.glb?v=1',fit:'length',limbX:/^(Tail|Stinger)/,clips:{idle:'idle',move:'move',flick:'attack',react:'pinch',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   chomper:{glb:'models/chomper.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   jerry:{glb:'models/jerry.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'rear_up',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   loki:{glb:'models/loki.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'bark',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
@@ -922,8 +925,8 @@ function bindInfo(M,mesh,root){
   const bm=mesh.skeleton.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(b.matrixWorld,mesh.skeleton.boneInverses[i]).premultiply(Ri)),ji0=g.attributes.skinIndex,wi0=g.attributes.skinWeight,u=new THREE.Vector3(),q0=new THREE.Vector3();
   for(let i=0;i<n;i++){q0.fromBufferAttribute(pa,i);v.set(0,0,0);for(let c=0;c<4;c++){const w=wi0.getComponent(i,c);if(w>0)v.addScaledVector(u.copy(q0).applyMatrix4(bm[ji0.getComponent(i,c)]),w);}P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;}
   const bones={};mesh.skeleton.bones.forEach(bn=>{bones[bn.name]=bn.getWorldPosition(new THREE.Vector3()).applyMatrix4(Ri);});
-  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_|Fore_|Leg\d|Knee\d|Back[LR]|Front[LR]|Shin/;const core=new Uint8Array(n);
-  for(let i=0;i<n;i++){let bj=0,bw=-1;for(let q=0;q<4;q++){const w=wi.getComponent(i,q);if(w>bw){bw=w;bj=ji.getComponent(i,q);}}core[i]=limb.test(mesh.skeleton.bones[bj].name)?0:1;}
+  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_|Fore_|Leg\d|Knee\d|Back[LR]|Front[LR]|Shin|Tip\d|Pincer|Thumb/,lx=M.f.limbX;const core=new Uint8Array(n);
+  for(let i=0;i<n;i++){let bj=0,bw=-1;for(let q=0;q<4;q++){const w=wi.getComponent(i,q);if(w>bw){bw=w;bj=ji.getComponent(i,q);}}const bnm=mesh.skeleton.bones[bj].name;core[i]=limb.test(bnm)||(lx&&lx.test(bnm))?0:1;}
   return {P,n,bones,core};}
 function slice(B,fn){const out=[];for(let i=0;i<B.n;i++){if(!B.core[i])continue;const x=B.P[i*3],y=B.P[i*3+1],z=B.P[i*3+2];if(fn(x,y,z))out.push([x,y,z]);}return out;}
 function modelAddOns(c,S,root,mesh,M,k,anim){
@@ -945,7 +948,7 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
   A.dorsal=[];const NS=24;
   for(let i=0;i<NS;i++){const z=z1-(z1-z0)*i/(NS-1),dz=(zmax-zmin)/60;const pts=slice(B,(x,y,zz)=>Math.abs(zz-z)<dz);if(!pts.length)continue;
     let w=0;for(const p of pts)w=Math.max(w,Math.abs(p[0]));let top=-1e9,bot=1e9;for(const p of pts){if(Math.abs(p[0])<w*.3)top=Math.max(top,p[1]);bot=Math.min(bot,p[1]);}
-    if(top<-1e8)continue;A.dorsal.push({p:D(V(0,top,z)),n:up.clone(),T:fwd.clone(),s:Math.max(.05,Math.min((top-bot)/2,(zmax-zmin)*(M.f.toon?.07:1))*k),t:i/(NS-1)});}
+    if(top<-1e8)continue;A.dorsal.push({p:D(V(0,top,z)),n:up.clone(),T:fwd.clone(),s:Math.max(.05,Math.min((top-bot)/2,(zmax-zmin)*.07)*k),t:i/(NS-1)});}
   if(plan==='snake'&&spN.length>6){A.dorsal=[];const lo=Math.floor(spN.length*.12),hi=spN.length-3;
     for(let i=hi;i>=lo;i--){const bp=bn[spN[i]],nx=bn[spN[Math.min(spN.length-1,i+1)]];const seg=Math.max(.004,bp.distanceTo(nx));let r=0,cnt=0;
       for(let j=0;j<B.n;j+=2){const dx=B.P[j*3]-bp.x,dy=B.P[j*3+1]-bp.y,dz=B.P[j*3+2]-bp.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<seg*3){r=Math.max(r,d);cnt++;}}
@@ -961,14 +964,14 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
   if(stop<-1e8){for(let i=0;i<B.n;i++){if(Math.abs(B.P[i*3+2]-sz)<(zmax-zmin)/25)stop=Math.max(stop,B.P[i*3+1]);}}
   if(stop<-1e8)stop=(bn.Chest||bn.Body||bn[headB]).y+.01;
   A.shoulder=D(V(0,stop,sz));
-  const tails=names.filter(n=>/^Tail_/.test(n)).sort();let tipName=null;
+  const tails=names.filter(n=>/^Tail_?\d/.test(n)).sort((a,b)=>(+a.replace(/\D/g,''))-(+b.replace(/\D/g,'')));if(bn.Stinger)tails.push('Stinger');let tipName=null;
   if(tails.length){tipName=tails[tails.length-1];}else if(plan==='snake'){tipName=names.filter(n=>/^(Spine|Vertebra)_/.test(n)).sort()[0];}
   if(tipName&&hasTail(c.species)){const tp=bn[tipName];const prevN=tails.length>1?tails[tails.length-2]:(plan==='snake'?names.filter(n=>/^(Spine|Vertebra)_/.test(n)).sort()[1]:null);const pv=prevN&&bn[prevN]?bn[prevN]:tp.clone().add(V(0,0,.01));
     // push past the last bone to the real end of the tail, and measure how thick it is there
     const dm=tp.clone().sub(pv).normalize(),seg=tp.distanceTo(pv);let far=0,r=0;const near=[];
     for(let i=0;i<B.n;i++){const q=V(B.P[i*3],B.P[i*3+1],B.P[i*3+2]);const d=q.distanceTo(tp);if(d<seg*1.5){near.push(q);const a=q.clone().sub(tp).dot(dm);if(a>far)far=a;}}
     const end=tp.clone().add(dm.clone().multiplyScalar(far*.8));for(const q of near){const w=q.clone().sub(tp);const perp=w.sub(dm.clone().multiplyScalar(w.dot(dm))).length();if(perp>r)r=perp;}
-    const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(r,seg*(plan==='snake'?.6:1))*k*(plan==='snake'?1.1:2))};A.tailPin=tipName;}
+    const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(Math.min(r,seg*(plan==='snake'?.6:1))*k*(plan==='snake'?1.1:2),plan==='snake'?1e9:A.len*.06))};A.tailPin=tipName;}
   const Gd=new THREE.Group(),dummy=[];
   const tmpG=new THREE.Group();
   const cc={...c,addons:{...c.addons,glow:false}};addOns(cc,S,Gd,A,dummy);if(dummy.wing)anim.wing=dummy.wing;
