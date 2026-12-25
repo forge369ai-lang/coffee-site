@@ -192,6 +192,54 @@ input[type=text]:focus{outline:none;border-color:var(--lime)}
 .no-anim *{animation:none!important}
 .installbox{margin-top:16px}.installbox p{margin:0 0 10px}
 footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
+
+/* inside the game */
+body.embed header,body.embed footer,body.embed #installbox,body.embed #play{display:none!important}
+body.embed .wrap{padding-top:0}
+.embedBar{position:sticky;top:0;z-index:30;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) 0 10px;margin-bottom:12px;background:var(--bg);border-bottom:1px solid var(--line)}
+#labBack{background:none;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-weight:900;color:var(--mute)}
+#labBack:hover{color:var(--ink);border-color:var(--lime)}
+.mainTabs{display:flex;gap:6px;flex:1;min-width:280px}
+.mainTabs button{flex:1;padding:10px 8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);font-weight:900;font-size:15px;white-space:nowrap}
+.mainTabs button[aria-selected=true]{background:var(--lime);color:#13260b;border-color:var(--lime)}
+@media (max-width:560px){.mainTabs button{font-size:13px;padding:9px 4px}#labBack{padding:9px 10px;font-size:13px}}
+.mainPane[hidden]{display:none!important}
+.mineTop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.mineTop h2{margin:0}
+#mainMine .saved{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.colHead h2{margin-bottom:4px}.colTotal{font-weight:800;color:var(--mute)}.colTotal b{font-family:Bungee,sans-serif;font-weight:400;color:var(--lime);font-size:22px}
+.colBar{height:12px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden;margin:6px 0 4px}.colBar i{display:block;height:100%;background:linear-gradient(90deg,var(--lime),var(--amber))}
+.colSec{margin-top:18px}.colSec h3{font-family:Bungee,sans-serif;font-weight:400;font-size:14px;letter-spacing:1px;color:var(--amber);margin:0 0 8px}.colSec h3 span{color:var(--mute);font-family:Nunito;font-weight:900;font-size:13px;margin-left:6px}
+.colGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.colGrid.creatures{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.colItem,.colCreature{background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:1px}
+.colItem .ci{font-size:22px;line-height:1.2}.colItem b,.colCreature b{font-weight:900;font-size:14px;line-height:1.2}.colItem small,.colCreature small{color:var(--mute);font-size:12px;line-height:1.25}
+.colItem:not(.locked),.colCreature:not(.locked){border-color:#3f7a3a}
+.colItem.locked,.colCreature.locked{opacity:.8;border-style:dashed}.colItem.locked small,.colCreature.locked small{color:#ffd84a}
+.colCreature{cursor:pointer;text-align:center;align-items:center}.colCreature:hover{border-color:var(--lime)}
+.colCreature .cimg{height:96px;width:100%;display:grid;place-items:center}.colCreature img{max-width:100%;max-height:96px}
+.colCreature.locked img{filter:brightness(0) drop-shadow(0 0 6px rgba(255,216,74,.55))}
+
+@media (max-width:820px){body.embed .embedBar{position:static}}
+@media (orientation:landscape) and (max-height:520px){
+  body.embed .wrap{padding-bottom:12px}
+  body.embed .embedBar{position:sticky;padding:6px 0;margin-bottom:8px}
+  body.embed .mainTabs button{padding:7px 6px;font-size:13px}body.embed #labBack{padding:7px 10px;font-size:13px}
+  body.embed .lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,46%);gap:10px;align-items:start}
+  body.embed .stagecol{display:block;position:sticky;top:56px}
+  body.embed .stage{position:relative;top:auto;aspect-ratio:auto;height:calc(100vh - 68px);min-height:0;max-height:none;margin:0;border-radius:18px;border:1px solid var(--line)}
+  body.embed .plate{left:10px;top:8px;padding:4px 10px;max-width:calc(100% - 220px)}body.embed .plate .spn{display:none}body.embed .plate .nm{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.embed .stagebtns{top:8px;right:8px;gap:6px}body.embed .viewbtns{left:8px;bottom:8px;gap:6px}body.embed .stage .chip{padding:5px 9px;font-size:12px}body.embed .hint{display:none}
+  body.embed .controls{margin:0;padding:10px;max-height:calc(100vh - 68px);overflow:auto;border-radius:16px;position:sticky;top:56px}
+  body.embed .controls>h2:first-child,body.embed .saveh,body.embed #play{display:none}
+  body.embed .tabs{display:flex;overflow-x:auto;gap:4px;position:static;scrollbar-width:none;margin:0 0 8px;box-shadow:none}
+  body.embed .tabs button{flex:0 0 auto;padding:7px 11px;font-size:13px}
+  body.embed .m-only{display:block!important}body.embed .tabs .m-only{display:inline-block!important}body.embed .pane.m-only[hidden]{display:none!important}
+  body.embed .pane .box{background:none;border:0;padding:0}body.embed .pane .box h2{display:none}
+  body.embed .pane .species-grid{grid-template-columns:repeat(3,1fr)}body.embed .pane .sp img,body.embed .pane .sp .ph{height:50px}body.embed .pane .sp b{font-size:11.5px}
+  body.embed .actions{position:static;display:grid;grid-template-columns:1.2fr 1fr .9fr;gap:6px;margin-top:10px;padding:0;background:none;border:0}
+  body.embed .actions .big{padding:10px 8px;font-size:13.5px}body.embed .actions .mplay{display:flex!important;align-items:center;justify-content:center;text-decoration:none}
+  body.embed .sw button,body.embed .sw label{width:30px;height:30px}
+}
 </style>
 </head>
 <body>
@@ -269,6 +317,6 @@ footer{color:var(--mute);font-size:13px;text-align:center;margin-top:24px}
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=22"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=23"></script>
 </body>
 </html>

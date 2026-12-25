@@ -528,9 +528,9 @@ const MODES={runner:Runner,world:Grow,hunt:Hunt,battle:Battle};
 // Building the world and preparing its shaders happens behind a loading screen, so the game is smooth once you can move
 const nextFrame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
 const LOAD_LINES={world:'Growing the forest…',runner:'Clearing the trail…',hunt:'Waking up the bugs…',battle:'Building the arena…'};
-function unlockHtml(list){return list&&list.length?`<p class="unlockNote">🔓 Unlocked: ${list.map(u=>esc(u.name)).join(', ')}!</p><p style="opacity:.8;font-size:13px">Find them in the Creature Lab.</p>`:'';}
+function unlockHtml(list){return list&&list.length?`<p class="unlockNote">🔓 Unlocked: ${list.map(u=>esc(u.name)).join(', ')}!</p><p style="opacity:.8;font-size:13px">Find them in 🎒 Creatures.</p>`:'';}
 async function startMode(key){
-  if(!char){location.href='/games/creature-lab';return;}
+  if(!char){openLab('edit');return;}
   if(state==='loading')return;state='loading';
   {const bb=$('#bossBar');if(bb)bb.hidden=true;}
   const ld=$('#loading');if(ld){$('#loadMsg').textContent=LOAD_LINES[key]||'Loading…';ld.hidden=false;}
@@ -558,12 +558,13 @@ addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){sta
 
 function renderMenu(){
   const list=savedCreatures();char=char||activeCreature()||list[0]||null;
-  if(!char){$('#menuCreature').innerHTML='<p class="none">You need a creature first!</p><a class="btn" href="/games/creature-lab">Design one in the Creature Lab →</a>';document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=true);return;}
+  if(!char){$('#menuCreature').innerHTML='<p class="none">You need a creature first!</p><button type="button" class="labBtn" data-lab="edit">🎨 Design your creature →</button>';document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=true);return;}
   document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=false);
   const st=E.computeStats(char);
   $('#menuCreature').innerHTML=`<div class="cname">${esc(char.name||E.SPECIES[char.species].name)}</div><div class="csp">${E.SPECIES[char.species].name}</div>
    <div class="cskills">${char.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join('')||'<span>No skills yet</span>'}</div>
    <div class="cstats">${E.STATS.map(k=>`<div><small>${k}</small><i style="width:${st[k]*10}%"></i></div>`).join('')}</div>
+   <button type="button" class="labBtn" data-lab="mine">🎒 Creatures &amp; Collection<small>Change, design and see what you've unlocked</small></button>
    ${list.length>1?'<label class="pick">Play as <select id="pickC">'+list.map((x,i)=>`<option value="${i}" ${x.id===char.id?'selected':''}>${esc(x.name||E.SPECIES[x.species].name)}</option>`).join('')+'</select></label>':''}`;
   const sel=$('#pickC');if(sel)sel.addEventListener('change',()=>{char=list[+sel.value];store(E.ACTIVE_KEY,char);renderMenu();showcase();});
   const b=k=>load(BEST[k]);
@@ -578,7 +579,7 @@ function showcase(){newScene('forest');sc().add(ground(30,8));{const g=core.env.
   const narrow=innerWidth/innerHeight<.8;camera.position.set(0,narrow?2.6:1.9,narrow?5.6:4.6);camera.lookAt(0,narrow?-1.3:.6,0);}
 
 /* ================= loop ================= */
-function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='lab'){requestAnimationFrame(frame);return;}T+=dt;
   if(state==='play'){if(input.pause){state='paused';$('#pause').hidden=false;}else{slowT=Math.max(0,slowT-dt);mode.update(dt);updateFx(dt);perfTick(dt);updateSkillButtons(player);}consume();input.tap=false;}
   else if(state==='menu'&&show){show.root.rotation.y+=dt*.5;show.update(dt,T,0);}
   else if(state==='result'||state==='paused'){consume();}
@@ -587,5 +588,19 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
     if(ud.puffs)ud.puffs=ud.puffs.filter(p=>!p.userData.tick(dt));}if(core.scene.userData.grass&&core.scene.userData.grassAt){const g=core.scene.userData.grassAt();core.scene.userData.grass.update(g.x,g.z);}
   if(state!=='loading')renderer.render(core.scene,camera);requestAnimationFrame(frame);}
 addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.detail)showcase();});
+/* ================= creatures screen (the Lab, inside the game) ================= */
+function openLab(tab){
+  if(state!=='menu'&&state!=='result')return;
+  state='lab';$('#result').hidden=true;$('#menu').hidden=true;
+  const w=$('#labWrap'),f=$('#labFrame');
+  if(!f.getAttribute('src'))f.setAttribute('src',(location.pathname.startsWith('/games/')?'/games/creature-lab':'creature-lab.html')+'?embed=1'+(tab?'&tab='+tab:''));
+  else try{f.contentWindow.postMessage({type:'labOpen',tab},location.origin);}catch(e){}
+  w.hidden=false;requestAnimationFrame(()=>requestAnimationFrame(()=>w.classList.add('on')));
+}
+function closeLab(){const w=$('#labWrap');w.classList.remove('on');setTimeout(()=>{if(state!=='lab')w.hidden=true;},300);
+  state='menu';char=null;$('#menu').hidden=false;last=performance.now();renderMenu();showcase();}
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='labClose'&&state==='lab')closeLab();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(b){e.preventDefault();openLab(b.dataset.lab);}});
 renderMenu();showcase();requestAnimationFrame(frame);
-window.__game={core,renderer,startMode,get player(){return player;},get mode(){return mode;},input};
+if(!E.hasStarter()||!char)setTimeout(()=>openLab('edit'),400);
+window.__game={core,renderer,startMode,openLab,get player(){return player;},get mode(){return mode;},input};

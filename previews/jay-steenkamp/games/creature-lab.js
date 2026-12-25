@@ -2,6 +2,8 @@ import * as E from './creature3d.js?v=22';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
+const EMBED=new URLSearchParams(location.search).has('embed');if(EMBED)document.body.classList.add('embed');
+let labPaused=false;
 const PALETTE=['#46b84a','#2e7a3a','#b8f24c','#1f62c9','#3fc1d9','#7a4fd1','#e63b2e','#f08a24','#f2c230','#c9a26a','#7a4f2a','#2f2a24','#6e6a5a','#efe0bf','#f4f1ea','#ff6fae','#141416'];
 const COLOR_ROWS=[['body','Body'],['belly','Belly'],['pattern','Pattern'],['eye','Eyes'],['accent','Extras (spikes, wings, horns)']];
 const NAMES_A=['Spike','Ziggy','Blaze','Shadow','Rex','Turbo','Fang','Bolt','Viper','Moss','Ember','Storm','Jet','Rocky','Slick','Nova','Gizmo','Comet','Thunder','Pebble','Fuzz','Hairy Larry'];
@@ -52,7 +54,7 @@ function rebuild(){
     $('#loading').classList.add('off');});
 }
 const clock={t0:performance.now()};window.__lab={get current(){return current;},clock};
-function loop(){const t=(performance.now()-clock.t0)/1000;if(current)current.userData.update(t);controls.update();st.render();requestAnimationFrame(loop);}
+function loop(){if(!labPaused){const t=(performance.now()-clock.t0)/1000;if(current)current.userData.update(t);controls.update();st.render();}requestAnimationFrame(loop);}
 requestAnimationFrame(loop);
 // tap = tongue flick (only if it wasn't a drag)
 let down=null;
@@ -235,8 +237,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/games-sw.js'
 
 /* ---------- phone layout: move picker, stats and saved into tabs ---------- */
 (function(){
-  const mq=matchMedia('(max-width:820px)');
-  const parts=[['.species','#pane-creature'],['#statsBox','#pane-stats'],['#savedBox','#pane-saved']].map(([s,p])=>{const el=$(s);return{el,pane:$(p),parent:el.parentNode,next:el.nextSibling};});
+  const mq=matchMedia(EMBED?'(max-width:820px),(orientation:landscape) and (max-height:520px)':'(max-width:820px)');
+  const parts=[['.species','#pane-creature'],['#statsBox','#pane-stats'],['#savedBox','#pane-saved']].filter(([s])=>!(EMBED&&s==='#savedBox')).map(([s,p])=>{const el=$(s);return{el,pane:$(p),parent:el.parentNode,next:el.nextSibling};});
   function select(name){$('#tabs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-selected',x.dataset.pane===name));document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='pane-'+name);}
   function apply(){
     if(mq.matches){parts.forEach(x=>x.pane.appendChild(x.el));select('creature');}
@@ -247,5 +249,56 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('/games-sw.js'
   // picking a creature on phone: keep it in view
   $('#species').addEventListener('click',()=>{if(mq.matches)window.scrollTo({top:0,behavior:'smooth'});});
   // saving on phone: show it in the Saved tab
-  $('#save').addEventListener('click',()=>{if(mq.matches&&c.name)setTimeout(()=>select('saved'),50);});
+  $('#save').addEventListener('click',()=>{if(mq.matches&&c.name&&!EMBED)setTimeout(()=>select('saved'),50);});
 })();
+
+/* ---------- inside the game: My Creatures / Collection / Edit ---------- */
+if(EMBED){
+  const wrap=$('.wrap'),lab=$('.lab');
+  const bar=document.createElement('div');bar.className='embedBar';
+  bar.innerHTML='<button type="button" id="labBack">← Back to game</button><nav class="mainTabs" role="tablist">'+
+    '<button type="button" data-main="mine">🎒 My Creatures</button><button type="button" data-main="collection">🏆 Collection</button><button type="button" data-main="edit">🎨 Edit</button></nav>';
+  wrap.insertBefore(bar,wrap.firstChild);
+  const mine=document.createElement('section');mine.id='mainMine';mine.className='box mainPane';
+  mine.innerHTML='<div class="mineTop"><h2>My creatures</h2><button type="button" class="big go" id="newC">＋ Design a new creature</button></div><p class="note">Tap a creature to play as it (⭐). Tap 🎨 Edit at the top to change it.</p>';
+  const sb=$('#savedBox');sb.querySelector('h2').remove();sb.querySelector('.note').remove();sb.classList.remove('box');mine.appendChild(sb);
+  const col=document.createElement('section');col.id='mainCollection';col.className='box mainPane';
+  wrap.insertBefore(mine,lab);wrap.insertBefore(col,lab);lab.classList.add('mainPane');lab.id='mainEdit';
+  document.querySelector('#tabs [data-pane=saved]').remove();
+  let shown=true,tab='edit';
+  function setMain(t){tab=t;bar.querySelectorAll('[data-main]').forEach(b=>b.setAttribute('aria-selected',b.dataset.main===t));
+    mine.hidden=t!=='mine';col.hidden=t!=='collection';lab.hidden=t!=='edit';labPaused=!shown||t!=='edit';
+    if(t==='collection')buildCollection();if(t==='edit')requestAnimationFrame(fit);window.scrollTo(0,0);}
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-main]');if(b)setMain(b.dataset.main);});
+  const close=()=>{shown=false;labPaused=true;parent.postMessage({type:'labClose'},location.origin);};
+  $('#labBack').addEventListener('click',close);
+  document.querySelectorAll('#play,.mplay').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();close();}));
+  $('#newC').addEventListener('click',()=>{const sp=E.isUnlocked(c.species)?c.species:(E.getProgress().starter||'toonCobra');c=E.defaultCharacter(sp);firstView=true;update(true);setMain('edit');toast('Pick a creature, design it, then Save!');});
+  // tapping a saved creature makes it the one you play with; stay on this page
+  $('#saved').addEventListener('click',()=>setTimeout(renderSaved,0));
+  const TAIL_IC={none:'〰️',club:'🔨',spear:'🔱',flame:'🔥',leaf:'🍃'};
+  const ADD_IC={spikes:'🦔',horns:'🦏',crest:'👑',frill:'🌀',beard:'🧔',wings:'🪽',glow:'✨'};
+  function buildCollection(){
+    const P=E.getProgress();let have=0,all=0;
+    const item=(ok,ic,name,small,cls)=>{all++;if(ok)have++;return '<div class="colItem'+(ok?'':' locked')+(cls?' '+cls:'')+'"><span class="ci">'+(ok?ic:'🔒')+'</span><b>'+name+'</b><small>'+small+'</small></div>';};
+    const sec=(title,html)=>{return '<section class="colSec"><h3>'+title+'</h3><div class="colGrid">'+html+'</div></section>';};
+    let h0=have,a0=all;
+    const sp=E.ORDER.map(k=>{const ok=E.itemUnlocked('species',k,P),secret=k==='loki'&&!ok;all++;if(ok)have++;
+      return '<div class="colCreature'+(ok?'':' locked')+'" data-sp="'+k+'"><div class="cimg" id="cc-'+k+'"></div><b>'+(ok?E.SPECIES[k].name:secret?'???':E.SPECIES[k].name)+'</b><small>'+(ok?'Unlocked ✓':'🔒 '+(secret?'Secret! Beat the final boss':E.goalText('species',k)))+'</small></div>';}).join('');
+    const spCount=(have-h0)+' / '+(all-a0);
+    const part=(title,type,keys,ic,nm,desc)=>{const h=have,a=all;const body=keys.map(k=>{const ok=E.itemUnlocked(type,k,P);return item(ok,ic(k),nm(k),ok?desc(k):E.goalText(type,k));}).join('');return sec(title+' <span>'+(have-h)+' / '+(all-a)+'</span>',body);};
+    const pats=part('🎨 Patterns','patterns',Object.keys(E.PATTERNS),()=>'🎨',k=>E.PATTERNS[k]+(k==='knees'?' (tarantulas)':''),()=>'Unlocked ✓');
+    const adds=part('✨ Extras','addons',Object.keys(E.ADDONS),k=>ADD_IC[k]||'✨',k=>E.ADDONS[k].name,k=>statText(E.ADDONS[k].stat));
+    const tails=part('🦎 Tail tips','tails',Object.keys(E.TAILS),k=>TAIL_IC[k]||'〰️',k=>E.TAILS[k],()=>'Unlocked ✓');
+    const sks=part('⚡ Skills','skills',Object.keys(E.SKILLS),k=>E.SKILLS[k].icon,k=>E.SKILLS[k].name,k=>E.SKILLS[k].desc);
+    col.innerHTML='<div class="colHead"><h2>Collection</h2><div class="colTotal"><b>'+have+'</b> of '+all+' collected</div><div class="colBar"><i style="width:'+(have/all*100).toFixed(1)+'%"></i></div><p class="note">Play the games to unlock everything. Each locked item tells you how to earn it.</p></div>'+
+      '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+adds+tails+sks;
+    let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};setTimeout(next,30);
+  }
+  col.addEventListener('click',e=>{const b=e.target.closest('.colCreature');if(!b)return;if(b.classList.contains('locked')){toast(b.querySelector('small').textContent);return;}
+    const sp=b.dataset.sp;c=E.defaultCharacter(sp);c.name='';firstView=true;update(true);setMain('edit');toast('Design your '+E.SPECIES[sp].name+'!');});
+  function open(t){shown=true;buildSpecies();buildSkills();update(true);renderSaved();
+    setMain(t||(savedList().length?'mine':'edit'));if(!E.hasStarter()&&!$('#starter'))showStarter();}
+  addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='labOpen')open(e.data.tab);});
+  setMain(new URLSearchParams(location.search).get('tab')||(savedList().length?'mine':'edit'));
+}

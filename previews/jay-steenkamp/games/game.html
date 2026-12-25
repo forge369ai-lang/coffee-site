@@ -120,6 +120,12 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 .card p{color:var(--mute);margin:6px 0}
 .card .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .card button{border:0;border-radius:14px;padding:12px;font-weight:900}.go{background:var(--lime);color:#13260b}.alt{background:var(--panel2);border:1px solid var(--line)!important}
+#labWrap{position:fixed;inset:0;z-index:80;background:#0c1a12;transform:translateY(100%);transition:transform .28s ease}#labWrap.on{transform:none}
+#labWrap iframe{width:100%;height:100%;border:0;display:block;background:#0c1a12}
+.labLink{background:none;border:0;color:var(--lime);font:inherit;font-weight:800;cursor:pointer;padding:0}
+.labBtn{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:12px;font:inherit;font-weight:900;font-size:16px;background:var(--lime);color:#13260b;cursor:pointer}
+.labBtn small{display:block;font-weight:700;font-size:12px;opacity:.75}
+@media (max-height:520px){.labBtn{padding:9px;font-size:14px;margin-top:8px}.labBtn small{display:none}}
 </style>
 </head>
 <body>
@@ -128,7 +134,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div id="loading" hidden><div class="ldBox"><div class="ldEgg"><i></i><i></i><i></i></div><p id="loadMsg">Loading…</p></div></div>
 <div id="bossBar" hidden><div class="bbTop"><b>LOKI</b><small>The Boston Terrier · Main Boss</small><span class="hpTxt">100%</span></div><span class="bb"><i></i></span></div>
 <section id="menu">
-  <div class="mtop"><a href="/games">← All games</a><a href="/games/creature-lab">🧪 Creature Lab</a></div>
+  <div class="mtop"><a href="/games">← All games</a><button type="button" class="labLink" data-lab="mine">🎒 Creatures</button></div>
   <h1>Creature Game</h1>
   <p class="lead">Take your creature into four stages. Your 3 skills are your super powers, so use them!</p>
   <div class="mgrid">
@@ -165,10 +171,11 @@ body.touch[data-mode=runner] .bitebtn{display:none}
   </div>
 </section>
 
+<div id="labWrap" hidden><iframe id="labFrame" title="My creatures, collection and editor"></iframe></div>
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=33"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=34"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>
