@@ -79,7 +79,7 @@ export const SPECIES = {
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
 // only the cartoon creatures are playable (the older realistic ones were retired)
-export const ORDER=['toonCobra','toonChameleon','toonFrog','jerry','loki'];
+export const ORDER=['toonCobra','toonChameleon','toonFrog','jerry','chomper','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Cartoon Cobra',blurb:'Pip! A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -97,7 +97,7 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    jerry:['world',15],
+    jerry:['world',15],chomper:['world',40],
     
     loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
@@ -132,6 +132,8 @@ export function allowedCharacter(c){if(!c)return c;const S=SPECIES[c.species],p=
   c.skills=(c.skills||[]).filter(k=>itemUnlocked('skills',k,p));return c;}
 SPECIES.jerry={...SPECIES.redknee,name:'Jerry the Tarantula',blurb:'A fuzzy cartoon tarantula with big shiny eyes.',ownCoat:true,
   colors:{body:'#22253a',belly:'#141420',pattern:'#f08a24',eye:'#1a1a22',accent:'#f08a24'},pattern:'none'};
+SPECIES.chomper={...SPECIES.croc,name:'Chomper the Crocodile',blurb:'A big friendly cartoon crocodile with a giant smile.',ownCoat:true,
+  colors:{body:'#5ccf5a',belly:'#f2e6c0',pattern:'#2f8a3c',eye:'#c08a2a',accent:'#2f8a3c'},pattern:'none'};
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
 export const ADDONS={spikes:{name:'Back spikes',stat:{defense:1}},horns:{name:'Horns',stat:{strength:1}},frill:{name:'Neck frill',stat:{defense:1}},
   wings:{name:'Dragon wings',stat:{jump:2}},crest:{name:'Head crest',stat:{}},beard:{name:'Spiky beard',stat:{defense:1}},glow:{name:'Glow',stat:{stealth:-1}}};
@@ -764,6 +766,7 @@ const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
+  chomper:{glb:'models/chomper.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   jerry:{glb:'models/jerry.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'rear_up',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   loki:{glb:'models/loki.glb?v=1',fit:'length',clips:{idle:'idle',move:'move',flick:'attack',react:'bark',die:'death',hurt:'hurt',eat:'eat',happy:'happy'}},
   toonCobra:{glb:'models/pip.glb?v=2',fit:'height',toon:{ref:.115,ref2:.2,kmin:.55,kmax:1.35,region:.705,cw:.395,belly:.48,bmin:.62,bmax:1.18,iris:.12,headSpots:true},clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}}};
@@ -911,7 +914,7 @@ function bindInfo(M,mesh,root){
   const bm=mesh.skeleton.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(b.matrixWorld,mesh.skeleton.boneInverses[i]).premultiply(Ri)),ji0=g.attributes.skinIndex,wi0=g.attributes.skinWeight,u=new THREE.Vector3(),q0=new THREE.Vector3();
   for(let i=0;i<n;i++){q0.fromBufferAttribute(pa,i);v.set(0,0,0);for(let c=0;c<4;c++){const w=wi0.getComponent(i,c);if(w>0)v.addScaledVector(u.copy(q0).applyMatrix4(bm[ji0.getComponent(i,c)]),w);}P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;}
   const bones={};mesh.skeleton.bones.forEach(bn=>{bones[bn.name]=bn.getWorldPosition(new THREE.Vector3()).applyMatrix4(Ri);});
-  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_|Fore_|Leg\d|Knee\d/;const core=new Uint8Array(n);
+  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_|Fore_|Leg\d|Knee\d|Back[LR]|Front[LR]|Shin/;const core=new Uint8Array(n);
   for(let i=0;i<n;i++){let bj=0,bw=-1;for(let q=0;q<4;q++){const w=wi.getComponent(i,q);if(w>bw){bw=w;bj=ji.getComponent(i,q);}}core[i]=limb.test(mesh.skeleton.bones[bj].name)?0:1;}
   return {P,n,bones,core};}
 function slice(B,fn){const out=[];for(let i=0;i<B.n;i++){if(!B.core[i])continue;const x=B.P[i*3],y=B.P[i*3+1],z=B.P[i*3+2];if(fn(x,y,z))out.push([x,y,z]);}return out;}
