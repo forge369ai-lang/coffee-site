@@ -2,7 +2,7 @@ import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCr
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
   addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=23';
 import * as core from './game-core.js?v=23';
-import * as BUGS from './bugs.js?v=1';
+import * as BUGS from './bugs.js?v=2';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||22;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
   // bake in square chunks so the camera and the shadow only draw the chunks near the player (bigger chunks further out)
@@ -276,7 +276,11 @@ const Grow={name:'Open World',
     p.hp=Math.min(p.maxHp,p.hp+dt*p.maxHp*.012);
     this.buildQ=Math.max(0,this.buildQ-dt);
     const es=slowT>0?.4:1;
-    for(const m of this.mobs){if(!m.alive)continue;m.stun=Math.max(0,m.stun-dt);m.atk=Math.max(0,m.atk-dt);m.aggro=Math.max(0,m.aggro-dt);
+    for(const m of this.mobs){if(!m.alive)continue;
+      // bugs spawned before the bug models finished loading get their proper model as soon as it arrives
+      if(!m.bug&&!m.cr){const bk=m.kind==='fly'?'fly':m.kind==='cricket'?'hopper':m.kind==='beetle'?'beetle':null;if(bk&&BUGS.hasBug(bk)){const b=BUGS.makeBug(bk,m.size,bk==='hopper'?(m.gold?'gold':'normal'):bk==='beetle'?['blue','purple','green','red'][Math.floor(Math.random()*4)]:null);
+        if(b){b.obj.position.copy(m.obj.position);b.obj.rotation.y=m.obj.rotation.y;sc().remove(m.obj);sc().add(b.obj);m.obj=b.obj;m.pos=b.obj.position;m.bug=b;}}}
+      m.stun=Math.max(0,m.stun-dt);m.atk=Math.max(0,m.atk-dt);m.aggro=Math.max(0,m.aggro-dt);
       const d=p.pos.clone().sub(m.pos).setY(0),dist=d.length(),rel=this.relation(m);const see=dist<(9+m.size*2.5)*(m.alpha?1.6:1)*p.detect&&!p.has('camo');
       let v=V(0,0,0);
       if(m.stun<=0){

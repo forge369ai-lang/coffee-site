@@ -18,7 +18,7 @@ const VARIANTS={
   spider:{normal:null,dark:[.32,.3,.38],orange:[1.0,.55,.2]}};
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 export const BANK={};
-export const bugsReady=Promise.all(Object.keys(FILES).map(k=>loader.loadAsync(FILES[k]).then(gl=>{BANK[k]=prep(k,gl);}).catch(e=>console.warn('bug model',k,e))));
+export const bugsReady=Promise.all(Object.keys(FILES).map(k=>loader.loadAsync(new URL(FILES[k],import.meta.url).href).then(gl=>{BANK[k]=prep(k,gl);}).catch(e=>console.warn('bug model',k,e))));
 export function hasBug(k){return !!BANK[k];}
 
 // copy an attribute (possibly interleaved / quantized) into a plain array so parts can be merged
