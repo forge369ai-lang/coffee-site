@@ -78,10 +78,12 @@ export const SPECIES = {
     colors:{body:'#141416',belly:'#1d1d21',pattern:'#3a3a44',eye:'#0a0a0a',accent:'#6b6b7a'},pattern:'none',hair:'#4a4a55',
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
-export const ORDER=['gecko','tokay','chameleon','bearded','komodo','frilled','croc','python','cobra','toonCobra','viper','treefrog','dartfrog','redknee','goliath','blackspider'];
+export const ORDER=['gecko','tokay','chameleon','toonChameleon','bearded','komodo','frilled','croc','python','cobra','toonCobra','viper','treefrog','dartfrog','redknee','goliath','blackspider'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Cartoon Cobra',blurb:'Pip! A friendly cartoon cobra with big eyes.',toon:true,
   colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
+SPECIES.toonChameleon={...SPECIES.chameleon,name:'Cartoon Chameleon',blurb:'A friendly cartoon chameleon with a curly tail.',toon:true,
+  colors:{body:'#3fb03f',belly:'#97cd55',pattern:'#1b6a2e',eye:'#c4581c',accent:'#e3ee8e'},pattern:'none'};
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
 export const ADDONS={spikes:{name:'Back spikes',stat:{defense:1}},horns:{name:'Horns',stat:{strength:1}},frill:{name:'Neck frill',stat:{defense:1}},
   wings:{name:'Dragon wings',stat:{jump:2}},crest:{name:'Head crest',stat:{}},beard:{name:'Spiky beard',stat:{defense:1}},glow:{name:'Glow',stat:{stealth:-1}}};
@@ -727,7 +729,8 @@ const MODEL_FILES={
   redknee:{glb:'models/redknee.glb?v=3',fit:'length',clips:LZ},
   goliath:{glb:'models/goliath.glb?v=3',fit:'length',clips:LZ},
   blackspider:{glb:'models/blackspider.glb?v=3',fit:'length',clips:LZ},
-  toonCobra:{glb:'models/pip.glb?v=2',fit:'height',toon:true,clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}}};
+  toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
+  toonCobra:{glb:'models/pip.glb?v=2',fit:'height',toon:{ref:.115,ref2:.2,kmin:.55,kmax:1.35,region:.705,cw:.395,belly:.48,bmin:.62,bmax:1.18,iris:.12,headSpots:true},clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}}};
 const MODELS={};
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const PENDING={};
@@ -737,7 +740,7 @@ async function loadOne_(sp){
   try{
     const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),f.mask?new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;}):null]);
     gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
-    if(f.toon){boostHood(gl);try{const mi=(gl.parser.json.materials||[]).findIndex(m=>m.name==='Scale_Outlines');if(mi>=0){const om=await gl.parser.getDependency('material',mi);if(om&&om.map){om.map.userData.shared=true;gl.userData.outline=om.map;}}}catch(e){console.warn('outline',e);}}
+    if(f.toon){if(f.clips.react==='hood_up')boostHood(gl);try{const mi=(gl.parser.json.materials||[]).findIndex(m=>m.name==='Scale_Outlines');if(mi>=0){const om=await gl.parser.getDependency('material',mi);if(om&&om.map){om.map.userData.shared=true;gl.userData.outline=om.map;}}}catch(e){console.warn('outline',e);}}
     const M={gltf:gl,f,tex:new Map()};
     if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
     MODELS[sp]=M;
@@ -759,7 +762,7 @@ function boostHood(gl){const clip=gl.animations.find(a=>a.name==='hood_up');if(!
       if(ang>1e-4){d.setFromAxisAngle(ax,Math.min(1.4,ang*1.5));q.copy(r).multiply(d);q.toArray(v,i);}}}}
 // Pip's painted skin, recoloured with the Lab colours: scale outlines kept, belly and scales take the chosen colours, eyes keep their sparkle
 const TOON_PAT={none:0,spots:1,bands:2,stripe:3,diamonds:4,chevrons:5,speckles:6,tiger:7,knees:2};
-function toonSkin(m,c,S,outline){const col=c.colors||S.colors,part=m.name;
+function toonSkin(m,c,S,outline,cfg){cfg=(cfg&&typeof cfg==='object')?cfg:{ref:.115,ref2:.2,kmin:.55,kmax:1.35,region:.705,cw:.395,belly:.48,bmin:.62,bmax:1.18,iris:.12,headSpots:true};const col=c.colors||S.colors,part=m.name,F=v=>(+v).toFixed(4);
   if(part==='Eyes'||part==='Mouth'||part==='Scale_Outlines')return;
   const U={tBody:{value:new THREE.Color(col.body)},tBelly:{value:new THREE.Color(col.belly)},tPat:{value:new THREE.Color(col.pattern)},tEye:{value:new THREE.Color(col.eye)},tPid:{value:TOON_PAT[c.pattern]||0},tPs:{value:c.patternSize||1},tSeed:{value:(c.seed||1)%97},tOut:{value:outline||null}};
   const body=part==='Body'||part==='Hazelnut',useOut=body&&!!outline;
@@ -769,10 +772,10 @@ uniform vec3 tBody,tBelly,tPat,tEye;uniform float tPid,tPs,tSeed;uniform sampler
 float th(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+tSeed)*43758.5453);}
 float tcell(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(th(i+g),th(i+g+3.7));d=min(d,length(g+o-f));}return d;}`)
     .replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);vec3 tc=tx.rgb;vec2 tu=vMapUv;float L=dot(tc,vec3(.299,.587,.114));
-  ${part==='Belly'?`tc=tBelly*clamp(L/.48,.62,1.18);`:part==='Iris'?`tc=tEye*clamp(L/.12,.4,2.2);`:`
-  float ref=tu.y<.705?.115:.2;float k=clamp(L/ref,.55,1.35);
-  float line=${useOut?`1.-texture2D(tOut,tu).r`:`1.-smoothstep(ref*.3,ref*.68,L)`};vec3 b=tBody*k;
-  if(tu.y<.705&&tPid>.5){float v=tu.y/.705*14./tPs,u=(tu.x-.5)/.79;float pm=0.;
+  ${part==='Belly'?`tc=tBelly*clamp(L/${F(cfg.belly)},${F(cfg.bmin)},${F(cfg.bmax)});`:part==='Iris'?`tc=tEye*clamp(L/${F(cfg.iris)},.4,2.2);`:`
+  float ref=tu.y<${F(cfg.region)}?${F(cfg.ref)}:${F(cfg.ref2||cfg.ref)};float k=clamp(pow(L/ref,${F(cfg.contrast||1)}),${F(cfg.kmin)},${F(cfg.kmax)});
+  float line=${useOut?`(tu.y<${F(cfg.region)}?1.-texture2D(tOut,tu).r:0.)`:`1.-smoothstep(ref*.3,ref*.68,L)`};vec3 b=tBody*k;
+  if(tu.y<${F(cfg.region)}&&abs(tu.x-.5)<${F(cfg.cw)}&&tPid>.5){float v=tu.y/${F(cfg.region)}*14./tPs,u=(tu.x-.5)/${F(cfg.cw*2)};float pm=0.;
     if(tPid<1.5)pm=1.-smoothstep(.22,.3,tcell(vec2(u*4.,v)*1.3));
     else if(tPid<2.5)pm=step(fract(v*.5),.38);
     else if(tPid<3.5)pm=1.-smoothstep(.07,.1,abs(u));
@@ -781,10 +784,10 @@ float tcell(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.;for(int y=-1;y<=1;y++)
     else if(tPid<6.5)pm=step(.82,th(floor(vec2(u*40.,v*6.))));
     else pm=step(fract(v*.5+sin(u*9.+v)*.12),.24)*step(abs(u),.42);
     b=mix(b,tPat*k,pm);}
-  else if(tu.y>=.705&&tPid>.5&&tPid<1.5){float pm=1.-smoothstep(.2,.28,tcell(tu*vec2(18.,30.)/tPs));b=mix(b,tPat*k,pm*.85);}
-  tc=mix(b,tBody*.2,clamp(line,0.,1.)*.85);`}
+  else if(${cfg.headSpots?'true':'false'}&&tu.y>=${F(cfg.region)}&&tPid>.5&&tPid<1.5){float pm=1.-smoothstep(.2,.28,tcell(tu*vec2(18.,30.)/tPs));b=mix(b,tPat*k,pm*.85);}
+  tc=mix(b,tBody*.2,clamp(line,0.,1.)*${F(cfg.lineAmt||.85)});`}
   diffuseColor*=vec4(tc,tx.a);`);};
-  m.customProgramCacheKey=()=>'toon2'+part;m.userData.toon=true;}
+  m.customProgramCacheKey=()=>'toon3'+part+JSON.stringify(cfg);m.userData.toon=true;}
 function hexRGB(h){const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
 function modelSkin(M,colors){
   const key=[colors.body,colors.belly,colors.pattern].join();if(M.tex.has(key))return M.tex.get(key);
@@ -872,7 +875,7 @@ function bindInfo(M,mesh,root){
   const bm=mesh.skeleton.bones.map((b,i)=>new THREE.Matrix4().multiplyMatrices(b.matrixWorld,mesh.skeleton.boneInverses[i]).premultiply(Ri)),ji0=g.attributes.skinIndex,wi0=g.attributes.skinWeight,u=new THREE.Vector3(),q0=new THREE.Vector3();
   for(let i=0;i<n;i++){q0.fromBufferAttribute(pa,i);v.set(0,0,0);for(let c=0;c<4;c++){const w=wi0.getComponent(i,c);if(w>0)v.addScaledVector(u.copy(q0).applyMatrix4(bm[ji0.getComponent(i,c)]),w);}P[i*3]=v.x;P[i*3+1]=v.y;P[i*3+2]=v.z;}
   const bones={};mesh.skeleton.bones.forEach(bn=>{bones[bn.name]=bn.getWorldPosition(new THREE.Vector3()).applyMatrix4(Ri);});
-  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp/;const core=new Uint8Array(n);
+  const ji=g.attributes.skinIndex,wi=g.attributes.skinWeight,limb=/Arm|Hand|Thigh|Shin|Foot|Femur|Tibia|Tarsus|Palp|Front_|Hind_/;const core=new Uint8Array(n);
   for(let i=0;i<n;i++){let bj=0,bw=-1;for(let q=0;q<4;q++){const w=wi.getComponent(i,q);if(w>bw){bw=w;bj=ji.getComponent(i,q);}}core[i]=limb.test(mesh.skeleton.bones[bj].name)?0:1;}
   return {P,n,bones,core};}
 function slice(B,fn){const out=[];for(let i=0;i<B.n;i++){if(!B.core[i])continue;const x=B.P[i*3],y=B.P[i*3+1],z=B.P[i*3+2];if(fn(x,y,z))out.push([x,y,z]);}return out;}
@@ -895,7 +898,7 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
   A.dorsal=[];const NS=24;
   for(let i=0;i<NS;i++){const z=z1-(z1-z0)*i/(NS-1),dz=(zmax-zmin)/60;const pts=slice(B,(x,y,zz)=>Math.abs(zz-z)<dz);if(!pts.length)continue;
     let w=0;for(const p of pts)w=Math.max(w,Math.abs(p[0]));let top=-1e9,bot=1e9;for(const p of pts){if(Math.abs(p[0])<w*.3)top=Math.max(top,p[1]);bot=Math.min(bot,p[1]);}
-    if(top<-1e8)continue;A.dorsal.push({p:D(V(0,top,z)),n:up.clone(),T:fwd.clone(),s:Math.max(.05,(top-bot)/2*k),t:i/(NS-1)});}
+    if(top<-1e8)continue;A.dorsal.push({p:D(V(0,top,z)),n:up.clone(),T:fwd.clone(),s:Math.max(.05,Math.min((top-bot)/2,(zmax-zmin)*(M.f.toon?.07:1))*k),t:i/(NS-1)});}
   if(plan==='snake'&&spN.length>6){A.dorsal=[];const lo=Math.floor(spN.length*.12),hi=spN.length-3;
     for(let i=hi;i>=lo;i--){const bp=bn[spN[i]],nx=bn[spN[Math.min(spN.length-1,i+1)]];const seg=Math.max(.004,bp.distanceTo(nx));let r=0,cnt=0;
       for(let j=0;j<B.n;j+=2){const dx=B.P[j*3]-bp.x,dy=B.P[j*3+1]-bp.y,dz=B.P[j*3+2]-bp.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<seg*3){r=Math.max(r,d);cnt++;}}
@@ -950,7 +953,7 @@ function buildModel(c){
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();
     if(skin&&m.name==='Cobra skin')m.map=skin;
     if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S,o.geometry);
-    if(M.f.toon&&m.map&&m.name!=='Light Grey')toonSkin(m,c,S,M.gltf.userData.outline);
+    if(M.f.toon&&m.map&&m.name!=='Light Grey')toonSkin(m,c,S,M.gltf.userData.outline,M.f.toon);
     o.material=m;}});
   const CL=M.f.clips,mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
   for(const [role,n] of Object.entries(CL)){act[role]=mixer.clipAction(clip(n));}
