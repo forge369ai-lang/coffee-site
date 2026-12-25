@@ -1,8 +1,8 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=13';
+import * as E from './creature3d.js?v=14';
 export {THREE,E};
-import * as ENVM from './env.js?v=1';
+import * as ENVM from './env.js?v=2';
 export const env=ENVM;
 // ground height under any point (flat unless a mode sets rolling ground)
 export let gy=(x,z)=>0;
@@ -38,8 +38,8 @@ export function randomCreature(exclude){
 export const canvas=$('#game');
 export const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 const lowPower=/Android|iPhone|iPad/i.test(navigator.userAgent);
-renderer.setPixelRatio(Math.min(lowPower?1.5:2,window.devicePixelRatio||1));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.setPixelRatio(Math.min(lowPower?1.25:2,window.devicePixelRatio||1));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=lowPower?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;
 export const camera=new THREE.PerspectiveCamera(55,1,.1,300);
 export let scene=new THREE.Scene();
@@ -112,11 +112,15 @@ export function bakeStatic(objs,opts){opts=opts||{};const byMat=new Map();
     const mesh=new THREE.Mesh(G,m);mesh.castShadow=opts.shadows===false?false:shadow;mesh.receiveShadow=true;mesh.matrixAutoUpdate=false;out.add(mesh);}
   out.matrixAutoUpdate=false;return out;}
 // Adaptive resolution: drop the pixel ratio when frames are slow, raise it again when there is room.
-const maxPR=Math.min(lowPower?1.5:2,window.devicePixelRatio||1);let curPR=maxPR,fpsAcc=0,fpsN=0,fpsT=0;
-export function perfTick(dt){fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT<2)return;const avg=fpsN/fpsAcc;fpsAcc=fpsN=fpsT=0;
-  let pr=curPR;if(avg<40&&curPR>.75)pr=Math.max(.75,curPR-.25);else if(avg>57&&curPR<maxPR)pr=Math.min(maxPR,curPR+.25);
-  if(pr!==curPR){curPR=pr;renderer.setPixelRatio(pr);resize();}
-  if(avg<30&&renderer.shadowMap.enabled&&curPR<=.75){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});}}
+const maxPR=Math.min(lowPower?1.35:2,window.devicePixelRatio||1);let curPR=renderer.getPixelRatio(),fpsAcc=0,fpsN=0,fpsT=0;
+// Keeps the game smooth: when frames get slow it first thins the grass, then lowers the resolution, then turns off shadows.
+let grassLevel=1;
+export function perfTick(dt){fpsAcc+=dt;fpsN++;fpsT+=dt;if(fpsT<1.5)return;const avg=fpsN/fpsAcc;fpsAcc=fpsN=fpsT=0;
+  const g=scene.userData.grass;
+  if(avg<45){if(g&&grassLevel>.35){grassLevel=Math.max(.35,grassLevel-.25);}else if(curPR>.75){curPR=Math.max(.75,curPR-.2);renderer.setPixelRatio(curPR);resize();}
+    else if(avg<30&&renderer.shadowMap.enabled){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});}}
+  else if(avg>57){if(curPR<maxPR){curPR=Math.min(maxPR,curPR+.15);renderer.setPixelRatio(curPR);resize();}else if(grassLevel<1)grassLevel=Math.min(1,grassLevel+.15);}
+  if(g)g.mesh.count=Math.floor(g.mesh.instanceMatrix.count*grassLevel);}
 export const isLowPower=lowPower;
 
 /* ---------------- critters ---------------- */

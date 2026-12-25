@@ -78,7 +78,10 @@ export const SPECIES = {
     colors:{body:'#141416',belly:'#1d1d21',pattern:'#3a3a44',eye:'#0a0a0a',accent:'#6b6b7a'},pattern:'none',hair:'#4a4a55',
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
-export const ORDER=['gecko','tokay','chameleon','bearded','komodo','frilled','croc','python','cobra','viper','treefrog','dartfrog','redknee','goliath','blackspider'];
+export const ORDER=['gecko','tokay','chameleon','bearded','komodo','frilled','croc','python','cobra','toonCobra','viper','treefrog','dartfrog','redknee','goliath','blackspider'];
+// Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
+SPECIES.toonCobra={...SPECIES.cobra,name:'Cartoon Cobra',blurb:'Pip! A friendly cartoon cobra with big eyes.',toon:true,
+  colors:{body:'#b49a5c',belly:'#f2e7c6',pattern:'#5a4426',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
 export const PATTERNS={none:'Plain',spots:'Spots',bands:'Bands',stripe:'Back stripe',diamonds:'Diamonds',chevrons:'Zig-zags',speckles:'Speckles',tiger:'Tiger stripes',knees:'Knee bands'};
 export const ADDONS={spikes:{name:'Back spikes',stat:{defense:1}},horns:{name:'Horns',stat:{strength:1}},frill:{name:'Neck frill',stat:{defense:1}},
   wings:{name:'Dragon wings',stat:{jump:2}},crest:{name:'Head crest',stat:{}},beard:{name:'Spiky beard',stat:{defense:1}},glow:{name:'Glow',stat:{stealth:-1}}};
@@ -501,7 +504,7 @@ function addOns(c,S,G,A,anim){
   if(c.addons.spikes||S.ridges&&false){const n=A.spider?9:16;for(let i=0;i<n;i++){const d=A.dorsal[Math.round(i/(n-1)*(A.dorsal.length-1)*.98)],h=Math.max(.12,d.s*1.1)*(1-.55*d.t);
     const cn=new THREE.Mesh(new THREE.ConeGeometry(h*.32,h,6),acc);cn.castShadow=true;
     const dir=d.n.clone().add(d.T.clone().multiplyScalar(-.35)).normalize();cn.position.copy(d.p).add(dir.clone().multiplyScalar(h*.38));cn.quaternion.setFromUnitVectors(V(0,1,0),dir);G.add(cn);}}
-  if(c.addons.horns){for(const sd of[-1,1]){const h=A.head,s=Math.max(.18,h.s);const b=h.p.clone().add(h.side.clone().multiplyScalar(sd*s*.55)).add(h.fwd.clone().multiplyScalar(-s*.3));
+  if(c.addons.horns){for(const sd of[-1,1]){const h=A.head,s=A.model?h.s*1.1:Math.max(.18,h.s);const b=h.p.clone().add(h.side.clone().multiplyScalar(sd*s*.55)).add(h.fwd.clone().multiplyScalar(-s*.3));
     const p1=b.clone().add(h.up.clone().multiplyScalar(s*.9)).add(h.fwd.clone().multiplyScalar(-s*.4)).add(h.side.clone().multiplyScalar(sd*s*.2));
     const p2=p1.clone().add(h.up.clone().multiplyScalar(s*.5)).add(h.fwd.clone().multiplyScalar(-s*1.1)).add(h.side.clone().multiplyScalar(sd*s*.15));
     const hm=new THREE.Mesh(tube([b,p1,p2],u=>s*.2*(1-.92*u),10,20),std(0xe9dcc0,{roughness:.35}));hm.castShadow=true;G.add(hm);}}
@@ -527,7 +530,7 @@ function addOns(c,S,G,A,anim){
     const len=A.len||new THREE.Box3().setFromObject(G).getSize(new THREE.Vector3()).x;
     if(A.spider)addInsectWings(G,A,col,len,W,anim);else addDragonWings(G,A,col,S,len,W,anim);}
   // tail tips
-  if(A.tail&&c.tail&&c.tail!=='none'){const tp=A.tail.p,dir=A.tail.dir,s=Math.max(.14,A.tail.s);
+  if(A.tail&&c.tail&&c.tail!=='none'){const tp=A.tail.p,dir=A.tail.dir,s=A.model?A.tail.s:Math.max(.14,A.tail.s);
     if(c.tail==='club'){const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(s*1.1,2),std(col.body,{roughness:.6}));ball.position.copy(tp);G.add(ball);
       for(let i=0;i<14;i++){const d=V(Math.random()*2-1,Math.random()*2-1,Math.random()*2-1).normalize();const cn=new THREE.Mesh(new THREE.ConeGeometry(s*.25,s*.9,6),acc);cn.position.copy(tp).add(d.clone().multiplyScalar(s*1.2));cn.quaternion.setFromUnitVectors(V(0,1,0),d);G.add(cn);}}
     if(c.tail==='spear'){const cn=new THREE.Mesh(new THREE.ConeGeometry(s*.9,s*3,4),acc);cn.scale.set(1,1,.35);cn.position.copy(tp).add(dir.clone().multiplyScalar(s*1.3));cn.quaternion.setFromUnitVectors(V(0,1,0),dir);G.add(cn);}
@@ -723,7 +726,8 @@ const MODEL_FILES={
   dartfrog:{glb:'models/dartfrog.glb?v=3',fit:'length',clips:LZ},
   redknee:{glb:'models/redknee.glb?v=3',fit:'length',clips:LZ},
   goliath:{glb:'models/goliath.glb?v=3',fit:'length',clips:LZ},
-  blackspider:{glb:'models/blackspider.glb?v=3',fit:'length',clips:LZ}};
+  blackspider:{glb:'models/blackspider.glb?v=3',fit:'length',clips:LZ},
+  toonCobra:{glb:'models/pip.glb?v=1',fit:'height',toon:true,clips:{idle:'idle',move:'slither',flick:'strike',react:'hood_up',die:'death'}}};
 const MODELS={};
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const PENDING={};
@@ -733,6 +737,7 @@ async function loadOne_(sp){
   try{
     const [gl,img]=await Promise.all([loader.loadAsync(new URL(f.glb,import.meta.url).href),f.mask?new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=new URL(f.mask,import.meta.url).href;}):null]);
     gl.scene.traverse(o=>{if(o.isMesh){o.geometry.userData.shared=true;for(const k of ['map','normalMap','roughnessMap','metalnessMap'])if(o.material[k])o.material[k].userData.shared=true;}});
+    if(f.toon)boostHood(gl);
     const M={gltf:gl,f,tex:new Map()};
     if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
     MODELS[sp]=M;
@@ -746,6 +751,38 @@ const first=wantedSpecies().filter(sp=>MODEL_FILES[sp]).slice(0,4);
 try{await Promise.race([Promise.all(first.map(loadOne)),new Promise(r=>setTimeout(r,10000))]);}catch(e){}
 export const modelsReady=(async()=>{for(const sp of Object.keys(MODEL_FILES))await loadOne(sp);})();
 export function whenModel(sp){return MODELS[sp]?Promise.resolve():loadOne(sp);}
+// Pip's hood barely opened: spread the hood ribs further in the 'hood up' move
+function boostHood(gl){const clip=gl.animations.find(a=>a.name==='hood_up');if(!clip)return;const rest={};gl.scene.traverse(o=>{rest[o.name]=o.quaternion.clone();});
+  const q=new THREE.Quaternion(),r=new THREE.Quaternion(),ri=new THREE.Quaternion(),d=new THREE.Quaternion(),ax=new THREE.Vector3();
+  for(const t of clip.tracks){const m=t.name.match(/^(Rib_[^.]+)\.quaternion$/);if(!m||!rest[m[1]])continue;r.copy(rest[m[1]]);ri.copy(r).invert();const v=t.values;
+    for(let i=0;i<v.length;i+=4){q.fromArray(v,i);d.copy(ri).multiply(q);if(d.w<0){d.x=-d.x;d.y=-d.y;d.z=-d.z;d.w=-d.w;}const ang=2*Math.acos(Math.min(1,d.w)),sn=Math.sqrt(Math.max(1e-9,1-d.w*d.w));ax.set(d.x/sn,d.y/sn,d.z/sn);
+      if(ang>1e-4){d.setFromAxisAngle(ax,Math.min(1.6,ang*2.6));q.copy(r).multiply(d);q.toArray(v,i);}}}}
+// Pip's painted skin, recoloured with the Lab colours: scale outlines kept, belly and scales take the chosen colours, eyes keep their sparkle
+const TOON_PAT={none:0,spots:1,bands:2,stripe:3,diamonds:4,chevrons:5,speckles:6,tiger:7,knees:2};
+function toonSkin(m,c,S){const col=c.colors||S.colors;
+  const U={tBody:{value:new THREE.Color(col.body)},tBelly:{value:new THREE.Color(col.belly)},tPat:{value:new THREE.Color(col.pattern)},tEye:{value:new THREE.Color(col.eye)},tPid:{value:TOON_PAT[c.pattern]||0},tPs:{value:c.patternSize||1},tSeed:{value:(c.seed||1)%97}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+uniform vec3 tBody,tBelly,tPat,tEye;uniform float tPid,tPs,tSeed;
+float th(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+tSeed)*43758.5453);}
+float tcell(vec2 p){vec2 i=floor(p),f=fract(p);float d=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(x,y);vec2 o=vec2(th(i+g),th(i+g+3.7));d=min(d,length(g+o-f));}return d;}`)
+    .replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);vec3 tc=tx.rgb;vec2 tu=vMapUv;float L=dot(tc,vec3(.299,.587,.114));
+  if(tu.y<.94){float bm=(tu.y<.705&&(tu.x<.14||tu.x>.86))?smoothstep(.24,.34,L):0.;float ref=tu.y<.705?.115:.2;
+    float k=clamp(L/ref,.3,1.5);float line=1.-smoothstep(ref*.3,ref*.68,L);vec3 b=tBody*k;
+    {
+      if(tu.y<.705&&tPid>.5){float v=tu.y/.705*14./tPs,u=(tu.x-.5)/.79;float pm=0.;
+        if(tPid<1.5)pm=1.-smoothstep(.22,.3,tcell(vec2(u*4.,v)*1.3));
+        else if(tPid<2.5)pm=step(fract(v*.5),.38);
+        else if(tPid<3.5)pm=1.-smoothstep(.07,.1,abs(u));
+        else if(tPid<4.5)pm=1.-smoothstep(.3,.36,abs(fract(v*.5)-.5)+abs(u)*.9);
+        else if(tPid<5.5)pm=step(fract(v*.5+abs(u)*1.2),.3);
+        else if(tPid<6.5)pm=step(.82,th(floor(vec2(u*40.,v*6.))));
+        else pm=step(fract(v*.5+sin(u*9.+v)*.12),.24)*step(abs(u),.42);
+        b=mix(b,tPat*k,pm);}
+      tc=mix(b,tBody*.22,line*.8);tc=mix(tc,tBelly*clamp(L/.48,.6,1.2),bm);}
+  }else if(tu.x>.125&&tu.x<.375){tc=tEye*clamp(L/.12,.4,2.2);}
+  diffuseColor*=vec4(tc,tx.a);`);};
+  m.customProgramCacheKey=()=>'toon';m.userData.toon=true;}
 function hexRGB(h){const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];}
 function modelSkin(M,colors){
   const key=[colors.body,colors.belly,colors.pattern].join();if(M.tex.has(key))return M.tex.get(key);
@@ -845,37 +882,41 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
   const R=new THREE.Quaternion().setFromAxisAngle(V(0,1,0),Math.PI/2),Rinv=R.clone().invert();
   root.updateMatrix();const D=v=>v.clone().applyMatrix4(root.matrix);            // model metres -> parent (drawn) units
   const fwd=V(1,0,0),up=V(0,1,0),side=V(0,0,1);
-  const headB=bn.Head?'Head':(bn.Body?'Body':names[names.length-1]);const hz=bn[headB].z;
-  const hb0=bn[headB],spN=names.filter(n=>/^Spine_/.test(n)).sort(),rr=plan==='snake'&&spN.length?hb0.distanceTo(bn[spN[spN.length-1]])*1.4:0;
+  const headB=bn.Head?'Head':bn.Skull?'Skull':(bn.Body?'Body':names[names.length-1]);const hz=bn[headB].z;
+  const hb0=bn[headB],spN=names.filter(n=>/^(Spine|Vertebra)_/.test(n)).sort(),rr=plan==='snake'&&spN.length?Math.max(hb0.distanceTo(bn[spN[spN.length-1]])*1.4,(zmax-zmin)*.17):0;
   const headPts=plan==='snake'?slice(B,(x,y,z)=>z>hz-rr*.2&&(x-hb0.x)**2+(y-hb0.y)**2+(z-hz)**2<rr*rr):slice(B,(x,y,z)=>z>(spider?hz+.006:hz));let hw=0,htop=-1e9,hbot=1e9;const hx0=plan==='snake'?hb0.x:0;for(const p of headPts){hw=Math.max(hw,Math.abs(p[0]-hx0));htop=Math.max(htop,p[1]);hbot=Math.min(hbot,p[1]);}
   hw*=.85;let hlen=zmax-hz;if(plan==='snake'){let mz=hz;for(const p of headPts)mz=Math.max(mz,p[2]);hlen=Math.max(.005,mz-hz);}if(!headPts.length){hw=.02;htop=bn[headB].y+.01;hbot=bn[headB].y-.01;}
-  const A={spider,len:(zmax-zmin)*k};
+  const A={spider,len:(zmax-zmin)*k,model:true};
   A.head={p:D(V(plan==='snake'?hb0.x:0,(htop+hbot)/2,hz+hlen*.4)),s:hw*k,fwd,up,side};
-  const axis=names.filter(n=>/^(Pelvis|Spine|Chest|Neck|Tail|Hips|Body|Abdomen)/.test(n)).sort((a,b)=>bn[a].z-bn[b].z);
+  const axis=names.filter(n=>/^(Pelvis|Spine|Vertebra|Chest|Neck|Tail|Hips|Body|Abdomen)/.test(n)).sort((a,b)=>bn[a].z-bn[b].z);
   const z0=plan==='snake'?zmin+(zmax-zmin)*.12:(bn.Tail_02?bn.Tail_02.z:zmin+(zmax-zmin)*.1),z1=bn.Neck?bn.Neck.z:hz-(zmax-zmin)*.04;
   A.dorsal=[];const NS=24;
   for(let i=0;i<NS;i++){const z=z1-(z1-z0)*i/(NS-1),dz=(zmax-zmin)/60;const pts=slice(B,(x,y,zz)=>Math.abs(zz-z)<dz);if(!pts.length)continue;
     let w=0;for(const p of pts)w=Math.max(w,Math.abs(p[0]));let top=-1e9,bot=1e9;for(const p of pts){if(Math.abs(p[0])<w*.3)top=Math.max(top,p[1]);bot=Math.min(bot,p[1]);}
     if(top<-1e8)continue;A.dorsal.push({p:D(V(0,top,z)),n:up.clone(),T:fwd.clone(),s:Math.max(.05,(top-bot)/2*k),t:i/(NS-1)});}
+  if(plan==='snake'&&spN.length>6){A.dorsal=[];const lo=Math.floor(spN.length*.12),hi=spN.length-3;
+    for(let i=hi;i>=lo;i--){const bp=bn[spN[i]],nx=bn[spN[Math.min(spN.length-1,i+1)]];const seg=Math.max(.004,bp.distanceTo(nx));let r=0,cnt=0;
+      for(let j=0;j<B.n;j+=2){const dx=B.P[j*3]-bp.x,dy=B.P[j*3+1]-bp.y,dz=B.P[j*3+2]-bp.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d<seg*3){r=Math.max(r,d);cnt++;}}
+      r=Math.min(r,seg*2.2);if(!cnt)continue;A.dorsal.push({p:D(V(bp.x,bp.y+r*.85,bp.z)),n:up.clone(),T:fwd.clone(),s:Math.max(.03,r*k),t:(hi-i)/(hi-lo)});}}
   A.jaw={pts:[]};const jz0=hz+hlen*.15,jz1=zmax-hlen*.1;
   for(let i=0;i<6;i++){const z=jz0+(jz1-jz0)*i/5,dz=hlen/14;const pts=slice(B,(x,y,zz)=>Math.abs(zz-z)<dz&&Math.abs(x)<hw*.35);let bot=1e9;for(const p of pts)bot=Math.min(bot,p[1]);
     if(bot<1e8)A.jaw.pts.push({p:D(V(0,bot,z)),q:{N:up.clone(),B:side.clone(),T:fwd.clone()}});}
   const nz=bn.Neck?bn.Neck.z:hz-hlen*.1;let nw=0,ntop=-1e9,nbot=1e9;for(const p of slice(B,(x,y,z)=>Math.abs(z-nz)<hlen/10&&Math.abs(x)<hw*1.15)){nw=Math.max(nw,Math.abs(p[0]));ntop=Math.max(ntop,p[1]);nbot=Math.min(nbot,p[1]);}nw=Math.min(nw,hw);if(ntop<-1e8){ntop=bn[headB].y+hw*.6;nbot=bn[headB].y-hw*.6;nw=hw*.8;}
   A.neck={p:D(V(0,(ntop+nbot)/2,nz)),s:nw*k*.9,fwd};
   if(plan==='frog')A.neck.s*=.65;
-  if(plan==='snake'){const sp=names.filter(n=>/^Spine_/.test(n)).sort();const nb=bn[sp[sp.length-1]],hb=bn[headB];const np=nb.clone().lerp(hb,.35);A.neck={p:D(np),s:hw*k*.9,fwd};}
+  if(plan==='snake'){const sp=names.filter(n=>/^(Spine|Vertebra)_/.test(n)).sort();const nb=bn[sp[sp.length-1]],hb=bn[headB];const np=nb.clone().lerp(hb,.35);A.neck={p:D(np),s:hw*k*.9,fwd};}
   const sz=bn.Chest?bn.Chest.z:(bn.Body?bn.Body.z:zmin+(zmax-zmin)*.6);let stop=-1e9;for(const p of slice(B,(x,y,z)=>Math.abs(z-sz)<(zmax-zmin)/40&&Math.abs(x)<hw))stop=Math.max(stop,p[1]);
   if(stop<-1e8){for(let i=0;i<B.n;i++){if(Math.abs(B.P[i*3+2]-sz)<(zmax-zmin)/25)stop=Math.max(stop,B.P[i*3+1]);}}
   if(stop<-1e8)stop=(bn.Chest||bn.Body||bn[headB]).y+.01;
   A.shoulder=D(V(0,stop,sz));
   const tails=names.filter(n=>/^Tail_/.test(n)).sort();let tipName=null;
-  if(tails.length){tipName=tails[tails.length-1];}else if(plan==='snake'){tipName=names.filter(n=>/^Spine_/.test(n)).sort()[0];}
-  if(tipName&&hasTail(c.species)){const tp=bn[tipName];const prevN=tails.length>1?tails[tails.length-2]:(plan==='snake'?names.filter(n=>/^Spine_/.test(n)).sort()[1]:null);const pv=prevN&&bn[prevN]?bn[prevN]:tp.clone().add(V(0,0,.01));
+  if(tails.length){tipName=tails[tails.length-1];}else if(plan==='snake'){tipName=names.filter(n=>/^(Spine|Vertebra)_/.test(n)).sort()[0];}
+  if(tipName&&hasTail(c.species)){const tp=bn[tipName];const prevN=tails.length>1?tails[tails.length-2]:(plan==='snake'?names.filter(n=>/^(Spine|Vertebra)_/.test(n)).sort()[1]:null);const pv=prevN&&bn[prevN]?bn[prevN]:tp.clone().add(V(0,0,.01));
     // push past the last bone to the real end of the tail, and measure how thick it is there
     const dm=tp.clone().sub(pv).normalize(),seg=tp.distanceTo(pv);let far=0,r=0;const near=[];
     for(let i=0;i<B.n;i++){const q=V(B.P[i*3],B.P[i*3+1],B.P[i*3+2]);const d=q.distanceTo(tp);if(d<seg*1.5){near.push(q);const a=q.clone().sub(tp).dot(dm);if(a>far)far=a;}}
     const end=tp.clone().add(dm.clone().multiplyScalar(far*.8));for(const q of near){const w=q.clone().sub(tp);const perp=w.sub(dm.clone().multiplyScalar(w.dot(dm))).length();if(perp>r)r=perp;}
-    const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(r,seg)*k*2)};A.tailPin=tipName;}
+    const dir=D(end).sub(D(tp)).normalize();A.tail={p:D(end),dir,s:Math.max(.06,Math.min(r,seg*(plan==='snake'?.6:1))*k*(plan==='snake'?1.1:2))};A.tailPin=tipName;}
   const Gd=new THREE.Group(),dummy=[];
   const tmpG=new THREE.Group();
   const cc={...c,addons:{...c.addons,glow:false}};addOns(cc,S,Gd,A,dummy);if(dummy.wing)anim.wing=dummy.wing;
@@ -907,6 +948,7 @@ function buildModel(c){
   root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=true;o.receiveShadow=true;const m=o.material.clone();
     if(skin&&m.name==='Cobra skin')m.map=skin;
     if(m.userData&&m.userData.skin==='procedural')proceduralSkin(m,c,S,o.geometry);
+    if(M.f.toon&&m.map&&m.name!=='Light Grey')toonSkin(m,c,S);
     o.material=m;}});
   const CL=M.f.clips,mixer=new THREE.AnimationMixer(root),clip=n=>M.gltf.animations.find(a=>a.name===n),act={};
   for(const [role,n] of Object.entries(CL)){act[role]=mixer.clipAction(clip(n));}

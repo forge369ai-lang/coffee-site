@@ -22,13 +22,13 @@ const SKIES={
 };
 export function skyPreset(n){return SKIES[n]||SKIES.day;}
 export function addSky(scene,name){const P=skyPreset(name),sunDir=new THREE.Vector3(.45,.42,.3).normalize();
-  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,
+  const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false,
     uniforms:{top:{value:new THREE.Color(P.top)},mid:{value:new THREE.Color(P.mid)},hor:{value:new THREE.Color(P.hor)},gnd:{value:new THREE.Color(P.fog)},sunC:{value:new THREE.Color(P.sun)},sunD:{value:sunDir},cl:{value:P.cloud},t:ENV.time},
     vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*.9999;}`,
     fragmentShader:`uniform vec3 top,mid,hor,gnd,sunC,sunD;uniform float cl,t;varying vec3 vD;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=n(p)*a;p=p*2.02+vec2(3.1,1.7);a*=.5;}return s;}
+      float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=n(p)*a;p=p*2.02+vec2(3.1,1.7);a*=.5;}return s+.12;}
       void main(){vec3 d=normalize(vD);float y=d.y;
         vec3 c=y>0.?mix(hor,mid,smoothstep(0.,.22,y)):gnd;c=y>0.?mix(c,top,smoothstep(.2,.85,y)):c;
         // soft clouds drifting slowly
@@ -36,7 +36,7 @@ export function addSky(scene,name){const P=skyPreset(name),sunDir=new THREE.Vect
           vec3 cc=mix(vec3(1.),hor*1.05,.25)*(1.-.25*smoothstep(.6,1.,k));c=mix(c,cc,m*.85);}
         float s=max(dot(d,sunD),0.);c+=sunC*(pow(s,600.)*3.+pow(s,30.)*.25+pow(s,6.)*.08);
         c=mix(c,gnd,smoothstep(.03,-.06,y));gl_FragColor=vec4(c,1.);}`});
-  const m=new THREE.Mesh(new THREE.SphereGeometry(500,40,20),mat);m.frustumCulled=false;m.renderOrder=-10;m.userData.dynamic=true;m.matrixAutoUpdate=true;
+  const m=new THREE.Mesh(new THREE.SphereGeometry(500,40,20),mat);m.frustumCulled=false;m.renderOrder=1000;m.userData.dynamic=true;m.matrixAutoUpdate=true;
   scene.add(m);scene.userData.sky=m;scene.userData.sunDir=sunDir;return P;}
 
 /* ---------- ground textures ---------- */
@@ -110,20 +110,28 @@ export function windMaterial(base,strength){base.onBeforeCompile=sh=>{sh.uniform
   base.customProgramCacheKey=()=>'wind'+(strength||.5);return base;}
 // A patch of grass that always surrounds the target. Each clump keeps its place in the world and wraps round when it falls behind.
 export function makeGrass(scene,opts){opts=opts||{};const N=opts.count||4000,geo=grassClump();
+  const GC={value:new THREE.Vector3(0,0,16)};
   const mat=windMaterial(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.5);
+  // fade the clumps out towards the edge of the patch on the GPU, so the CPU only touches clumps that wrap round
+  const prev=mat.onBeforeCompile;mat.onBeforeCompile=sh=>{prev(sh);sh.uniforms.uGC=GC;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform vec3 uGC;').replace('#include <begin_vertex>',`#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float gd=length(instanceMatrix[3].xz-uGC.xy)/uGC.z;transformed*=1.-smoothstep(.72,1.,gd);
+      #endif`);};
+  mat.customProgramCacheKey=()=>'grass2';
   const mesh=new THREE.InstancedMesh(geo,mat,N);mesh.receiveShadow=true;mesh.castShadow=false;mesh.frustumCulled=false;mesh.userData.dynamic=true;
-  const off=new Float32Array(N*2),sc=new Float32Array(N),ry=new Float32Array(N),tint=new THREE.Color();
+  const off=new Float32Array(N*2),sc=new Float32Array(N),ry=new Float32Array(N),cx=new Float32Array(N).fill(1e9),cz=new Float32Array(N),tint=new THREE.Color();
   for(let i=0;i<N;i++){off[i*2]=Math.random();off[i*2+1]=Math.random();sc[i]=.6+Math.random()*.8;ry[i]=Math.random()*6.28;
     tint.setHSL(.2+Math.random()*.06,.35+Math.random()*.2,.42+Math.random()*.16);mesh.setColorAt(i,tint);}
   scene.add(mesh);const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),sv=new THREE.Vector3(),pv=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
-  let lx=1e9,lz=1e9,lr=0;const keep=opts.keep||(()=>true),fn=opts.height||(()=>0);
+  let lx=1e9,lz=1e9,lr=0,ls=0;const keep=opts.keep||(()=>true),fn=opts.height||(()=>0);
   const api={mesh,radius:opts.radius||16,scale:opts.scale||1,
-    update(px,pz){const R=api.radius,T=R*2;if(Math.abs(px-lx)<R*.04&&Math.abs(pz-lz)<R*.04&&lr===R)return;lx=px;lz=pz;lr=R;
-      for(let i=0;i<N;i++){const wx=off[i*2]*T,wz=off[i*2+1]*T;let x=px+(((wx-px)%T)+T)%T-R,z=pz+(((wz-pz)%T)+T)%T-R;
-        const d=Math.hypot(x-px,z-pz)/R,k=d>1?0:1-smooth((d-.7)/.3);
-        let s=sc[i]*api.scale*k;if(s>0&&!keep(x,z))s=0;
+    update(px,pz){const R=api.radius,T=R*2;GC.value.set(px,pz,R);
+      const full=lr!==R||ls!==api.scale;if(!full&&Math.abs(px-lx)<R*.01&&Math.abs(pz-lz)<R*.01)return;lx=px;lz=pz;lr=R;ls=api.scale;let changed=0;
+      for(let i=0;i<N;i++){const wx=off[i*2]*T,wz=off[i*2+1]*T;const x=px+(((wx-px)%T)+T)%T-R,z=pz+(((wz-pz)%T)+T)%T-R;
+        if(!full&&Math.abs(x-cx[i])<1e-3&&Math.abs(z-cz[i])<1e-3)continue;cx[i]=x;cz[i]=z;changed++;
+        let s=sc[i]*api.scale;if(!keep(x,z))s=0;
         q.setFromAxisAngle(Y,ry[i]);sv.set(s,s*(.8+.4*sc[i]),s);pv.set(x,fn(x,z)-.02,z);m4.compose(pv,q,sv);mesh.setMatrixAt(i,m4);}
-      mesh.instanceMatrix.needsUpdate=true;}};
+      if(changed)mesh.instanceMatrix.needsUpdate=true;}};
   return api;}
 
 /* ================= plants, rocks and logs ================= */
