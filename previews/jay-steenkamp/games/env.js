@@ -332,8 +332,10 @@ function nat(name,sx,sy,sz){const t=NAT[name],c=t.clone(true);c.scale.set(sx,sy=
 export function natSize(name){return NAT&&NAT[name]?NAT[name].userData.size:null;}
 const TREES=[['round_oak',35],['tall_pine',25],['twisted_old_tree',20],['blossom_tree',20]];
 function natTree(h){const n=wpick(TREES);return nat(n,h/NAT[n].userData.size.y*(.9+R_()*.2));}
-function natRock(s){const n=wpick([['boulder',42],['mossy_rock',33],['pointy_rock',10],['flat_slab',15]]);const S=NAT[n].userData.size;const k=s*2/Math.max(S.x,S.z)*(n==='pointy_rock'?.7:n==='flat_slab'?.95:1.05);return nat(n,k*(.9+R_()*.2),k,k*(.9+R_()*.2));}
-function natLog(len){const n=R_()<.5?'hollow_log':'mossy_log',S=NAT[n].userData.size;const c=nat(n,len/S.x,.72/S.y,.72/S.z);c.rotation.y=R_()<.5?0:Math.PI;return c;}
+function natRock(s){const n=wpick([['boulder',42],['mossy_rock',33],['pointy_rock',10],['flat_slab',15]]);const S=NAT[n].userData.size;const k=s*2/Math.max(S.x,S.z)*(n==='pointy_rock'?.7:n==='flat_slab'?.95:1.05);const m=nat(n,k*(.9+R_()*.2),k,k*(.9+R_()*.2));
+  // callers lift rocks by s*.2 (old round rocks); these sit on their base, so sink them into the ground instead
+  m.position.y=-(s*.2+S.y*k*.14);const g=new THREE.Group();g.add(m);g.userData.foot=Math.max(S.x,S.z)*k*.5;return g;}
+function natLog(len){const n=R_()<.5?'hollow_log':'mossy_log',S=NAT[n].userData.size;const c=nat(n,len/S.x,.72/S.y,.72/S.z);c.rotation.y=R_()<.5?0:Math.PI;c.position.y=-.38;const g=new THREE.Group();g.add(c);g.userData.foot=.36;return g;}
 export function niceMushroom(s){const n=wpick([['red_spotted',45],['tall_brown',30],['glowing_blue_cluster',25]]);return nat(n,(s||1)*1.45/NAT[n].userData.size.y*(.9+R_()*.2));}
 function natFern(s){const n=wpick([['fern',45],['grass_tuft',22],['tall_reeds',13],['pebbles_1',8],['pebbles_2',6],['tree_stump',6]]);const k=n==='fern'?1.5:n==='tall_reeds'?.8:n==='tree_stump'?.8:1.3;return nat(n,(s||1)*k);}
 function natBush(s){return nat(R_()<.55?'round_bush':'berry_bush',(s||1)*1.05*(.9+R_()*.2));}

@@ -1,8 +1,8 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=31';
+import * as E from './creature3d.js?v=32';
 export {THREE,E};
-import * as ENVM from './env.js?v=4';
+import * as ENVM from './env.js?v=5';
 export const env=ENVM;
 // ground height under any point (flat unless a mode sets rolling ground)
 export let gy=(x,z)=>0;
@@ -194,10 +194,10 @@ export const SKILL_FX={superjump:{cd:4},tongue:{cd:5},camo:{cd:10,dur:4},venom:{
 export class Creature{
   constructor(char,opts){opts=opts||{};this.char=char;this.S=E.SPECIES[char.species];
     this.root=new THREE.Group();this.model=E.build(char);
-    const size=this.model.userData.size,L=Math.max(size.x,size.z);this.scale=(opts.size||1.9)/L;this.model.scale.setScalar(this.scale);
+    const size=this.model.userData.size,L=Math.max(size.x,size.z);this.scale=(opts.size||1.9)/L*(E.GAME_SCALE[char.species]||1);this.model.scale.setScalar(this.scale);
     this.root.add(this.model);this.height=size.y*this.scale;this.radius=Math.max(.55,Math.min(size.x,size.z)*this.scale*.45);
     const st=E.computeStats(char);this.stats=st;
-    this.speed=3.6+st.speed*.42;this.jumpV=6+st.jump*.55;this.dmgMul=.7+st.strength*.07;this.defMul=1.25-st.defense*.065;this.detect=1-st.stealth*.05;
+    this.speed=3.6+st.speed*.42;this.jumpV=7.5+st.jump*.42;this.dmgMul=.7+st.strength*.07;this.defMul=1.25-st.defense*.065;this.detect=1-st.stealth*.05;
     this.maxHp=Math.round(90+st.defense*4);this.hp=this.maxHp;
     this.vel=V(0,0,0);this.onGround=true;this.heading=0;this.cd=[0,0,0];this.fx={};this.jumps=0;this.biteCd=0;this.stun=0;this.inv=0;
     this.skills=char.skills.slice(0,3);this.facing=V(1,0,0);this.isPlayer=!!opts.player;

@@ -840,6 +840,8 @@ function addMotion(root,U){
    Species listed here use a sculpted, rigged model file instead of the procedural body.
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
 const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
+// evens out how big each creature looks next to the others (their models came from different starting sizes)
+export const GAME_SCALE={toonCobra:1.8,toonChameleon:1.4,toonFrog:.8,gecko:1.5,spike:1.5,jerry:1,snips:.95,chomper:1.45,gryff:1.2,loki:1};
 const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
@@ -1087,7 +1089,7 @@ function buildModel(c){
   mixer.update(.8);
   // scale to the same size the drawn cobra had, so the Lab camera and the game keep working
   root.updateMatrixWorld(true);let box=new THREE.Box3().setFromObject(root,true);let sz=box.getSize(new THREE.Vector3());
-  const R=refSize[c.species],k=M.f.fit==='height'?R.y/sz.y:M.f.fit==='forward'?R.x/sz.x:Math.max(R.x,R.z)/Math.max(sz.x,sz.z);root.scale.setScalar(k);   // same size as the drawn creature
+  const R=refSize[c.species];let k=M.f.fit==='height'?R.y/sz.y:M.f.fit==='forward'?R.x/sz.x:Math.max(R.x,R.z)/Math.max(sz.x,sz.z);root.scale.setScalar(k);   // same size as the drawn creature
   root.updateMatrixWorld(true);box=new THREE.Box3().setFromObject(root,true);const ctr=box.getCenter(new THREE.Vector3());
   G.position.x-=ctr.x;G.position.z-=ctr.z;G.position.y-=box.min.y;sz=box.getSize(new THREE.Vector3());
   const anim=[];let skinMesh=null;root.traverse(o=>{if(o.isSkinnedMesh&&o.material.name!=='Eye'&&!skinMesh&&o.geometry.attributes.position.count>2000)skinMesh=o;});

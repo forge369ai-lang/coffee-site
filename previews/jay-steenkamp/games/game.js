@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=39';
-import * as core from './game-core.js?v=39';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=40';
+import * as core from './game-core.js?v=40';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -94,6 +94,8 @@ const Runner={name:'Endless Runner',
     addLife({butterflies:10,birds:5,motes:45,height:this.H},()=>[V(0,0,player.pos.z-12),1]);
     this.lanes=[-1.7,0,1.7];this.lane=1;this.z=0;this.speed=9;this.dist=0;this.bugs=0;this.hearts=3+(player.stats.defense>=7?1:0);this.items=[];this.tiles=[];this.nextZ=-18;this.decoZ=0;
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);
+    // every creature can clear the logs: same jump in the runner, whatever its stats
+    player.jumpV=Math.max(player.jumpV,9.6);
     for(let i=0;i<6;i++)this.addTile(-i*40);
     this.ctx={targets:()=>[],blast:(c,range,kind,around)=>{for(const it of this.items){if(!it.alive||it.kind==='bug'||it.kind==='chest')continue;const dz=c.pos.z-it.z;if(dz>-.5&&dz<range&&(around||Math.abs(it.x-c.pos.x)<1.2)){it.alive=false;burst(it.obj.position.clone().setYg(.6),kind==='fire'?0xff8a2a:0xdddddd,22);sc().remove(it.obj);}}},
       pull:(c,r)=>{for(const it of this.items)if(it.alive&&it.kind==='bug'&&Math.abs(it.z-c.pos.z)<r+4)it.magnet=true;},
@@ -108,8 +110,8 @@ const Runner={name:'Endless Runner',
     for(let i=0;i<7;i++){const f=Math.random()<.5?fern(rand(.9,1.6)):(Math.random()<.5?mushroom(rand(.7,1.4)):rock(rand(.4,.9)));const fx=(Math.random()<.5?-1:1)*rand(4.6,10),fz=z-rand(0,40);f.position.set(fx,this.H(fx,fz),fz);sc().add(f);deco.push(f);}
     const baked=bakeStatic(deco);sc().add(baked);this.tiles.push({z,objs:[g,side,baked]});},
   spawn(){const z=this.nextZ;const r=Math.random();
-    if(r<.38){const lane=Math.floor(Math.random()*3);const o=rock(rand(.65,.8));o.position.set(this.lanes[lane],.3,z);sc().add(o);this.items.push({kind:'rock',x:this.lanes[lane],z,h:1.0,obj:o,alive:true});
-      if(Math.random()<.4){const l2=(lane+1+Math.floor(Math.random()*2))%3;const o2=rock(rand(.65,.8));o2.position.set(this.lanes[l2],.3,z);sc().add(o2);this.items.push({kind:'rock',x:this.lanes[l2],z,h:1.0,obj:o2,alive:true});}}
+    if(r<.38){const lane=Math.floor(Math.random()*3);const rs=rand(.65,.8),o=rock(rs);o.position.set(this.lanes[lane],rs*.2,z);sc().add(o);this.items.push({kind:'rock',x:this.lanes[lane],z,h:1.0,obj:o,alive:true});
+      if(Math.random()<.4){const l2=(lane+1+Math.floor(Math.random()*2))%3;const rs2=rand(.65,.8),o2=rock(rs2);o2.position.set(this.lanes[l2],rs2*.2,z);sc().add(o2);this.items.push({kind:'rock',x:this.lanes[l2],z,h:1.0,obj:o2,alive:true});}}
     else if(r<.62){const o=log(6.2);o.position.set(0,.32,z);sc().add(o);this.items.push({kind:'log',x:0,z,h:.62,wide:true,obj:o,alive:true});}
     if(this.dist>this.nextChest&&TRO){this.nextChest=this.dist+rand(700,1100);const cl=Math.floor(Math.random()*3),cz=z-7;const ch=spawnChest(rollChest(Math.min(10,this.dist/600)),V(this.lanes[cl],0,cz),.9);this.items.push({kind:'chest',x:this.lanes[cl],z:cz,obj:ch.obj,ch,alive:true});}
     const lane=Math.floor(Math.random()*3),n=4+Math.floor(Math.random()*4);
@@ -206,7 +208,9 @@ const Grow={name:'Open World',
     for(let i=0;i<70;i++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(R-10),ts=tierS(d);const cx=Math.cos(a)*d,cz=Math.sin(a)*d;if(d<5)continue;
       for(let k=0;k<5;k++){const x=cx+rand(-3,3)*ts,z=cz+rand(-3,3)*ts;if(this.obs.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+.5))continue;const f=flowers(ts*rand(.8,1.3));f.position.set(x,0,z);sc().add(f);}}
     // sit everything on the rolling ground
-    for(const o of sc().children){if(o.userData.dynamic||!(o.isMesh||o.isGroup))continue;o.position.y+=H(o.position.x,o.position.z)-.04*Math.max(1,o.scale.x);}
+    for(const o of sc().children){if(o.userData.dynamic||!(o.isMesh||o.isGroup))continue;const x=o.position.x,z=o.position.z;let h=H(x,z);
+      if(o.userData.foot){const r=o.userData.foot*o.scale.x*.8;h=Math.min(h,H(x+r,z),H(x-r,z),H(x,z+r),H(x,z-r),H(x+r*.7,z+r*.7),H(x-r*.7,z-r*.7),H(x+r*.7,z-r*.7),H(x-r*.7,z+r*.7));}
+      o.position.y+=h-.04*Math.max(1,o.scale.x);}
     for(const o of this.obs)o.y=H(o.x,o.z);
     bakeNow();
     // build the wild creatures once and reuse them (building and shader set-up is what caused the lag)
@@ -268,7 +272,7 @@ const Grow={name:'Open World',
     // flies stay common as snacks; a newly unlocked kind shows up more for a while
     const w=open.map((t,i)=>i===0?1.2:t.key===this.newTier&&this.newTierT>0?2.2:1);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<open.length;i++){r-=w[i];if(r<=0)return open[i];}return open[open.length-1];},
   pickSize(tier){const s=this.size,b=tier.band;return clamp(s*rand(b[0],b[1]),.12,95);},
-  spawn(initial,forceTier){const s=this.size,ps=player.pos;let x,z;for(let k=0;k<20;k++){const a=Math.random()*Math.PI*2,d=initial?rand(5,45):rand(20+s*2.5,40+s*4);x=ps.x+Math.cos(a)*d;z=ps.z+Math.sin(a)*d;if(Math.hypot(x,z)<this.R-3)break;}
+  spawn(initial,forceTier){const s=this.size,ps=player.pos;let x,z;for(let k=0;k<20;k++){const a=Math.random()*Math.PI*2,d=initial?rand(5,45):rand(20+s*3.5,40+s*7);x=ps.x+Math.cos(a)*d;z=ps.z+Math.sin(a)*d;if(Math.hypot(x,z)<this.R-3)break;}
     if(Math.hypot(x,z)>this.R-3){const l=Math.hypot(x,z);x*=(this.R-3)/l;z*=(this.R-3)/l;}
     let tier=forceTier||this.pickTier();if(this._forceCr){const ct=TIERS.slice(0,this.unlocked).filter(t=>t.species);tier=ct[Math.floor(Math.random()*ct.length)]||tier;}
     let size=this._alphaSize?this._alphaSize():this.pickSize(tier);let m;
@@ -310,6 +314,8 @@ const Grow={name:'Open World',
     p.hp=Math.min(p.maxHp,p.hp+dt*p.maxHp*.012);
     this.buildQ=Math.max(0,this.buildQ-dt);
     const es=slowT>0?.4:1;
+    // rocks, trunks and mushrooms near the player: wild things walk around them, not through them
+    const nr=90+s*8;const nObs=this.obs.filter(o=>Math.abs(o.x-p.pos.x)<nr&&Math.abs(o.z-p.pos.z)<nr);
     for(const m of this.mobs){if(!m.alive)continue;
       if(m.boss){this.bossTick(m,dt);continue;}
       // bugs spawned before the bug models finished loading get their proper model as soon as it arrives
@@ -328,10 +334,12 @@ const Grow={name:'Open World',
       if(m.kind==='cricket'){m.hop-=dt;const hopping=m.hop>0;if(!hopping&&v.lengthSq()>.5&&Math.random()<dt*3){m.hop=.4;if(m.bug)m.bug.play('jump',T);}m.pos.y=this.H(m.pos.x,m.pos.z)+(hopping?Math.sin((m.hop/.4)*Math.PI)*m.size*1.8:0);if(!hopping&&v.lengthSq()>.5)v.multiplyScalar(.3);else v.multiplyScalar(2);}
       if(m.fly){m.pos.y=this.H(m.pos.x,m.pos.z)+m.size*2.2+Math.sin(T*3+m.wander)*m.size*.5;m.obj.children.filter(c=>c.name==='wing').forEach(x=>x.rotation.y=Math.sin(T*60)*.6*x.userData.sd);}
       m.pos.addScaledVector(v,dt);const l=Math.hypot(m.pos.x,m.pos.z);if(l>this.R-1){m.pos.x*=(this.R-1)/l;m.pos.z*=(this.R-1)/l;m.wander+=Math.PI;}
+      if(!m.fly){for(const o of nObs){if(o.r<m.radius*.35)continue;const ox=m.pos.x-o.x,oz=m.pos.z-o.z,od=Math.hypot(ox,oz),need=o.r+m.radius*.7;
+          if(od<need&&od>.001){m.pos.x=o.x+ox/od*need;m.pos.z=o.z+oz/od*need;m.wander+=dt*3;}}}
       if(v.lengthSq()>.01){if(m.cr){m.cr.face(v.x,v.z);}else m.obj.rotation.y=Math.atan2(-v.z,v.x);}
       if(m.kind==='beetle'||m.kind==='spider'||(m.cr&&!(dist<42+s*5)))m.pos.y=this.H(m.pos.x,m.pos.z);
       // only draw things big enough to see from here; only bigger bugs cast shadows
-      const vis=dist<Math.min(42+s*5,10+m.size*55);m.obj.visible=vis;if(m.bug&&vis)m.bug.setShadow(m.size>s*.55&&dist<20+s*6);
+      const vis=dist<Math.min(42+s*7,10+m.size*55);m.obj.visible=vis;if(m.bug&&vis)m.bug.setShadow(m.size>s*.55&&dist<20+s*6);
       if(m.cr&&vis)m.cr.update(dt,T,Math.min(1,v.length()/m.speed));
       else if(m.bug){if(vis&&dist<26+s*6)m.bug.update(dt,Math.min(1,v.length()/m.speed),T);}
       else if(m.kind==='beetle'){const legs=m.obj.getObjectByName('legs');if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;}
@@ -344,14 +352,20 @@ const Grow={name:'Open World',
       if(touch&&m.size<s*.35){this.eat(m);continue;}
       if(touch&&rel!=='prey'&&m.atk<=0&&m.stun<=0&&(rel==='danger'||m.aggro>0)){m.atk=1.1;const dmg=p.damage(9*m.size/Math.sqrt(s),m);
         if(dmg){p.knockV=d.clone().normalize().multiplyScalar(4+m.size);if(m.cr)m.cr.model.userData.flick(T);if(m.bug)m.bug.play(m.kind==='spider'&&Math.random()<.4?'rear_up':'attack',T);if(p.hp<=0){this.killer=m;return this.die();}}}
-      if((dist>70+s*5&&!m.alpha)||dist>220+s*8||(m.size<s*.18&&dist>22+s*3)){this.drop(m);}}
+      if((dist>70+s*10&&!m.alpha)||dist>220+s*12||(m.size<s*.18&&dist>22+s*3)){this.drop(m);}}
     this.mobs=this.mobs.filter(m=>m.alive);
-    const want=38+Math.min(14,Math.floor(s*2));if(!this.boss&&this.mobs.length<want&&(this.buildQ<=0||Math.random()<.3))this.spawn(false);
+    // keep wild things from piling up on top of each other
+    {const ms=this.mobs;for(let i=0;i<ms.length;i++){const a=ms[i];if(a.boss||a.fly)continue;for(let j=i+1;j<ms.length;j++){const b=ms[j];if(b.boss||b.fly)continue;
+      const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,need=(a.radius+b.radius)*.85;if(Math.abs(dx)>need||Math.abs(dz)>need)continue;const d=Math.hypot(dx,dz);if(d<need&&d>.001){const push=(need-d)*.5/d;a.pos.x-=dx*push;a.pos.z-=dz*push;b.pos.x+=dx*push;b.pos.z+=dz*push;}}}}
+    // fewer, more spread-out creatures as you grow huge (the world was getting crowded and slow past level 50)
+    const want=s<3?38+Math.floor(s*2):Math.max(22,Math.round(44-(s-3)*1.1));if(!this.boss&&this.mobs.length<want&&(this.buildQ<=0||Math.random()<.3))this.spawn(false);
     this.newTierT=Math.max(0,(this.newTierT||0)-dt);if(!this.boss)this.orbTick(dt);
     this.alphaT-=dt;if(!this.boss&&this.alphaT<=0&&s>=1.5&&this.unlocked>3&&!this.mobs.some(m=>m.alpha)){this.alphaT=rand(50,80);this.spawnAlpha();}
     if(p.hp<=0)return this.die();
     this.grass.radius=Math.min(70,15+s*3);this.grass.scale=Math.min(3.2,.85+s*.14);
-    if(this.boss&&this.bossM)chaseCam(V(p.pos.x,p.pos.y+(s-1)*.5,p.pos.z),(3+s*2.6)*1.45,(1.3+s*1.7)*1.6,dt);
+    if(this.boss&&this.bossM){const bm=this.bossM;const toB=bm.pos.clone().sub(p.pos).setY(0);const fdist=(3+s*2.6)*1.5;
+      // keep both you and Loki in view: look from behind you towards him
+      chaseCam(V(p.pos.x+toB.x*.3,p.pos.y+this.bossLen*.32,p.pos.z+toB.z*.3),fdist,(1.3+s*1.7)*.95,dt);}
     else chaseCam(V(p.pos.x,p.pos.y+(s-1)*.35,p.pos.z),3+s*2.6,1.3+s*1.7,dt);
     const fNear=30+s*3,fFar=120+s*11;const fog=core.scene.fog;fog.near+=(fNear-fog.near)*Math.min(1,dt*2);fog.far+=(fFar-fog.far)*Math.min(1,dt*2);
     const cf=fog.far*1.08+10;if(Math.abs(camera.far-cf)>cf*.04){camera.far=cf;camera.updateProjectionMatrix();} // nothing past the fog is visible, so don't draw it
@@ -396,8 +410,11 @@ const Grow={name:'Open World',
     await new Promise(r=>setTimeout(r,1800));if(mode!==Grow)return;
     // Loki is about one and a half times the size of a full-grown Forest King
     const bb=new THREE.Box3().setFromObject(p.model);const pl=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);
-    const L=Math.max(40,pl*2.3);this.bossLen=L;const b=BUGS.makeBug('loki',L);if(!b){say('Loki is asleep…',2000);return;}
+    const L=Math.max(30,pl*1.6);this.bossLen=L;const b=BUGS.makeBug('loki',L);if(!b){say('Loki is asleep…',2000);return;}
+    // never let the renderer hide him mid-attack (his animations move him outside his resting bounds)
+    b.obj.traverse(o=>{o.frustumCulled=false;});
     b.obj.position.set(0,this.H(0,0),0);sc().add(b.obj);b.setShadow(true);
+    this.bossWarn=new THREE.Mesh(new THREE.RingGeometry(.7,1,48),new THREE.MeshBasicMaterial({color:0xff3a2a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));this.bossWarn.rotation.x=-Math.PI/2;this.bossWarn.renderOrder=3;sc().add(this.bossWarn);
     const m={boss:true,kind:'boss',obj:b.obj,bug:b,pos:b.obj.position,name:'Loki',size:this.size*1.6,radius:L*.32,alive:true,maxHp:Math.round(9*p.dmgMul*48),cd:1.5,barkT:5,chargeT:12,charge:0,wind:0,phase:1,face:0};
     m.hp=m.maxHp;m.hit=(d,from,kind,cont)=>this.hitMob(m,d,cont);m.stunFor=t=>{m.stunT=Math.max(m.stunT||0,Math.min(t,.6));};m.knock=()=>{};
     m.ring=new THREE.Mesh(this.ringGeo,new THREE.MeshBasicMaterial({visible:false}));sc().add(m.ring);
@@ -417,18 +434,19 @@ const Grow={name:'Open World',
     else if(m.stunT>0){}
     else{
       if(dist>reach*.85)v=d.clone().normalize().multiplyScalar(spd);
-      if(dist<reach&&m.cd<=0){m.cd=ph===3?.9:1.3;b.play('attack',T);setTimeout(()=>{if(this.bossM===m&&!this.bossDead){const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<reach*1.15)this.bossHurt(.12,dd);}},260);}
-      if(m.barkT<=0){m.barkT=ph===3?4.5:ph===2?6:8;b.play('bark',T);say('WOOF!',700);setTimeout(()=>{if(this.bossM!==m||this.bossDead)return;ring(m.pos,0xfff0a0,L*1.5);const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<L*1.5&&player.onGround)this.bossHurt(.08,dd,2.2);},300);}
+      if(dist<reach&&m.cd<=0){m.cd=ph===3?1.1:1.5;m.warnT=.5;m.warnR=reach*1.15;b.play('attack',T);setTimeout(()=>{if(this.bossM===m&&!this.bossDead){const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<reach*1.15)this.bossHurt(.12,dd);}},450);}
+      if(m.barkT<=0){m.barkT=ph===3?4.5:ph===2?6:8;m.warnT=.45;m.warnR=L*1.5;b.play('bark',T);say('WOOF! Jump!',700);setTimeout(()=>{if(this.bossM!==m||this.bossDead)return;ring(m.pos,0xfff0a0,L*1.5);const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<L*1.5&&player.onGround)this.bossHurt(.08,dd,2.2);},300);}
       if(ph>=2&&m.chargeT<=0&&dist>reach*1.5){m.chargeT=ph===3?7:10;m.wind=.7;m.chargeDir=d.clone().normalize();b.play('bark',T);say('Loki is charging! Jump aside!',1200);}}
     if(v.lengthSq()>.01){m.pos.addScaledVector(v,dt);m.face=Math.atan2(-v.z,v.x);}else if(dist>1)m.face=Math.atan2(-d.z,d.x);
     let df=m.face-m.obj.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.obj.rotation.y+=df*Math.min(1,dt*6);
     const l=Math.hypot(m.pos.x,m.pos.z);if(l>this.R-L*.6){m.pos.x*=(this.R-L*.6)/l;m.pos.z*=(this.R-L*.6)/l;}
     m.pos.y=this.H(m.pos.x,m.pos.z);b.update(dt,Math.min(1,v.length()/Math.max(.01,spd)),T);
+    const w=this.bossWarn;if(w){m.warnT=Math.max(0,(m.warnT||0)-dt);const on=m.warnT>0||m.wind>0;w.position.set(m.pos.x,m.pos.y+.2,m.pos.z);const R=m.wind>0?m.radius*1.6:(m.warnR||reach);w.scale.setScalar(R);w.material.opacity=on?(.45+.4*Math.sin(T*30)):0;}
     // you can't walk through Loki
     if(dist<m.radius+p.radius*.6&&dist>.01){p.pos.addScaledVector(d.clone().normalize(),(m.radius+p.radius*.6-dist));}
     const bar=$('#bossBar i');if(bar)bar.style.width=Math.max(0,frac*100)+'%';const bt=$('#bossBar .hpTxt');if(bt)bt.textContent=Math.max(0,Math.ceil(frac*100))+'%';},
   bossHurt(f,dir,kb){const p=player;const dmg=p.damage(p.maxHp*f/Math.max(.2,p.defMul||1),this.bossM);if(dmg){p.knockV=dir.clone().normalize().multiplyScalar((6+this.size*.35)*(kb||1));if(p.hp<=0){this.killer=this.bossM;this.die();}}},
-  bossDown(m){this.bossDead=true;m.bug.play('death',T);say('🎉 You beat LOKI!',3000);const bar=$('#bossBar');
+  bossDown(m){this.bossDead=true;if(this.bossWarn)this.bossWarn.visible=false;m.bug.play('death',T);say('🎉 You beat LOKI!',3000);const bar=$('#bossBar');
     for(let i=0;i<8;i++)setTimeout(()=>{if(mode!==Grow)return;ring(m.pos,[0xffc83a,0xb8f24c,0xff7a5a,0x7ad8ff][i%4],this.bossLen*(.6+i*.25));burst(m.pos.clone().setYg(this.bossLen*.4),[0xffc83a,0xb8f24c,0xff7a5a][i%3],50);},i*280);
     if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),600);
     setTimeout(()=>{if(mode!==Grow||state!=='play')return;if(bar)bar.hidden=true;this.bossWin();},4200);},
