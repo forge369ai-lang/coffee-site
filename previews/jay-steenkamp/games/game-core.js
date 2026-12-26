@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=43';
+import * as E from './creature3d.js?v=44';
 export {THREE,E};
 import * as ENVM from './env.js?v=6';
 export const env=ENVM;

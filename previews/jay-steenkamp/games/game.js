@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=51';
-import * as core from './game-core.js?v=51';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=52';
+import * as core from './game-core.js?v=52';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -658,7 +658,7 @@ document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',(
 /* ---------- world picker ---------- */
 function openWorlds(){if(!char){openLab('edit');return;}const ov=$('#worlds');const p=E.getProgress();
   ov.querySelector('.wgrid').innerHTML=E.WORLDS.map((w,i)=>{const open=E.worldOpen(i,p),beat=E.worldBeaten(w.key,p),st=E.worldStars(char.species,w.key,p);const soon=w.soon;
-    const bossImg=w.boss==='tigress'?'<span class="wq">?</span>':`<img alt="" src="${E.thumbUrl(w.boss)}" class="${beat?'':'sil'}">`;
+    const bossImg=`<img alt="" src="${E.thumbUrl(w.boss)}" class="${beat?'':'sil'}">`;
     return `<button type="button" class="wcard w-${w.key}${open&&!soon?'':' locked'}" data-w="${w.key}"${open&&!soon?'':' aria-disabled="true"'}><span class="wi">${w.icon}</span><b>${w.name}</b><small>${w.desc}</small>
       <span class="wboss">${bossImg}<span>Boss: <b>${beat?w.bossName:'???'}</b></span></span>
       <span class="wstars">${st.map(s=>`<i class="${s?'on':''}">★</i>`).join('')}</span>

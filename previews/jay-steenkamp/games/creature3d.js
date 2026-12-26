@@ -79,7 +79,7 @@ export const SPECIES = {
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
 // only the cartoon creatures are playable (the older realistic ones were retired)
-export const ORDER=['toonCobra','toonChameleon','toonFrog','bunny','gecko','axolotl','spike','fox','jerry','snips','goat','panda','turtle','chomper','rhino','phoenix','gryff','loki'];
+export const ORDER=['toonCobra','toonChameleon','toonFrog','bunny','gecko','axolotl','spike','fox','jerry','snips','goat','panda','turtle','chomper','rhino','phoenix','tigress','gryff','loki'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Pip the Cobra',blurb:'A friendly cartoon cobra with big eyes. Four skins to collect!',ownCoat:true,
   colors:{body:'#b07a4a',belly:'#f0d9a8',pattern:'#5a3a22',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -97,15 +97,15 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    bunny:['hunt',250],axolotl:['world',20],fox:['world',28],gecko:['hunt',150],spike:['runner',1500],jerry:['world',15],snips:['wins',4],phoenix:['world',45],goat:['runner',1000],panda:['wins',5],turtle:['world',35],rhino:['world',30],gryff:['hatched',1],chomper:['world',40],
+    tigress:['iceboss',1],bunny:['hunt',250],axolotl:['world',20],fox:['world',28],gecko:['hunt',150],spike:['runner',1500],jerry:['world',15],snips:['wins',4],phoenix:['world',45],goat:['runner',1000],panda:['wins',5],turtle:['world',35],rhino:['world',30],gryff:['hatched',1],chomper:['world',40],
     
     loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
   addons:{spikes:['world',5],horns:['wins',1],crest:['runner',600],frill:['world',18],beard:['hunt',500],wings:['world',35],glow:['runner',2000]},
   tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
-  skins:{frost:['hunt',500],eclipse:['wins',8],aureate:['world',55],arctic:['runner',900],foxmidnight:['wins',5],ocean:['hunt',450],volcanic:['wins',7],cinnamon:['world',18],midnight:['runner',1200],charcoal:['wins',4],alpine:['hunt',400],bubblegum:['runner',700],nebula:['world',25],glacier:['hunt',350],obsidian:['wins',6],maple:['world',12],moon:['wins',3],sand:['runner',600],emerald:['hunt',300],royal:['wins',5],ember:['world',20],jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
+  skins:{sunrise:['wins',10],tigmidnight:['hunt',600],frost:['hunt',500],eclipse:['wins',8],aureate:['world',55],arctic:['runner',900],foxmidnight:['wins',5],ocean:['hunt',450],volcanic:['wins',7],cinnamon:['world',18],midnight:['runner',1200],charcoal:['wins',4],alpine:['hunt',400],bubblegum:['runner',700],nebula:['world',25],glacier:['hunt',350],obsidian:['wins',6],maple:['world',12],moon:['wins',3],sand:['runner',600],emerald:['hunt',300],royal:['wins',5],ember:['world',20],jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
   skills:{pounce:['world',8],groundpound:['runner',800],burrow:['hunt',450],shellspin:['world',32],icebreath:['wins',6],sandtornado:['world',42],climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
-const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
+const GOAL_TEXT={iceboss:v=>'Beat the Celestial Tigress in the Ice world',world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
 const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skins:k=>{const sp=skinOwner(k);return sp?SKINS[sp][k]+' skin for '+SPECIES[sp].name.split(' ')[0]:k;},skills:k=>SKILLS[k]&&SKILLS[k].name};
 export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
   if(!p||p.v!==2){ // first time on this version: start everyone fresh (v2: fresh start on 26 Dec 2026)
@@ -119,7 +119,7 @@ export const WORLDS=[
   {key:'safari',name:'Safari',icon:'🦒',boss:'rhino',bossName:'Rocco',bossTitle:'The Stone Guardian',sky:'safari',hp:1.3,spd:1.05,shout:'STOMP!',desc:'Golden grass, twisted trees and a rhino made of stone.'},
   {key:'amazon',name:'Amazon',icon:'🌴',boss:'turtle',bossName:'Old Shellby',bossTitle:'The Ancient Shell',sky:'amazon',hp:1.6,spd:1,shout:'SHELL SLAM!',desc:'A deep green jungle with glowing mushrooms.'},
   {key:'desert',name:'Desert',icon:'🏜️',boss:'phoenix',bossName:'Blaze',bossTitle:'Rising from the Sands',sky:'desert',hp:1.9,spd:1.1,shout:'FIRE BURST!',desc:'Hot sand, stone spires and a bird of fire.'},
-  {key:'ice',name:'Ice',icon:'❄️',boss:'tigress',bossName:'Celestial Tigress',bossTitle:'Queen of the Stars',sky:'ice',hp:2.3,spd:1.15,shout:'ROAR!',desc:'A frozen land under the stars.',soon:true}];
+  {key:'ice',name:'Ice',icon:'❄️',boss:'tigress',bossName:'Celestial Tigress',bossTitle:'Queen of the Stars',sky:'ice',hp:2.3,spd:1.15,shout:'ROAR!',desc:'A frozen land under the stars.'}];
 function wdata(p){p.worlds=p.worlds||{};p.worlds.beaten=p.worlds.beaten||{};p.worlds.stars=p.worlds.stars||{};return p.worlds;}
 export function worldBeaten(k,p){p=p||getProgress();if(k==='forest'&&(p.stats.boss||0)>=1)return true;return !!(p.worlds&&p.worlds.beaten&&p.worlds.beaten[k]);}
 export function worldOpen(i,p){p=p||getProgress();if(typeof i==='string')i=WORLDS.findIndex(w=>w.key===i);if(i<=0)return true;return worldBeaten(WORLDS[i-1].key,p);}
@@ -230,10 +230,10 @@ SPECIES.jerry={...SPECIES.redknee,name:'Jerry the Tarantula',blurb:'A fuzzy cart
 SPECIES.gecko={...SPECIES.tokay,name:'Gus the Gecko',blurb:'A happy cartoon gecko with sticky toes. Six skins to collect!',ownCoat:true,
   colors:{body:'#7cc7e6',belly:'#eef3ef',pattern:'#f08a5a',eye:'#c08a2a',accent:'#f08a5a'},pattern:'none'};
 // species that swap whole painted skins instead of recolouring
-export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'},spike:{sandy:'Sandy',ember:'Ember'},phoenix:{solar:'Solar',frost:'Frost',eclipse:'Eclipse',aureate:'Aureate (golden wings)'},fox:{sahara:'Sahara',arctic:'Arctic',foxmidnight:'Midnight'},turtle:{shellforest:'Forest',ocean:'Ocean',volcanic:'Volcanic'},panda:{pandajade:'Jade',cinnamon:'Cinnamon',midnight:'Midnight'},goat:{chestnut:'Chestnut',charcoal:'Charcoal',alpine:'Alpine'},axolotl:{axlagoon:'Lagoon',bubblegum:'Bubblegum',nebula:'Nebula'},rhino:{emberstone:'Ember',glacier:'Glacier',obsidian:'Obsidian'},bunny:{cloud:'Cloud',maple:'Maple',moon:'Moon'},toonCobra:{hazelnut:'Hazelnut',sand:'Classic Sand',emerald:'Emerald',royal:'Royal'}};
+export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'},spike:{sandy:'Sandy',ember:'Ember'},phoenix:{solar:'Solar',frost:'Frost',eclipse:'Eclipse',aureate:'Aureate (golden wings)'},fox:{sahara:'Sahara',arctic:'Arctic',foxmidnight:'Midnight'},tigress:{moonlight:'Moonlight',sunrise:'Sunrise',tigmidnight:'Midnight'},turtle:{shellforest:'Forest',ocean:'Ocean',volcanic:'Volcanic'},panda:{pandajade:'Jade',cinnamon:'Cinnamon',midnight:'Midnight'},goat:{chestnut:'Chestnut',charcoal:'Charcoal',alpine:'Alpine'},axolotl:{axlagoon:'Lagoon',bubblegum:'Bubblegum',nebula:'Nebula'},rhino:{emberstone:'Ember',glacier:'Glacier',obsidian:'Obsidian'},bunny:{cloud:'Cloud',maple:'Maple',moon:'Moon'},toonCobra:{hazelnut:'Hazelnut',sand:'Classic Sand',emerald:'Emerald',royal:'Royal'}};
 export function skinOwner(k){for(const sp in SKINS)if(SKINS[sp][k])return sp;return null;}
 export function defaultSkin(sp){return SKINS[sp]?Object.keys(SKINS[sp])[0]:null;}
-export const SKIN_SWATCH={tokay:['#7cc7e6','#f08a5a'],jade:['#7fd14a','#1f6b3a'],lagoon:['#2a7fd0','#5ff0ff'],mango:['#f7962b','#c4471c'],leopard:['#f3c56b','#3a2230'],galaxy:['#5b3aa8','#ff7ae0'],sandy:['#f2a65a','#b8603a'],hazelnut:['#b07a4a','#f0d9a8'],cloud:['#a9c3df','#f2a3a8'],solar:['#f07a3a','#ffd84a'],frost:['#6ab0e0','#e0f4ff'],eclipse:['#3a2a5a','#c06aff'],aureate:['#f07a3a','#ffd447'],sahara:['#f0b884','#f4ece0'],arctic:['#d8dde4','#f0a8a8'],foxmidnight:['#4a4a6a','#a8d8e0'],shellforest:['#7fb05a','#e0c8a0'],ocean:['#4a90b8','#e0e8d0'],volcanic:['#4a3a3a','#ff7a3a'],pandajade:['#f2ece0','#3a3436'],cinnamon:['#f0e0cc','#9a5a3a'],midnight:['#c8cce0','#1e2236'],chestnut:['#c07a4a','#f0ece4'],charcoal:['#3a3a40','#f0ece4'],alpine:['#eeeae2','#8a6a5a'],axlagoon:['#8fc3ea','#e8506a'],bubblegum:['#f0b8c8','#e8506a'],nebula:['#7a6ad0','#5fd8e0'],emberstone:['#9a7466','#ff8a3a'],glacier:['#5f7f9f','#8fd8ff'],obsidian:['#3f3d4f','#ff6a6a'],maple:['#c97a3e','#f3e0c0'],moon:['#4a4f63','#d8dbe8'],sand:['#d9b46a','#7a5a2a'],emerald:['#3fae5a','#d8f0a0'],royal:['#2a2a3a','#e0b040'],ember:['#f0705a','#2aa6c0']};
+export const SKIN_SWATCH={moonlight:['#eef2f8','#2a4a9a'],sunrise:['#ffd8a0','#e0703a'],tigmidnight:['#2a2f5a','#7ad8ff'],tokay:['#7cc7e6','#f08a5a'],jade:['#7fd14a','#1f6b3a'],lagoon:['#2a7fd0','#5ff0ff'],mango:['#f7962b','#c4471c'],leopard:['#f3c56b','#3a2230'],galaxy:['#5b3aa8','#ff7ae0'],sandy:['#f2a65a','#b8603a'],hazelnut:['#b07a4a','#f0d9a8'],cloud:['#a9c3df','#f2a3a8'],solar:['#f07a3a','#ffd84a'],frost:['#6ab0e0','#e0f4ff'],eclipse:['#3a2a5a','#c06aff'],aureate:['#f07a3a','#ffd447'],sahara:['#f0b884','#f4ece0'],arctic:['#d8dde4','#f0a8a8'],foxmidnight:['#4a4a6a','#a8d8e0'],shellforest:['#7fb05a','#e0c8a0'],ocean:['#4a90b8','#e0e8d0'],volcanic:['#4a3a3a','#ff7a3a'],pandajade:['#f2ece0','#3a3436'],cinnamon:['#f0e0cc','#9a5a3a'],midnight:['#c8cce0','#1e2236'],chestnut:['#c07a4a','#f0ece4'],charcoal:['#3a3a40','#f0ece4'],alpine:['#eeeae2','#8a6a5a'],axlagoon:['#8fc3ea','#e8506a'],bubblegum:['#f0b8c8','#e8506a'],nebula:['#7a6ad0','#5fd8e0'],emberstone:['#9a7466','#ff8a3a'],glacier:['#5f7f9f','#8fd8ff'],obsidian:['#3f3d4f','#ff6a6a'],maple:['#c97a3e','#f3e0c0'],moon:['#4a4f63','#d8dbe8'],sand:['#d9b46a','#7a5a2a'],emerald:['#3fae5a','#d8f0a0'],royal:['#2a2a3a','#e0b040'],ember:['#f0705a','#2aa6c0']};
 SPECIES.snips={...SPECIES.redknee,name:'Snips the Scorpion',blurb:'Snappy pincers and a stinger tail. Cheeky but kind.',ownCoat:true,tail:true,
   colors:{body:'#3f6fc0',belly:'#2a4a86',pattern:'#1b2b4f',eye:'#5fd6e6',accent:'#1b2b4f'},pattern:'none'};
 SPECIES.spike={...SPECIES.bearded,name:'Spike the Bearded Dragon',blurb:'Puffs up his spiky beard when he means business.',ownCoat:true,beard:false,frill:false,
@@ -252,6 +252,8 @@ SPECIES.panda={...SPECIES.bearded,name:'Bao the Panda',blurb:'Calm, cuddly and s
   colors:{body:'#f2ece0',belly:'#f2ece0',pattern:'#3a3436',eye:'#4a8ab0',accent:'#d98a7a'},pattern:'none'};
 SPECIES.turtle={...SPECIES.croc,name:'Shellby the Turtle',blurb:'A spiky shell, a grumpy face and a spin attack nobody can stop.',ownCoat:true,tail:false,
   colors:{body:'#7fb05a',belly:'#d8c8a0',pattern:'#3f7a3a',eye:'#c08a2a',accent:'#e0c8a0'},pattern:'none'};
+SPECIES.tigress={...SPECIES.tokay,name:'Celestial Tigress',blurb:'Legendary! Queen of the Ice world, with stripes full of stars.',locked:true,legendary:true,ownCoat:true,
+  colors:{body:'#eef2f8',belly:'#ffffff',pattern:'#2a4a9a',eye:'#3ad0e0',accent:'#f0b8c8'},pattern:'none'};
 SPECIES.fox={...SPECIES.tokay,name:'Finn the Fox',blurb:'Huge ears hear everything. Watch out for the sneaky pounce!',ownCoat:true,
   colors:{body:'#f0b884',belly:'#f4ece0',pattern:'#c88a5a',eye:'#c0702a',accent:'#e08a7a'},pattern:'none'};
 SPECIES.phoenix={...SPECIES.bearded,name:'Blaze the Phoenix',blurb:'Born from fire, with blazing wings and a burst of flame.',ownCoat:true,ownWings:true,beard:false,frill:false,tail:false,
@@ -894,7 +896,7 @@ function addMotion(root,U){
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
 const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 // evens out how big each creature looks next to the others (their models came from different starting sizes)
-export const GAME_SCALE={phoenix:1.25,fox:.9,turtle:1.1,panda:.85,goat:.9,axolotl:1.45,rhino:1.15,bunny:.72,toonCobra:1.8,toonChameleon:1.4,toonFrog:.8,gecko:1.5,spike:1.5,jerry:1,snips:.95,chomper:1.45,gryff:1.2,loki:1};
+export const GAME_SCALE={tigress:1.1,phoenix:1.25,fox:.9,turtle:1.1,panda:.85,goat:.9,axolotl:1.45,rhino:1.15,bunny:.72,toonCobra:1.8,toonChameleon:1.4,toonFrog:.8,gecko:1.5,spike:1.5,jerry:1,snips:.95,chomper:1.45,gryff:1.2,loki:1};
 const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
@@ -908,6 +910,7 @@ const MODEL_FILES={
   goat:{glb:'models/goat.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'headbutt',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'climb_hop',dash:'headbutt'}},
   panda:{glb:'models/panda.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'roll',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',idle2:'bamboo_munch',dash:'roll'}},
   turtle:{glb:'models/turtle.glb?v=1',fit:'length',skins:true,tint:{Shell:1.45},clips:{idle:'idle',move:'move',flick:'attack',react:'shell_hide',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'shell_spin',swipe:'shell_spin'}},
+  tigress:{glb:'models/tigress.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'roar',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'pounce',swipe:'star_strike'}},
   fox:{glb:'models/fox.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'pounce',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'pounce'}},
   phoenix:{glb:'models/phoenix.glb?v=1',fit:'forward',skins:true,alt:{aureate:'phoenixAureate'},limbX:/^(Wing|Wrist|Crest|FireBurst)/,clips:{idle:'idle',move:'move',flick:'attack',react:'fire_burst',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',glide:'fly'}},
   phoenixAureate:{glb:'models/phoenix_aureate.glb?v=1',fit:'forward',skins:true,limbX:/^(Wing|Wrist|Crest|FireBurst)/,clips:{idle:'idle',move:'move',flick:'attack',react:'fire_burst',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',glide:'fly'}},
@@ -1133,7 +1136,7 @@ function modelAddOns(c,S,root,mesh,M,k,anim){
 }
 const refSize={};
 const skinTex={};
-function skinOn(m,sp,k){const orig=m.map;const put=t=>{t.flipY=orig.flipY;t.colorSpace=orig.colorSpace;t.wrapS=orig.wrapS;t.wrapT=orig.wrapT;t.channel=orig.channel;t.anisotropy=orig.anisotropy;if(m.emissiveMap&&m.emissiveMap===orig)m.emissiveMap=t;m.map=t;m.needsUpdate=true;};
+function skinOn(m,sp,k){const orig=m.map;const put=t=>{t.flipY=orig.flipY;t.colorSpace=orig.colorSpace;t.wrapS=orig.wrapS;t.wrapT=orig.wrapT;t.channel=orig.channel;t.anisotropy=orig.anisotropy;if(m.emissiveMap&&m.emissiveMap===orig)m.emissiveMap=t;else if(m.emissiveMap&&orig&&m.emissiveMap.image===orig.image){const e2=t.clone();e2.channel=m.emissiveMap.channel;e2.flipY=orig.flipY;e2.colorSpace=orig.colorSpace;e2.needsUpdate=true;m.emissiveMap=e2;}m.map=t;m.needsUpdate=true;};
   let e=skinTex[sp+k];if(!e){e=skinTex[sp+k]={tex:null,wait:[]};new THREE.TextureLoader().load(new URL('models/'+sp+'_'+k+'.webp',import.meta.url).href,t=>{e.tex=t;e.wait.forEach(f=>f(t));e.wait=null;});}
   if(e.tex)put(e.tex);else e.wait.push(put);}
 function buildModel(c){
