@@ -1,5 +1,6 @@
 /* Creature Game: the world around the creatures (sky, rolling ground, grass, wind) */
 import * as THREE from './vendor/three.module.min.js';
+import {GLTFLoader} from './vendor/GLTFLoader.js';
 
 /* ---------- noise ---------- */
 function hash(x,z){let h=Math.imul(x|0,374761393)+Math.imul(z|0,668265263);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967295;}
@@ -23,9 +24,9 @@ const SKIES={
 export function skyPreset(n){return SKIES[n]||SKIES.day;}
 export function addSky(scene,name){const P=skyPreset(name),sunDir=new THREE.Vector3(.45,.42,.3).normalize();
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false,
-    uniforms:{top:{value:new THREE.Color(P.top)},mid:{value:new THREE.Color(P.mid)},hor:{value:new THREE.Color(P.hor)},gnd:{value:new THREE.Color(P.fog)},sunC:{value:new THREE.Color(P.sun)},sunD:{value:sunDir},cl:{value:P.cloud},t:ENV.time},
+    uniforms:{skyT:{value:NATEX.sky||null},useT:{value:NATEX.sky&&(name==='day'||name==='forest'||!name)?1:0},top:{value:new THREE.Color(P.top)},mid:{value:new THREE.Color(P.mid)},hor:{value:new THREE.Color(P.hor)},gnd:{value:new THREE.Color(P.fog)},sunC:{value:new THREE.Color(P.sun)},sunD:{value:sunDir},cl:{value:P.cloud},t:ENV.time},
     vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*.9999;}`,
-    fragmentShader:`uniform vec3 top,mid,hor,gnd,sunC,sunD;uniform float cl,t;varying vec3 vD;
+    fragmentShader:`uniform vec3 top,mid,hor,gnd,sunC,sunD;uniform float cl,t,useT;uniform sampler2D skyT;varying vec3 vD;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<3;i++){s+=n(p)*a;p=p*2.02+vec2(3.1,1.7);a*=.5;}return s+.12;}
@@ -34,6 +35,7 @@ export function addSky(scene,name){const P=skyPreset(name),sunDir=new THREE.Vect
         // soft clouds drifting slowly
         if(y>0.){vec2 uv=d.xz/(y+.12)*1.4+vec2(t*.006,t*.003);float k=fb(uv);float m=smoothstep(.52-cl*.18,.85,k)*smoothstep(0.,.25,y);
           vec3 cc=mix(vec3(1.),hor*1.05,.25)*(1.-.25*smoothstep(.6,1.,k));c=mix(c,cc,m*.85);}
+        if(useT>.5&&y>-.02){vec2 su=vec2(atan(d.z,d.x)/6.2832+.5+t*.0006,.5+asin(clamp(y,0.,1.))/3.1416);vec3 tc=texture2D(skyT,su).rgb;c=mix(c,tc,smoothstep(-.02,.03,y));}
         float s=max(dot(d,sunD),0.);c+=sunC*(pow(s,600.)*3.+pow(s,30.)*.25+pow(s,6.)*.08);
         c=mix(c,gnd,smoothstep(.03,-.06,y));gl_FragColor=vec4(c,1.);}`});
   const m=new THREE.Mesh(new THREE.SphereGeometry(500,40,20),mat);m.frustumCulled=false;m.renderOrder=1000;m.userData.dynamic=true;m.matrixAutoUpdate=true;
@@ -42,7 +44,7 @@ export function addSky(scene,name){const P=skyPreset(name),sunDir=new THREE.Vect
 /* ---------- ground textures ---------- */
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 let groundTex=null;
-export function groundTexture(){if(groundTex)return groundTex;
+export function groundTexture(){if(NATEX.grass)return NATEX.grass;if(groundTex)return groundTex;
   groundTex=canvasTex(1024,1024,(g,W,H)=>{g.fillStyle='#6b7a45';g.fillRect(0,0,W,H);
     // patches of soil and moss, tiled so the edges match
     const blob=(x,y,r,col,a)=>{for(const ox of[-W,0,W])for(const oy of[-H,0,H]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,r);gr.addColorStop(0,col.replace('A',a));gr.addColorStop(1,col.replace('A',0));g.fillStyle=gr;g.beginPath();g.arc(x+ox,y+oy,r,0,7);g.fill();}};
@@ -212,7 +214,7 @@ function rockGeo(seed){const g=new THREE.IcosahedronGeometry(1,3),p=g.attributes
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,p.getX(i)*.7+p.getZ(i)*.3,p.getY(i)*.8);return g;}
 const _rockGeos=[];
-export function niceRock(s){const M=mats();if(_rockGeos.length<6)_rockGeos.push(rockGeo(_rockGeos.length+1));const g=_rockGeos[Math.floor(R_()*_rockGeos.length)];
+export function niceRock(s){if(NAT)return natRock(s);const M=mats();if(_rockGeos.length<6)_rockGeos.push(rockGeo(_rockGeos.length+1));const g=_rockGeos[Math.floor(R_()*_rockGeos.length)];
   const m=new THREE.Mesh(g,M.rock);m.scale.set(s*(.9+R_()*.3),s,s*(.9+R_()*.3));m.rotation.y=R_()*6.28;m.castShadow=m.receiveShadow=true;return m;}
 
 function buildFern(s){const M=mats(),w=new THREE.Group(),nf=10+Math.floor(R_()*5);
@@ -237,7 +239,7 @@ function buildFlowers(s,ci){const M=mats(),w=new THREE.Group(),col=new THREE.Col
   const sg=new THREE.BufferGeometry().setFromPoints(sp);w.add(new THREE.LineSegments(sg,new THREE.LineBasicMaterial({color:0x4a7a2a})));
   w.scale.setScalar(s||1);return w;}
 
-export function niceLog(len){const M=mats(),w=new THREE.Group();const r=.34;const pts=[];for(let i=0;i<=6;i++){const k=i/6;pts.push(new THREE.Vector3(-len/2+k*len,0,Math.sin(k*3)*.08));}
+export function niceLog(len){if(NAT)return natLog(len);const M=mats(),w=new THREE.Group();const r=.34;const pts=[];for(let i=0;i<=6;i++){const k=i/6;pts.push(new THREE.Vector3(-len/2+k*len,0,Math.sin(k*3)*.08));}
   const body=new THREE.Mesh(trunkGeo(pts,r,r*.9,12),M.bark);body.castShadow=body.receiveShadow=true;w.add(body);
   for(const sd of[-1,1]){const cap=new THREE.Mesh(new THREE.CircleGeometry(sd<0?r:r*.9,14),M.wood);cap.position.set(sd*len/2,0,sd>0?Math.sin(3)*.08:0);cap.rotation.y=sd*Math.PI/2;w.add(cap);}
   const moss=bush(.45);moss.scale.set(len*.35,.28,.55);moss.position.y=r*.55;w.add(moss);
@@ -297,8 +299,42 @@ const _tpl={};
 function fromTpl(key,n,make,scale){const list=_tpl[key]||(_tpl[key]=[]);let t;if(list.length<n){t=make();list.push(t);}else t=list[Math.floor(R_()*list.length)];
   const c=t.clone(true);c.scale.multiplyScalar(scale);return c;}
 const TREE_SIZES=[2.5,7,16,40,85];
-export function niceTree(h,opts){opts=opts||{};let b=TREE_SIZES[0];for(const v of TREE_SIZES)if(Math.abs(Math.log(v/h))<Math.abs(Math.log(b/h)))b=v;
+export function niceTree(h,opts){opts=opts||{};if(NAT)return natTree(h);let b=TREE_SIZES[0];for(const v of TREE_SIZES)if(Math.abs(Math.log(v/h))<Math.abs(Math.log(b/h)))b=v;
   return fromTpl('tree'+b+(opts.autumn?'a':''),4,()=>buildTree(b,opts),h/b);}
-export function niceFern(s){return fromTpl('fern',5,()=>buildFern(1),s||1);}
-export function bush(s){return fromTpl('bush',5,()=>buildBush(1),s||1);}
-export function flowers(s){const ci=Math.floor(R_()*FLOWER_COLS.length);return fromTpl('fl'+ci,2,()=>buildFlowers(1,ci),s||1);}
+export function niceFern(s){if(NAT)return natFern(s);return fromTpl('fern',5,()=>buildFern(1),s||1);}
+export function bush(s){if(NAT)return natBush(s);return fromTpl('bush',5,()=>buildBush(1),s||1);}
+export function flowers(s){if(NAT)return natFlowers(s);const ci=Math.floor(R_()*FLOWER_COLS.length);return fromTpl('fl'+ci,2,()=>buildFlowers(1,ci),s||1);}
+
+/* ================= cartoon nature pack (models made for the game) ================= */
+const NAT_FILES=['round_oak','tall_pine','twisted_old_tree','blossom_tree','red_spotted','tall_brown','glowing_blue_cluster','boulder','flat_slab','pointy_rock','mossy_rock','pebbles_1','pebbles_2','hollow_log','mossy_log','tree_stump','fern','round_bush','berry_bush','flowers_red','flowers_yellow','flowers_purple','tall_reeds','grass_tuft'];
+const NAT_WIND={Leaves:.05,Grass:.03,Petals:.03};
+let NAT=null;export const NATEX={};
+function natWind(m,amp){m.onBeforeCompile=sh=>{sh.uniforms.uTime=ENV.time;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;').replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec3 wq=(modelMatrix*vec4(transformed,1.)).xyz;float sw=sin(uTime*1.3+wq.x*.25+wq.z*.18)*.65+sin(uTime*2.4+wq.x*.8+wq.z*.5)*.35;transformed+=vec3(sw,0.,sw*.6)*${amp.toFixed(3)};`);};m.customProgramCacheKey=()=>'nw'+amp;return m;}
+function texLoad(u,srgb){return new Promise(res=>new THREE.TextureLoader().load(new URL(u,import.meta.url).href,t=>{if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;res(t);},undefined,()=>res(null)));}
+export const natureReady=(async()=>{try{
+  const L=new GLTFLoader(),out={},mats={};let pal=null;
+  const [gr,dt,sk]=await Promise.all([texLoad('textures/forest_grass.webp',true),texLoad('textures/dirt_path.webp',true),texLoad('textures/sky.webp',true),
+    ...NAT_FILES.map(n=>L.loadAsync(new URL('models/nature/'+n+'.glb',import.meta.url).href).then(gl=>{out[n]=gl.scene;}))]);
+  if(gr){gr.wrapS=gr.wrapT=THREE.RepeatWrapping;NATEX.grass=gr;}if(dt){dt.wrapS=dt.wrapT=THREE.RepeatWrapping;NATEX.dirt=dt;}
+  if(sk){sk.wrapS=THREE.RepeatWrapping;sk.wrapT=THREE.ClampToEdgeWrapping;NATEX.sky=sk;
+    for(const k of ['day','forest']){SKIES[k].fog=0xd2dbd2;SKIES[k].hor=0xd5d9d5;}}
+  for(const n of NAT_FILES){const root=out[n];root.traverse(o=>{if(!o.isMesh)return;const src=o.material;if(!pal&&src.map)pal=src.map;
+      const glow=src.emissive&&src.emissive.getHex()>0;const key=src.name+(glow?'_glow':'');
+      if(!mats[key]){const m=new THREE.MeshStandardMaterial({name:src.name,map:pal||src.map,roughness:.85,metalness:0,side:src.side});if(glow){m.emissive=src.emissive.clone();m.emissiveIntensity=2.2;}
+        if(NAT_WIND[src.name])natWind(m,NAT_WIND[src.name]);mats[key]=m;}
+      if(src!==mats[key]&&src.map&&src.map!==pal)src.map.dispose();o.material=mats[key];o.castShadow=true;o.receiveShadow=true;});
+    root.userData.size=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());}
+  NAT=out;return true;}catch(e){console.warn('nature pack',e);return false;}})();
+export function natureOn(){return !!NAT;}
+function wpick(list){let r=R_()*list.reduce((a,x)=>a+x[1],0);for(const [k,w] of list){if((r-=w)<=0)return k;}return list[0][0];}
+function nat(name,sx,sy,sz){const t=NAT[name],c=t.clone(true);c.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);c.rotation.y=R_()*6.283;return c;}
+export function natSize(name){return NAT&&NAT[name]?NAT[name].userData.size:null;}
+const TREES=[['round_oak',35],['tall_pine',25],['twisted_old_tree',20],['blossom_tree',20]];
+function natTree(h){const n=wpick(TREES);return nat(n,h/NAT[n].userData.size.y*(.9+R_()*.2));}
+function natRock(s){const n=wpick([['boulder',42],['mossy_rock',33],['pointy_rock',10],['flat_slab',15]]);const S=NAT[n].userData.size;const k=s*2/Math.max(S.x,S.z)*(n==='pointy_rock'?.7:n==='flat_slab'?.95:1.05);return nat(n,k*(.9+R_()*.2),k,k*(.9+R_()*.2));}
+function natLog(len){const n=R_()<.5?'hollow_log':'mossy_log',S=NAT[n].userData.size;const c=nat(n,len/S.x,.72/S.y,.72/S.z);c.rotation.y=R_()<.5?0:Math.PI;return c;}
+export function niceMushroom(s){const n=wpick([['red_spotted',45],['tall_brown',30],['glowing_blue_cluster',25]]);return nat(n,(s||1)*1.45/NAT[n].userData.size.y*(.9+R_()*.2));}
+function natFern(s){const n=wpick([['fern',45],['grass_tuft',22],['tall_reeds',13],['pebbles_1',8],['pebbles_2',6],['tree_stump',6]]);const k=n==='fern'?1.5:n==='tall_reeds'?.8:n==='tree_stump'?.8:1.3;return nat(n,(s||1)*k);}
+function natBush(s){return nat(R_()<.55?'round_bush':'berry_bush',(s||1)*1.05*(.9+R_()*.2));}
+function natFlowers(s){return nat(['flowers_red','flowers_yellow','flowers_purple'][Math.floor(R_()*3)],(s||1)*1.15);}

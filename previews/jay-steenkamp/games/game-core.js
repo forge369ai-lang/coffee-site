@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import * as E from './creature3d.js?v=29';
 export {THREE,E};
-import * as ENVM from './env.js?v=3';
+import * as ENVM from './env.js?v=4';
 export const env=ENVM;
 // ground height under any point (flat unless a mode sets rolling ground)
 export let gy=(x,z)=>0;
@@ -60,7 +60,7 @@ addEventListener('resize',resize);resize();
 /* ---------------- textures / scenery ---------------- */
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
 let soilTex=null;
-export function soil(repeat){
+export function soil(repeat){if(ENVM.NATEX.dirt){const t=ENVM.NATEX.dirt.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat*.3,repeat*1.6);return t;}
   if(!soilTex)soilTex=canvasTex(1024,1024,g=>{g.fillStyle='#4a3b28';g.fillRect(0,0,1024,1024);
     for(let i=0;i<9000;i++){g.fillStyle=['#3a2e1f','#5a4830','#6b5838','#2f2618'][i%4];g.globalAlpha=.6;g.fillRect(Math.random()*1024,Math.random()*1024,2+Math.random()*3,2+Math.random()*3);}
     for(let i=0;i<70;i++){const x=Math.random()*1024,y=Math.random()*1024,r=20+Math.random()*70,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(84,120,52,.75)');gr.addColorStop(1,'rgba(84,120,52,0)');g.globalAlpha=1;g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -78,7 +78,7 @@ export function logOld(len){const w=new THREE.Group();const m=new THREE.Mesh(new
 export function fern(s){return ENVM.niceFern(s);}
 export function fernOld(s){const w=new THREE.Group();for(let i=0;i<10;i++){const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.22,.5,0,1.2);sh.quadraticCurveTo(-.22,.5,0,0);
   const piv=new THREE.Group();piv.rotation.y=i/10*Math.PI*2+Math.random()*.3;const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,6),M.leaf);m.rotation.x=-.55-Math.random()*.4;m.scale.setScalar(.7+Math.random()*.5);m.castShadow=true;piv.add(m);w.add(piv);}w.scale.setScalar(s||1);return w;}
-export function mushroom(s){const w=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,1.1,12),M.stalk);st.position.y=.55;w.add(st);
+export function mushroom(s){if(ENVM.natureOn())return ENVM.niceMushroom(s);const w=new THREE.Group();const st=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,1.1,12),M.stalk);st.position.y=.55;w.add(st);
   const cap=new THREE.Mesh(new THREE.SphereGeometry(.7,20,12,0,Math.PI*2,0,Math.PI/2),M.cap);cap.position.y=1.05;cap.scale.y=.7;w.add(cap);
   for(let i=0;i<7;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.08,8,6),M.dot);const a=i/7*Math.PI*2,r=.45;d.position.set(Math.cos(a)*r,1.05+.32,Math.sin(a)*r);w.add(d);}
   w.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});w.scale.setScalar(s||1);return w;}

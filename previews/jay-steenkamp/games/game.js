@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=36';
-import * as core from './game-core.js?v=36';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=37';
+import * as core from './game-core.js?v=37';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -565,6 +565,7 @@ async function startMode(key){
   const ld=$('#loading');if(ld){$('#loadMsg').textContent=LOAD_LINES[key]||'Loading…';ld.hidden=false;}
   $('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
   await nextFrame();await nextFrame();
+  try{await Promise.race([core.env.natureReady,new Promise(r=>setTimeout(r,8000))]);}catch(e){}
   try{
     clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;mode.found=[];mode.phoenix=false;slowT=0;
     $('#hudSub').classList.remove('warn');hpBar(1,null);mode.setup();setSkillButtons(player);
@@ -644,5 +645,6 @@ function closeLab(){const w=$('#labWrap');w.classList.remove('on');setTimeout(()
 addEventListener('message',e=>{if(e.origin!==location.origin||!e.data)return;if(e.data.type==='labClose'&&state==='lab')closeLab();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(b){e.preventDefault();openLab(b.dataset.lab);}});
 renderMenu();showcase();requestAnimationFrame(frame);
+core.env.natureReady.then(ok=>{if(ok&&state==='menu')showcase();});
 if(!E.hasStarter()||!char)setTimeout(()=>openLab('edit'),400);
 window.__game={core,renderer,startMode,openLab,get player(){return player;},get mode(){return mode;},input};
