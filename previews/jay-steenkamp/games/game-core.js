@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=41';
+import * as E from './creature3d.js?v=42';
 export {THREE,E};
 import * as ENVM from './env.js?v=5';
 export const env=ENVM;
@@ -25,7 +25,7 @@ export function clean(x){
 export function savedCreatures(){return(load(E.STORE_KEY)||[]).map(clean).filter(Boolean);}
 export function activeCreature(){E.getProgress();const pick=x=>{const c=clean(x);return c&&E.isUnlocked(c.species)?E.allowedCharacter(c):null;};return pick(load(E.ACTIVE_KEY))||pick(load('jsgames.draft'))||null;}
 export function randomCreature(exclude){
-  const sp=E.ORDER.filter(s=>s!==exclude&&!E.SPECIES[s].locked);const c=E.defaultCharacter(sp[Math.floor(Math.random()*sp.length)]);if(E.SKINS[c.species]){const k=Object.keys(E.SKINS[c.species]);c.skin=k[Math.floor(Math.random()*k.length)];}
+  let sp=E.ORDER.filter(s=>s!==exclude&&!E.SPECIES[s].locked);const ld=sp.filter(s=>E.hasModel(s));if(ld.length>=2)sp=ld;const c=E.defaultCharacter(sp[Math.floor(Math.random()*sp.length)]);if(E.SKINS[c.species]){const k=Object.keys(E.SKINS[c.species]);c.skin=k[Math.floor(Math.random()*k.length)];}
   const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];
   if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];
   ['spikes','horns','wings'].forEach(a=>{if(Math.random()<.3)c.addons[a]=true;});

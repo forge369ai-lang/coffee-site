@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=41';
+import * as E from './creature3d.js?v=42';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -42,7 +42,7 @@ function setView(reset){
   controls.minDistance=f.d*.35;controls.maxDistance=f.d*2.2;controls.update();
 }
 let firstView=true,pending=false;
-function rebuild(){
+function rebuild(){if(!E.hasModel(c.species))E.whenModel(c.species);
   if(pending)return;pending=true;
   requestAnimationFrame(()=>{pending=false;
     const keepCam=!firstView&&current&&current.userData.species===c.species;
@@ -76,7 +76,7 @@ function thumb(ch,w,h){const key=JSON.stringify([ch.species,ch.skin,ch.colors,ch
 function buildSpecies(){
   $('#species').innerHTML=E.ORDER.map(sp=>{const open=E.isUnlocked(sp);const secret=sp==='loki'||sp==='gryff';return '<button class="sp'+(open?'':' locked')+(secret&&!open?' secret':'')+'" type="button" data-sp="'+sp+'" aria-pressed="'+(sp===c.species)+'" title="'+(open?'':E.goalText('species',sp))+'"><div class="ph" id="ph-'+sp+'">…</div><b>'+(open?E.SPECIES[sp].name:secret?'🔒 Secret':'🔒 '+E.SPECIES[sp].name)+'</b>'+(open?'':'<small class="lockNote">'+E.goalText('species',sp)+'</small>')+'</button>';}).join('');
   let i=0;const next=()=>{if(i>=E.ORDER.length){renderSaved();return;}const sp=E.ORDER[i++];const d=E.defaultCharacter(sp);d.seed=777;
-    const ph=$('#ph-'+sp);if(ph)ph.outerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};
+    const ph=$('#ph-'+sp);if(ph)ph.outerHTML='<img alt="" src="'+(E.hasModel(sp)?thumb(d,240,150):E.thumbUrl(sp))+'">';setTimeout(next,16);};
   setTimeout(next,60);
 }
 $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
@@ -178,7 +178,7 @@ function update(rebuildUI,textOnly){
 /* ---------- saving ---------- */
 function savedList(){return(load(E.STORE_KEY)||[]).map(clean).filter(Boolean);}
 function renderSaved(){
-  const list=savedList(),active=load(E.ACTIVE_KEY);
+  const list=savedList(),active=load(E.ACTIVE_KEY);list.forEach(x=>{if(x&&E.SPECIES[x.species]&&!E.hasModel(x.species))E.whenModel(x.species);});
   $('#saved').innerHTML=list.length?list.map((x,i)=>'<div class="card'+(active&&active.id===x.id?' active':'')+'" data-i="'+i+'" role="button" tabindex="0" aria-label="Open '+esc(x.name||E.SPECIES[x.species].name)+'">'+
     '<img alt="" src="'+thumb(x,260,160)+'"><b>'+(active&&active.id===x.id?'⭐ ':'')+esc(x.name||E.SPECIES[x.species].name)+'</b><button class="del" type="button" data-del="'+i+'" aria-label="Delete">✕</button></div>').join('')
    :'<p class="empty">Nothing saved yet. Design a creature and tap Save.</p>';
@@ -344,7 +344,7 @@ if(EMBED){
     col.innerHTML='<div class="colHead"><h2>Collection</h2><div class="colTotal"><b>'+have+'</b> of '+all+' collected</div><div class="colBar"><i style="width:'+(have/all*100).toFixed(1)+'%"></i></div><p class="note">Play the games to unlock everything. Each locked item tells you how to earn it.</p></div>'+
       '<section class="colSec"><h3>🪶 Celestial Feathers <span>'+E.featherState().have.length+' / 5</span></h3><div class="colGrid">'+Object.keys(E.FEATHERS).map(k=>{const F=E.FEATHERS[k],ok=E.featherState().have.includes(k);return '<div class="colItem feath'+(ok?'':' locked')+'"><img class="ci" alt="" data-tro="'+k+'"><b>'+F.name+'</b><small>'+(ok?'Collected ✓':F.goal)+'</small></div>';}).join('')+'</div></section>'+
       '<section class="colSec"><h3>🐾 Creatures <span>'+spCount+'</span></h3><div class="colGrid creatures">'+sp+'</div></section>'+pats+skn+adds+tails+sks;
-    trophies(col);let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+thumb(d,240,150)+'">';setTimeout(next,16);};setTimeout(next,30);
+    trophies(col);let i=0;const next=()=>{if(i>=E.ORDER.length||col.hidden)return;const k=E.ORDER[i++];const d=E.defaultCharacter(k);d.seed=777;const el=$('#cc-'+k);if(el)el.innerHTML='<img alt="" src="'+(E.hasModel(k)?thumb(d,240,150):E.thumbUrl(k))+'">';setTimeout(next,16);};setTimeout(next,30);
   }
   col.addEventListener('click',e=>{const b=e.target.closest('.colCreature');if(!b)return;if(b.classList.contains('locked')){toast(b.querySelector('small').textContent);return;}
     const sp=b.dataset.sp;c=E.defaultCharacter(sp);c.name='';firstView=true;update(true);setMain('edit');toast('Design your '+E.SPECIES[sp].name+'!');});

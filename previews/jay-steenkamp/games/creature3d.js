@@ -899,7 +899,9 @@ function wantedSpecies(){const out=[];try{for(const k of ['jsgames.activeCreatur
   const list=JSON.parse(localStorage.getItem('jsgames.creatures')||'[]');list.forEach(x=>x&&x.species&&out.push(x.species));}catch(e){}return [...new Set(out)];}
 const first=wantedSpecies().filter(sp=>MODEL_FILES[sp]).slice(0,4);
 try{await Promise.race([Promise.all(first.map(loadOne)),new Promise(r=>setTimeout(r,10000))]);}catch(e){}
-export const modelsReady=(async()=>{for(const sp of Object.keys(MODEL_FILES))await loadOne(sp);})();
+// only the creatures you use are downloaded up front; the rest load when they're needed
+export const modelsReady=Promise.all(first.map(loadOne)).catch(()=>{});
+export function thumbUrl(sp){return new URL('thumbs/'+sp+'.webp',import.meta.url).href;}
 export function whenModel(sp){return MODELS[sp]?Promise.resolve():loadOne(sp);}
 // Pip's hood barely opened: spread the hood ribs further in the 'hood up' move
 function boostHood(gl){const clip=gl.animations.find(a=>a.name==='hood_up');if(!clip)return;const rest={};gl.scene.traverse(o=>{rest[o.name]=o.quaternion.clone();});

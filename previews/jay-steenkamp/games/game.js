@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=49';
-import * as core from './game-core.js?v=49';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=50';
+import * as core from './game-core.js?v=50';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -231,7 +231,8 @@ const Grow={name:'Open World',
     say('Eat the flies to grow! Reach level 3 for a power orb.',2600);},
   scaleK(){return this.size;},
   // build the wild creatures of a tier once and reuse them
-  addPool(tier){if(!tier.species)return;const list=tier.species.slice().sort(()=>Math.random()-.5);const n=Math.min(4,Math.max(3,list.length));
+  async addPool(tier){if(!tier.species)return;const list=tier.species.slice().sort(()=>Math.random()-.5);const n=Math.min(4,Math.max(3,list.length));
+    try{await Promise.all(list.slice(0,n).map(s=>E.whenModel(s)));}catch(e){}if(mode!==Grow)return;
     for(let i=0;i<n;i++){const sp=list[i%list.length];const c=new Creature(wildCreature(sp),{size:1.9});c.pos.set(0,-50,0);sc().add(c.root);c.root.visible=false;this.pool.push({c,used:false,ready:false,tier:tier.key,name:E.SPECIES[sp].name});}
     // prepare their shaders in the background; they join the world once ready, so collecting an orb doesn't freeze the game
     const fresh=this.pool.filter(q=>!q.ready);const done=()=>fresh.forEach(q=>q.ready=true);
@@ -584,6 +585,8 @@ async function startMode(key){
   $('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
   await nextFrame();await nextFrame();
   try{await Promise.race([core.env.natureReady,new Promise(r=>setTimeout(r,8000))]);}catch(e){}
+  // battles: fetch a few opponents' models first (models load on demand now)
+  if(key==='battle'){const pool=E.ORDER.filter(s=>!E.SPECIES[s].locked&&s!==char.species).sort(()=>Math.random()-.5).slice(0,3);try{await Promise.race([Promise.all(pool.map(s=>E.whenModel(s))),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
   try{
     clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;mode.found=[];mode.phoenix=false;slowT=0;
     $('#hudSub').classList.remove('warn');hpBar(1,null);mode.setup();setSkillButtons(player);
