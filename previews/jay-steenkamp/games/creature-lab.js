@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=49';
+import * as E from './creature3d.js?v=50';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -80,7 +80,7 @@ function buildSpecies(){
   setTimeout(next,60);
 }
 $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
-  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Bolt|Gus|Ollie|Finn|Spike|Jerry|Snips|Gruff|Bao|Shellby|Chomper|Rocco|Blaze|Gryff|Loki|Tigress|Celestial Tigress)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Bolt|Gus|Ollie|Finn|Spike|Jerry|Snips|Gruff|Bao|Shellby|Chomper|Rocco|Blaze|Gryff|Loki|Tigress|Celestial Tigress|Mantis|Mantis King)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
   if(E.hasTail(sp))c.tail=keep.tail;
@@ -316,7 +316,7 @@ if(EMBED){
       const lv=own?E.artLevel(k):0,mx=E.artMaxLevel(k),nx=own?E.artNext(k):null;
       let act='';if(own)act='<button type="button" class="artBtn'+(on?' on':'')+'" data-wear="'+k+'">'+(on?'✓ Wearing':'Wear it')+'</button>'+(nx?'<button type="button" class="artBtn dust sm" data-copy="'+k+'"'+(A.dust>=E.artCopyCost(k)?'':' disabled')+'>+1 copy · ✨ '+E.artCopyCost(k)+'</button>':'');
       else if(!D.goal)act='<button type="button" class="artBtn dust" data-buy="'+k+'"'+(A.dust>=R.cost?'':' disabled')+'>✨ '+R.cost+' dust</button>';
-      const lvl=own&&mx>1?'<span class="alv">'+'★'.repeat(lv)+'<i>'+'★'.repeat(mx-lv)+'</i></span>'+(nx?'<span class="anext"><span><i style="width:'+Math.round(nx.have/nx.need*100)+'%"></i></span>'+nx.have+' / '+nx.need+' copies to Level '+nx.next+'</span>':'<span class="anext max">MAX LEVEL</span>'):'';
+      const lvl=own&&mx>1?'<span class="alv">'+'★'.repeat(lv)+'<i>'+'★'.repeat(mx-lv)+'</i></span>'+(nx?'<span class="anext"><span><i style="width:'+Math.round(nx.have/nx.need*100)+'%"></i></span>'+nx.have+' / '+nx.need+' copies to Level '+nx.next+'</span>':lv>=mx?'<span class="anext max">MAX LEVEL</span>':''):'';
       return '<div class="artCard'+(own?'':' locked')+(on?' on':'')+'" style="--rc:'+R.color+'"><img alt="" src="'+E.artIcon(k)+'"><span class="rar">'+R.name+'</span><b>'+D.name+'</b>'+lvl+'<small>'+E.artDesc(k,lv)+'</small><em>'+(own?'Owned':'🔒 '+E.artHow(k))+'</em>'+act+'</div>';}).join('');
     artP.innerHTML='<div class="artHead"><h2>Artifacts</h2><div class="dustBox">✨ <b>'+A.dust+'</b> dust</div></div>'+
       '<p class="note">'+(cur?'<b>'+esc(wn)+'</b> is wearing <b>'+E.ARTIFACTS[cur].name+'</b>.':'Tap <b>Wear it</b> to give an artifact to <b>'+esc(wn)+'</b> (your ⭐ creature). One at a time!')+' Chests turn up in Open World and Endless Runner, and as rewards for good games. Collect doubles to level an artifact up to ★★★★★ (5 more for Level 2, 10 more for Level 3, then 15, then 20). Once maxed, doubles turn into dust. Beating a boss again levels up its artifact.</p>'+

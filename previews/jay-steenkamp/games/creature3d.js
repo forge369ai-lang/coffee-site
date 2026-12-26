@@ -79,7 +79,7 @@ export const SPECIES = {
     stats:{speed:6,jump:3,strength:5,stealth:9,defense:5},tongue:'none'}
 };
 // only the cartoon creatures are playable (the older realistic ones were retired)
-export const ORDER=['toonCobra','toonChameleon','toonFrog','bunny','gecko','axolotl','spike','fox','jerry','snips','goat','panda','turtle','chomper','rhino','phoenix','tigress','gryff','loki'];
+export const ORDER=['toonCobra','toonChameleon','toonFrog','bunny','gecko','axolotl','spike','fox','jerry','snips','goat','panda','turtle','chomper','rhino','phoenix','tigress','gryff','loki','mantis'];
 // Pip: a friendly cartoon cobra (its own 3D model; drawn version falls back to the cobra body)
 SPECIES.toonCobra={...SPECIES.cobra,name:'Pip the Cobra',blurb:'A friendly cartoon cobra with big eyes. Four skins to collect!',ownCoat:true,
   colors:{body:'#b07a4a',belly:'#f0d9a8',pattern:'#5a3a22',eye:'#9a4f1c',accent:'#e2b65a'},pattern:'none'};
@@ -97,15 +97,15 @@ export const PROGRESS_KEY='jsgames.progress';
 export const STARTERS=['toonCobra','toonChameleon','toonFrog'];
 export const GOALS={
   species:{toonCobra:['runner',300],toonChameleon:['world',6],toonFrog:['hunt',200],
-    tigress:['iceboss',1],bunny:['hunt',250],axolotl:['world',20],fox:['world',28],gecko:['hunt',150],spike:['runner',1500],jerry:['world',15],snips:['wins',4],phoenix:['world',45],goat:['runner',1000],panda:['wins',5],turtle:['world',35],rhino:['world',30],gryff:['hatched',1],chomper:['world',40],
+    mantis:['mantisStage',3],tigress:['iceboss',1],bunny:['hunt',250],axolotl:['world',20],fox:['world',28],gecko:['hunt',150],spike:['runner',1500],jerry:['world',15],snips:['wins',4],phoenix:['world',45],goat:['runner',1000],panda:['wins',5],turtle:['world',35],rhino:['world',30],gryff:['hatched',1],chomper:['world',40],
     
     loki:['boss',1]},
   patterns:{stripe:['runner',300],knees:['world',15],diamonds:['world',12],chevrons:['hunt',400],speckles:['wins',2],tiger:['world',25]},
   addons:{spikes:['world',5],horns:['wins',1],crest:['runner',600],frill:['world',18],beard:['hunt',500],wings:['world',35],glow:['runner',2000]},
   tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
-  skins:{sunrise:['wins',10],tigmidnight:['hunt',600],frost:['hunt',500],eclipse:['wins',8],aureate:['world',55],arctic:['runner',900],foxmidnight:['wins',5],ocean:['hunt',450],volcanic:['wins',7],cinnamon:['world',18],midnight:['runner',1200],charcoal:['wins',4],alpine:['hunt',400],bubblegum:['runner',700],nebula:['world',25],glacier:['hunt',350],obsidian:['wins',6],maple:['world',12],moon:['wins',3],sand:['runner',600],emerald:['hunt',300],royal:['wins',5],ember:['world',20],jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
+  skins:{mantisorchid:['mantisStage',3],obsidianking:['mantisStage',3],sunrise:['wins',10],tigmidnight:['hunt',600],frost:['hunt',500],eclipse:['wins',8],aureate:['world',55],arctic:['runner',900],foxmidnight:['wins',5],ocean:['hunt',450],volcanic:['wins',7],cinnamon:['world',18],midnight:['runner',1200],charcoal:['wins',4],alpine:['hunt',400],bubblegum:['runner',700],nebula:['world',25],glacier:['hunt',350],obsidian:['wins',6],maple:['world',12],moon:['wins',3],sand:['runner',600],emerald:['hunt',300],royal:['wins',5],ember:['world',20],jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
   skills:{pounce:['world',8],groundpound:['runner',800],burrow:['hunt',450],shellspin:['world',32],icebreath:['wins',6],sandtornado:['world',42],climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
-const GOAL_TEXT={iceboss:v=>'Beat the Celestial Tigress in the Ice world',world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
+const GOAL_TEXT={mantisStage:v=>'Beat the Angry Mantis King (Main Boss stage 3)',iceboss:v=>'Beat the Celestial Tigress in the Ice world',world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
 const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skins:k=>{const sp=skinOwner(k);return sp?SKINS[sp][k]+' skin for '+SPECIES[sp].name.split(' ')[0]:k;},skills:k=>SKILLS[k]&&SKILLS[k].name};
 export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
   if(!p||p.v!==2){ // first time on this version: start everyone fresh (v2: fresh start on 26 Dec 2026)
@@ -124,7 +124,14 @@ function wdata(p){p.worlds=p.worlds||{};p.worlds.beaten=p.worlds.beaten||{};p.wo
 export function worldBeaten(k,p){p=p||getProgress();if(k==='forest'&&(p.stats.boss||0)>=1)return true;return !!(p.worlds&&p.worlds.beaten&&p.worlds.beaten[k]);}
 export function worldOpen(i,p){p=p||getProgress();if(typeof i==='string')i=WORLDS.findIndex(w=>w.key===i);if(i<=0)return true;return worldBeaten(WORLDS[i-1].key,p);}
 export function worldStars(sp,k,p){p=p||getProgress();const st=p.worlds&&p.worlds.stars&&p.worlds.stars[sp]&&p.worlds.stars[sp][k];return st?st.slice():[false,false,false];}
-export const MAIN_BOSS={key:'throne',name:'Mantis Throne',icon:'👑',boss:'mantis',bossName:'Mantis King',bossTitle:'Ruler of All Bugs',sky:'dusk',flavor:'amazon',hp:3,spd:1.15,shout:'KNEEL!',main:true};
+const MB_BASE={key:'throne',name:'Mantis Throne',icon:'👑',boss:'mantis',sky:'dusk',flavor:'amazon',shout:'KNEEL!',main:true};
+export const MAIN_STAGES=[
+  {...MB_BASE,stage:1,bossName:'Mantis King',bossTitle:'Ruler of All Bugs',hp:3,spd:1.15,tempo:1,skin:null},
+  {...MB_BASE,stage:2,bossName:'Orchid Mantis King',bossTitle:'The King Returns',hp:3.8,spd:1.22,tempo:1.25,skin:'mantisorchid',shout:'BOW DOWN!'},
+  {...MB_BASE,stage:3,bossName:'Angry Mantis King',bossTitle:'Fury of the Throne',hp:4.8,spd:1.3,tempo:1.5,skin:'obsidianking',angry:true,shout:'KNEEL!!'}];
+export const MAIN_BOSS=MAIN_STAGES[0];
+export function mantisStage(p){p=p||getProgress();return Math.max(p.stats.mantisStage||0,(p.stats.mantis||0)>=1?1:0);}
+export function nextMantisStage(p){return Math.min(3,mantisStage(p)+1);}
 export function allWorldsBeaten(p){p=p||getProgress();return WORLDS.every(w=>worldBeaten(w.key,p));}
 // a boss was beaten: returns what's new so the results screen can celebrate it
 export const BOSS_ART={forest:'lokis_collar',amazon:'ancient_shell',desert:'phoenix_feather',ice:'celestial_claw'};
@@ -177,11 +184,12 @@ function artData(p){p.art=p.art||{};p.art.own=p.art.own||{};p.art.dust=p.art.dus
 export function artState(){const p=getProgress();return JSON.parse(JSON.stringify(artData(p)));}
 /* artifact levels: doubles make an artifact stronger. Copies owned -> level 1..5 */
 export const ART_LEVELS=[1,6,16,31,51];
-export function artMaxLevel(k){const A=ARTIFACTS[k];return A&&A.rarity==='mythic'?1:5;}
-export function artLevel(k,p){p=p||getProgress();const n=(artData(p).own[k])||0;if(!n)return 0;let lv=0;for(let i=0;i<ART_LEVELS.length;i++)if(n>=ART_LEVELS[i])lv=i+1;return Math.min(lv,artMaxLevel(k));}
-export function artNext(k,p){p=p||getProgress();const n=(artData(p).own[k])||0,lv=artLevel(k,p);if(!n||lv>=artMaxLevel(k))return null;return{have:n-ART_LEVELS[lv-1],need:ART_LEVELS[lv]-ART_LEVELS[lv-1],next:lv+1};}
+export function artMaxLevel(k){if(k==='mantis_crown')return 3;const A=ARTIFACTS[k];return A&&A.rarity==='mythic'?1:5;}
+export function artLevel(k,p){p=p||getProgress();const n=(artData(p).own[k])||0;if(!n)return 0;if(k==='mantis_crown')return Math.max(1,Math.min(3,mantisStage(p)));let lv=0;for(let i=0;i<ART_LEVELS.length;i++)if(n>=ART_LEVELS[i])lv=i+1;return Math.min(lv,artMaxLevel(k));}
+export function artNext(k,p){if(k==='mantis_crown')return null;p=p||getProgress();const n=(artData(p).own[k])||0,lv=artLevel(k,p);if(!n||lv>=artMaxLevel(k))return null;return{have:n-ART_LEVELS[lv-1],need:ART_LEVELS[lv]-ART_LEVELS[lv-1],next:lv+1};}
 // the description with the real numbers for its level
 export function artDesc(k,lv){const A=ARTIFACTS[k];if(!A)return '';lv=Math.max(1,lv||1);const K=1+(lv-1)*.2,Kd=1+(lv-1)*.1,r=v=>Math.round(v);
+  if(k==='mantis_crown'){const s=Math.min(3,lv),b=(s-1)*5;return `Faster, stronger and tougher: +${15+b}% speed, +${25+b}% damage, ${25+b}% less damage taken`+(s<3?` (beat the ${MAIN_STAGES[s].bossName} for ${'★'.repeat(s+1)})`:'');}
   const D={lucky_clover:`+${r(20*K)}% growth from every meal in Open World`,swift_feather:`+${r(10*K)}% speed`,shell_charm:`Take ${r(20*Kd)}% less damage`,
     sand_hourglass:`Skills recharge ${r(25*K)}% faster`,thunder_fang:`Bites and attacks do ${r(25*K)}% more damage`,rhino_horn:`Bites hit ${r(15*K)}% harder and knock enemies back`,
     ancient_shell:`Take ${r(40*Kd)}% less damage and never get knocked back`,phoenix_feather:`Skills recharge ${r(40*Kd)}% faster. When your health gets low, burst into flames`,
@@ -191,7 +199,7 @@ export function artCopyCost(k){return Math.round(RARITY[ARTIFACTS[k].rarity].cos
 // one more copy of an artifact you own: levels it up, or turns into dust once it's maxed
 function addCopy(a,p,k){const before=artLevel(k,p);if(before>=artMaxLevel(k)){const d=RARITY[ARTIFACTS[k].rarity].dust;a.dust+=d;return{dust:d,level:before,levelUp:false};}
   a.own[k]=(a.own[k]||0)+1;const after=artLevel(k,p);return{dust:0,level:after,levelUp:after>before};}
-export function buyCopy(k){const p=getProgress();const a=artData(p);if(!a.own[k]||artLevel(k,p)>=artMaxLevel(k))return null;const cost=artCopyCost(k);if(a.dust<cost)return null;a.dust-=cost;const r=addCopy(a,p,k);saveProgress(p);return r;}
+export function buyCopy(k){if(k==='mantis_crown')return null;const p=getProgress();const a=artData(p);if(!a.own[k]||artLevel(k,p)>=artMaxLevel(k))return null;const cost=artCopyCost(k);if(a.dust<cost)return null;a.dust-=cost;const r=addCopy(a,p,k);saveProgress(p);return r;}
 // beating a boss again gives another copy of that boss's artifact
 export function bossCopy(k){const p=getProgress();const a=artData(p);if(!ARTIFACTS[k]||!a.own[k])return null;const r=addCopy(a,p,k);saveProgress(p);return Object.assign({key:k},r);}
 export function ownsArtifact(k,p){p=p||getProgress();return !!(artData(p).own[k]);}
@@ -251,10 +259,10 @@ SPECIES.jerry={...SPECIES.redknee,name:'Jerry the Tarantula',blurb:'A fuzzy cart
 SPECIES.gecko={...SPECIES.tokay,name:'Gus the Gecko',blurb:'A happy cartoon gecko with sticky toes. Six skins to collect!',ownCoat:true,
   colors:{body:'#7cc7e6',belly:'#eef3ef',pattern:'#f08a5a',eye:'#c08a2a',accent:'#f08a5a'},pattern:'none'};
 // species that swap whole painted skins instead of recolouring
-export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'},spike:{sandy:'Sandy',ember:'Ember'},phoenix:{solar:'Solar',frost:'Frost',eclipse:'Eclipse',aureate:'Aureate (golden wings)'},fox:{sahara:'Sahara',arctic:'Arctic',foxmidnight:'Midnight'},tigress:{moonlight:'Moonlight',sunrise:'Sunrise',tigmidnight:'Midnight'},turtle:{shellforest:'Forest',ocean:'Ocean',volcanic:'Volcanic'},panda:{pandajade:'Jade',cinnamon:'Cinnamon',midnight:'Midnight'},goat:{chestnut:'Chestnut',charcoal:'Charcoal',alpine:'Alpine'},axolotl:{axlagoon:'Lagoon',bubblegum:'Bubblegum',nebula:'Nebula'},rhino:{emberstone:'Ember',glacier:'Glacier',obsidian:'Obsidian'},bunny:{cloud:'Cloud',maple:'Maple',moon:'Moon'},toonCobra:{hazelnut:'Hazelnut',sand:'Classic Sand',emerald:'Emerald',royal:'Royal'}};
+export const SKINS={gecko:{tokay:'Tokay',jade:'Jade',lagoon:'Lagoon',mango:'Mango',leopard:'Leopard',galaxy:'Galaxy'},spike:{sandy:'Sandy',ember:'Ember'},phoenix:{solar:'Solar',frost:'Frost',eclipse:'Eclipse',aureate:'Aureate (golden wings)'},fox:{sahara:'Sahara',arctic:'Arctic',foxmidnight:'Midnight'},tigress:{moonlight:'Moonlight',sunrise:'Sunrise',tigmidnight:'Midnight'},mantis:{mantisjade:'Jade',mantisorchid:'Orchid',obsidianking:'Obsidian'},turtle:{shellforest:'Forest',ocean:'Ocean',volcanic:'Volcanic'},panda:{pandajade:'Jade',cinnamon:'Cinnamon',midnight:'Midnight'},goat:{chestnut:'Chestnut',charcoal:'Charcoal',alpine:'Alpine'},axolotl:{axlagoon:'Lagoon',bubblegum:'Bubblegum',nebula:'Nebula'},rhino:{emberstone:'Ember',glacier:'Glacier',obsidian:'Obsidian'},bunny:{cloud:'Cloud',maple:'Maple',moon:'Moon'},toonCobra:{hazelnut:'Hazelnut',sand:'Classic Sand',emerald:'Emerald',royal:'Royal'}};
 export function skinOwner(k){for(const sp in SKINS)if(SKINS[sp][k])return sp;return null;}
 export function defaultSkin(sp){return SKINS[sp]?Object.keys(SKINS[sp])[0]:null;}
-export const SKIN_SWATCH={moonlight:['#eef2f8','#2a4a9a'],sunrise:['#ffd8a0','#e0703a'],tigmidnight:['#2a2f5a','#7ad8ff'],tokay:['#7cc7e6','#f08a5a'],jade:['#7fd14a','#1f6b3a'],lagoon:['#2a7fd0','#5ff0ff'],mango:['#f7962b','#c4471c'],leopard:['#f3c56b','#3a2230'],galaxy:['#5b3aa8','#ff7ae0'],sandy:['#f2a65a','#b8603a'],hazelnut:['#b07a4a','#f0d9a8'],cloud:['#a9c3df','#f2a3a8'],solar:['#f07a3a','#ffd84a'],frost:['#6ab0e0','#e0f4ff'],eclipse:['#3a2a5a','#c06aff'],aureate:['#f07a3a','#ffd447'],sahara:['#f0b884','#f4ece0'],arctic:['#d8dde4','#f0a8a8'],foxmidnight:['#4a4a6a','#a8d8e0'],shellforest:['#7fb05a','#e0c8a0'],ocean:['#4a90b8','#e0e8d0'],volcanic:['#4a3a3a','#ff7a3a'],pandajade:['#f2ece0','#3a3436'],cinnamon:['#f0e0cc','#9a5a3a'],midnight:['#c8cce0','#1e2236'],chestnut:['#c07a4a','#f0ece4'],charcoal:['#3a3a40','#f0ece4'],alpine:['#eeeae2','#8a6a5a'],axlagoon:['#8fc3ea','#e8506a'],bubblegum:['#f0b8c8','#e8506a'],nebula:['#7a6ad0','#5fd8e0'],emberstone:['#9a7466','#ff8a3a'],glacier:['#5f7f9f','#8fd8ff'],obsidian:['#3f3d4f','#ff6a6a'],maple:['#c97a3e','#f3e0c0'],moon:['#4a4f63','#d8dbe8'],sand:['#d9b46a','#7a5a2a'],emerald:['#3fae5a','#d8f0a0'],royal:['#2a2a3a','#e0b040'],ember:['#f0705a','#2aa6c0']};
+export const SKIN_SWATCH={mantisjade:['#5ac85a','#e8a83a'],mantisorchid:['#d87ad8','#7a3aa8'],obsidianking:['#2a2a38','#e03a2a'],moonlight:['#eef2f8','#2a4a9a'],sunrise:['#ffd8a0','#e0703a'],tigmidnight:['#2a2f5a','#7ad8ff'],tokay:['#7cc7e6','#f08a5a'],jade:['#7fd14a','#1f6b3a'],lagoon:['#2a7fd0','#5ff0ff'],mango:['#f7962b','#c4471c'],leopard:['#f3c56b','#3a2230'],galaxy:['#5b3aa8','#ff7ae0'],sandy:['#f2a65a','#b8603a'],hazelnut:['#b07a4a','#f0d9a8'],cloud:['#a9c3df','#f2a3a8'],solar:['#f07a3a','#ffd84a'],frost:['#6ab0e0','#e0f4ff'],eclipse:['#3a2a5a','#c06aff'],aureate:['#f07a3a','#ffd447'],sahara:['#f0b884','#f4ece0'],arctic:['#d8dde4','#f0a8a8'],foxmidnight:['#4a4a6a','#a8d8e0'],shellforest:['#7fb05a','#e0c8a0'],ocean:['#4a90b8','#e0e8d0'],volcanic:['#4a3a3a','#ff7a3a'],pandajade:['#f2ece0','#3a3436'],cinnamon:['#f0e0cc','#9a5a3a'],midnight:['#c8cce0','#1e2236'],chestnut:['#c07a4a','#f0ece4'],charcoal:['#3a3a40','#f0ece4'],alpine:['#eeeae2','#8a6a5a'],axlagoon:['#8fc3ea','#e8506a'],bubblegum:['#f0b8c8','#e8506a'],nebula:['#7a6ad0','#5fd8e0'],emberstone:['#9a7466','#ff8a3a'],glacier:['#5f7f9f','#8fd8ff'],obsidian:['#3f3d4f','#ff6a6a'],maple:['#c97a3e','#f3e0c0'],moon:['#4a4f63','#d8dbe8'],sand:['#d9b46a','#7a5a2a'],emerald:['#3fae5a','#d8f0a0'],royal:['#2a2a3a','#e0b040'],ember:['#f0705a','#2aa6c0']};
 SPECIES.snips={...SPECIES.redknee,name:'Snips the Scorpion',blurb:'Snappy pincers and a stinger tail. Cheeky but kind.',ownCoat:true,tail:true,
   colors:{body:'#3f6fc0',belly:'#2a4a86',pattern:'#1b2b4f',eye:'#5fd6e6',accent:'#1b2b4f'},pattern:'none'};
 SPECIES.spike={...SPECIES.bearded,name:'Spike the Bearded Dragon',blurb:'Puffs up his spiky beard when he means business.',ownCoat:true,beard:false,frill:false,
@@ -275,7 +283,7 @@ SPECIES.turtle={...SPECIES.croc,name:'Shellby the Turtle',blurb:'A spiky shell, 
   colors:{body:'#7fb05a',belly:'#d8c8a0',pattern:'#3f7a3a',eye:'#c08a2a',accent:'#e0c8a0'},pattern:'none'};
 SPECIES.tigress={...SPECIES.tokay,name:'Celestial Tigress',blurb:'Legendary! Queen of the Ice world, with stripes full of stars.',locked:true,legendary:true,ownCoat:true,
   colors:{body:'#eef2f8',belly:'#ffffff',pattern:'#2a4a9a',eye:'#3ad0e0',accent:'#f0b8c8'},pattern:'none'};
-SPECIES.mantis={...SPECIES.tokay,name:'Mantis King',blurb:'Ruler of all bugs. The final boss.',locked:true,legendary:true,ownCoat:true,boss:true,
+SPECIES.mantis={...SPECIES.tokay,name:'Mantis King',blurb:'Legendary! The final boss himself, now on your team.',locked:true,legendary:true,ownCoat:true,
   colors:{body:'#5ac85a',belly:'#d8e8a0',pattern:'#1f4a3a',eye:'#e0602a',accent:'#e8a83a'},pattern:'none'};
 SPECIES.fox={...SPECIES.tokay,name:'Finn the Fox',blurb:'Huge ears hear everything. Watch out for the sneaky pounce!',ownCoat:true,
   colors:{body:'#f0b884',belly:'#f4ece0',pattern:'#c88a5a',eye:'#c0702a',accent:'#e08a7a'},pattern:'none'};
@@ -934,7 +942,7 @@ export const MODEL_FILES={
   panda:{glb:'models/panda.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'roll',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',idle2:'bamboo_munch',dash:'roll'}},
   turtle:{glb:'models/turtle.glb?v=1',fit:'length',skins:true,tint:{Shell:1.45},clips:{idle:'idle',move:'move',flick:'attack',react:'shell_hide',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'shell_spin',swipe:'shell_spin'}},
   tigress:{glb:'models/tigress.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'roar',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'pounce',swipe:'star_strike'}},
-  mantis:{glb:'models/mantis.glb?v=1',fit:'length',limbX:/^(Antenna|Wing|Shoulder|Sickle|Hook)/,clips:{idle:'idle',move:'move',flick:'attack',react:'roar',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',slash:'slash_combo',leap:'leap_strike',summon:'summon',stagger:'stagger'}},
+  mantis:{glb:'models/mantis.glb?v=1',fit:'length',skins:true,limbX:/^(Antenna|Wing|Shoulder|Sickle|Hook)/,clips:{idle:'idle',move:'move',flick:'attack',react:'roar',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',slash:'slash_combo',leap:'leap_strike',summon:'summon',stagger:'stagger'}},
   fox:{glb:'models/fox.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'pounce',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'pounce'}},
   phoenix:{glb:'models/phoenix.glb?v=1',fit:'forward',skins:true,alt:{aureate:'phoenixAureate'},limbX:/^(Wing|Wrist|Crest|FireBurst)/,clips:{idle:'idle',move:'move',flick:'attack',react:'fire_burst',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',glide:'fly'}},
   phoenixAureate:{glb:'models/phoenix_aureate.glb?v=1',fit:'forward',skins:true,limbX:/^(Wing|Wrist|Crest|FireBurst)/,clips:{idle:'idle',move:'move',flick:'attack',react:'fire_burst',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',glide:'fly'}},
@@ -1198,7 +1206,7 @@ function buildModel(c){
   let moving=true,gait=null,lastT=null,slw=0,oneShot=null,oneEnd=0;
   // faces (morph targets) for models that have them: blink, happy, angry, hurt
   const faceMeshes=[];root.traverse(o=>{if(o.morphTargetDictionary&&o.morphTargetInfluences)faceMeshes.push(o);});
-  const face={blink:0,happy:0,angry:0,hurt:0},faceT={happy:0,angry:0,hurt:0};let nextBlink=1+Math.random()*3,blinkT=-1,nextTongue=6+Math.random()*5,dead=false;
+  const face={blink:0,happy:0,angry:0,hurt:0},faceT={happy:0,angry:0,hurt:0};let heldMood=null;let nextBlink=1+Math.random()*3,blinkT=-1,nextTongue=6+Math.random()*5,dead=false;
   const setFaces=()=>{for(const o of faceMeshes){const d=o.morphTargetDictionary,inf=o.morphTargetInfluences;for(const k in face)if(d[k]!=null)inf[d[k]]=face[k];}};
   const mood=(k,dur,t)=>{if(faceMeshes.length&&k in faceT)faceT[k]=t+dur;};
   function play(n,t){if(oneShot)oneShot.stop();const a=act[n];a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.setEffectiveWeight(1);a.play();oneShot=a;oneEnd=t+a.getClip().duration;}
@@ -1210,7 +1218,7 @@ function buildModel(c){
       act.move.timeScale=(gait!=null?.7+gait*.8:1)*(REV_WALK.has(M.key||'')?-1:1);mixer.update(dt);
       if(faceMeshes.length){if(t>nextBlink&&blinkT<0){blinkT=t;nextBlink=t+2.5+Math.random()*3.5;}
         let bl=0;if(blinkT>=0){const e=(t-blinkT)/.18;bl=e<1?Math.sin(e*Math.PI):0;if(e>=1)blinkT=-1;}
-        for(const k in faceT){const want=t<faceT[k]?1:0;face[k]+=(want-face[k])*Math.min(1,dt*10);}
+        if(heldMood&&heldMood in faceT&&!dead)faceT[heldMood]=Math.max(faceT[heldMood],t+.5);for(const k in faceT){const want=t<faceT[k]?1:0;face[k]+=(want-face[k])*Math.min(1,dt*10);}
         face.blink=dead?1:Math.max(bl,face.hurt*.6);setFaces();
         const ex=act.tongue?'tongue':act.idle2?'idle2':null;if(ex&&!oneShot&&slw<.1&&t>nextTongue&&!dead){nextTongue=t+7+Math.random()*6;play(ex,t);}}if(anim.wing)anim.wing.move=slw;for(const f of anim)f(t);},
     flick(t){play('flick',t);mood('angry',.9,t);if(anim.wing)anim.wing.burst=t;},
@@ -1222,6 +1230,7 @@ function buildModel(c){
     dash(t){if(act.dash)play('dash',t);},
     glide(t){if(act.glide)play('glide',t);},
     swipe(t){if(act.swipe){play('swipe',t);return true;}return false;},
+    holdMood(k){heldMood=k;},
     clip(r,t){if(act[r]){play(r,t);if(r!=='stagger')mood('angry',1,t);return true;}return false;},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},

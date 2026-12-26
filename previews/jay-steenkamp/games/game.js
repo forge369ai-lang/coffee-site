@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=58';
-import * as core from './game-core.js?v=58';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=59';
+import * as core from './game-core.js?v=59';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -209,15 +209,15 @@ const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where e
 function wildCreature(sp){const c=E.defaultCharacter(sp);if(E.SKINS[sp]){const k=Object.keys(E.SKINS[sp]);c.skin=k[Math.floor(Math.random()*k.length)];}const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];['spikes','horns','wings'].forEach(a=>{if(Math.random()<.2)c.addons[a]=true;});c.skills=[];return c;}
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}
 /* a creature from the Lab acting as a world boss (same controls the Loki boss uses) */
-function creatureBoss(sp,L){const ch=E.defaultCharacter(sp);const model=E.build(ch);const sz=model.userData.size;const k=L/Math.max(sz.x,sz.z);model.scale.setScalar(k);
-  const obj=new THREE.Group();obj.add(model);obj.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});const u=model.userData;
+function creatureBoss(sp,L,o){o=o||{};const ch=E.defaultCharacter(sp);if(o.skin)ch.skin=o.skin;const model=E.build(ch);const sz=model.userData.size;const k=L/Math.max(sz.x,sz.z);model.scale.setScalar(k);
+  const obj=new THREE.Group();obj.add(model);if(o.angry){model.userData.holdMood&&model.userData.holdMood('angry');const gl=new THREE.PointLight(0xff3020,6,L*.9,1.6);gl.position.set(0,L*.35,0);obj.add(gl);}obj.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});const u=model.userData;
   return{obj,play(n,t){if(n==='bark'){u.react&&u.react(t);}else if(n==='attack'){u.flick&&u.flick(t);}else if(n==='death'){u.die&&u.die(t);}},hurt(t){u.hurt&&u.hurt(t);},clip(r,t){return u.clip?u.clip(r,t):false;},
     update(dt,mv,t){u.setGait&&u.setGait(mv);u.update&&u.update(t);},setShadow(on){obj.traverse(o=>{if(o.isMesh)o.castShadow=on;});}};}
 function artUpHtml(u){if(!u)return '';const A=E.ARTIFACTS[u.key];return u.levelUp?`<p class="featherNote">⬆️ ${A.name} reached <b>Level ${u.level}</b>!</p>`:u.dust?`<p class="featherNote">${A.name} is maxed: +${u.dust} ✨ dust</p>`:`<p class="featherNote">+1 ${A.name} copy (Level ${u.level})</p>`;}
 function starsHtml(wr){if(!wr)return '';const st=wr.stars.map((s,i)=>`<span class="st${s?' on':''}" title="${['Beat the boss','Never lost a life','Under 10 minutes'][i]}">★</span>`).join('');
   return `<p class="starRow">${st}</p><p style="font-size:13px;opacity:.85">★ Beat the boss · ★ Never lost a life · ★ Under 10 minutes${wr.newStars?` · <b style="color:#ffd447">+${wr.newStars} new star${wr.newStars>1?'s':''}!</b>`:''}</p>${wr.openedWorld?`<p class="featherNote">${wr.openedWorld.icon} New world unlocked: <b>${wr.openedWorld.name}</b>!</p>`:''}`;}
 const Grow={name:'Open World',worldKey:'forest',
-  get W(){if(this.worldKey==='throne')return E.MAIN_BOSS;return E.WORLDS.find(w=>w.key===this.worldKey)||E.WORLDS[0];},
+  get W(){if(this.worldKey==='throne')return E.MAIN_STAGES[(this.mainStage||1)-1];return E.WORLDS.find(w=>w.key===this.worldKey)||E.WORLDS[0];},
   setup(){const W=this.W;core.env.setFlavor(W.flavor||W.key);newScene(W.sky);const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
     const H=this.H=core.env.worldHeight(R);core.setGround(H);{const tm=core.env.terrain(R+170,H,{hscale:6,rings:core.isLowPower?80:110,segs:core.isLowPower?150:200});const F=core.env.flavor();
       if(F.key&&core.env.NATEX[F.key+'_ground']){tm.material.map=core.env.NATEX[F.key+'_ground'];tm.material.color.set(0xffffff);}tm.material.needsUpdate=true;sc().add(tm);}this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
@@ -452,7 +452,7 @@ const Grow={name:'Open World',worldKey:'forest',
     await new Promise(r=>setTimeout(r,1800));if(mode!==Grow)return;
     // Loki is about one and a half times the size of a full-grown Forest King
     const bb=new THREE.Box3().setFromObject(p.model);const pl=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);
-    const L=Math.max(30,pl*1.6);this.bossLen=L;const b=W.boss==='loki'?BUGS.makeBug('loki',L):creatureBoss(W.boss,L);if(!b){say(W.bossName+' is asleep…',2000);return;}
+    const L=Math.max(30,pl*1.6);this.bossLen=L;const b=W.boss==='loki'?BUGS.makeBug('loki',L):creatureBoss(W.boss,L,{skin:W.skin,angry:W.angry});if(!b){say(W.bossName+' is asleep…',2000);return;}
     // never let the renderer hide him mid-attack (his animations move him outside his resting bounds)
     b.obj.traverse(o=>{o.frustumCulled=false;});
     b.obj.position.set(0,this.H(0,0),0);sc().add(b.obj);b.setShadow(true);
@@ -464,11 +464,11 @@ const Grow={name:'Open World',worldKey:'forest',
     p.pos.set(0,this.H(0,L*1.25),L*1.25);p.vel.set(0,0,0);p.setFacingNow(0,-1);input.camYaw=0;
     b.obj.rotation.y=-Math.PI/2; // face the player
     b.play('bark',T);ring(b.obj.position,0xff5a3a,L*1.2);burst(b.obj.position.clone().setYg(L*.3),0xffffff,60);
-    const bar=$('#bossBar');if(bar){bar.querySelector('b').textContent=W.bossName.toUpperCase();bar.querySelector('small').textContent=W.bossTitle+' · '+W.name+' Boss';bar.hidden=false;}
+    const bar=$('#bossBar');if(bar){{const bb=bar.querySelector('b');bb.textContent=W.bossName.toUpperCase();bb.style.fontSize=W.bossName.length>12?'clamp(14px,2.4vw,22px)':'';bb.style.whiteSpace='nowrap';}bar.querySelector('small').textContent=W.bossTitle+' · '+W.name+' Boss';bar.hidden=false;}
     this.bossStartT=this.time;say(W.icon+' BOSS: '+W.bossName.toUpperCase()+'!',3000);},
   bossTick(m,dt){const p=player,L=this.bossLen,b=m.bug;const d=p.pos.clone().sub(m.pos).setY(0),dist=d.length();
     if(this.bossDead){b.update(dt,0,T);return;}
-    const frac=m.hp/m.maxHp,ph=frac<.33?3:frac<.66?2:1;if(ph>m.phase){m.phase=ph;say(ph===2?m.name+' is getting mad!':m.name+' is FURIOUS!',1800);b.play('bark',T);}
+    const frac=m.hp/m.maxHp,ph=this.W.angry?3:frac<.33?3:frac<.66?2:1;if(ph>m.phase){m.phase=ph;say(ph===2?m.name+' is getting mad!':m.name+' is FURIOUS!',1800);b.play('bark',T);}
     const spd=player.speed*(ph===3?1.05:ph===2?.92:.8)*this.W.spd;m.cd-=dt;m.barkT-=dt;m.chargeT-=dt;m.stunT=Math.max(0,(m.stunT||0)-dt);
     let v=V(0,0,0);const reach=m.radius+p.radius+L*.12;
     if(m.wind>0){m.wind-=dt;if(m.wind<=0){m.charge=1.1;}}
@@ -489,18 +489,18 @@ const Grow={name:'Open World',worldKey:'forest',
     if(dist<m.radius+p.radius*.6&&dist>.01){p.pos.addScaledVector(d.clone().normalize(),(m.radius+p.radius*.6-dist));}
     const bar=$('#bossBar i');if(bar)bar.style.width=Math.max(0,frac*100)+'%';const bt=$('#bossBar .hpTxt');if(bt)bt.textContent=Math.max(0,Math.ceil(frac*100))+'%';},
   /* the Mantis King's own moves: slash combo up close, a leap strike, and blades that burst from the ground */
-  mantisTick(m,dt,d,dist,reach,ph,spd){const b=m.bug,L=this.bossLen,p=player;m.leapT=(m.leapT==null?6:m.leapT)-dt;m.sumT=(m.sumT==null?9:m.sumT)-dt;
+  mantisTick(m,dt,d,dist,reach,ph,spd){const b=m.bug,L=this.bossLen,p=player;const tp=this.W.tempo||1;m.leapT=(m.leapT==null?6/tp:m.leapT)-dt;m.sumT=(m.sumT==null?9/tp:m.sumT)-dt;
     if(m.leap){const lp=m.leap;lp.t+=dt;const k=Math.min(1,Math.max(0,(lp.t-.35)/1.05));m.pos.x=lp.from.x+(lp.to.x-lp.from.x)*k;m.pos.z=lp.from.z+(lp.to.z-lp.from.z)*k;
       if(k>=1&&!lp.hit){lp.hit=true;ring(lp.to,0x7ad850,L*.9);ring(lp.to,0xffc83a,L*.6);burst(lp.to.clone().setYg(1),0x9ae070,40);const dd=p.pos.clone().sub(m.pos).setY(0);if(dd.length()<L*.9&&p.onGround)this.bossHurt(.15,dd,1.8);}
       if(lp.t>1.9)m.leap=null;return true;}
     if(m.busy>0){m.busy-=dt;return true;}
-    if(ph>=2&&m.leapT<=0&&dist>reach){m.leapT=ph===3?6:8;const to=p.pos.clone();to.y=0;m.leap={from:m.pos.clone(),to,t:0};m.warnT=1.4;m.warnR=L*.9;
+    if(ph>=2&&m.leapT<=0&&dist>reach){m.leapT=(ph===3?6:8)/tp;const to=p.pos.clone();to.y=0;m.leap={from:m.pos.clone(),to,t:0};m.warnT=1.4;m.warnR=L*.9;
       if(this.bossWarn){m.warnAt=to;}b.clip('leap',T)||b.play('attack',T);say('The Mantis King leaps! Jump or run!',1100);return true;}
-    if(m.sumT<=0){m.sumT=ph===3?8:11;m.busy=1.2;b.clip('summon',T)||b.play('bark',T);say('Blades from the ground! Move!',1100);const n=ph===3?5:3;
+    if(m.sumT<=0){m.sumT=(ph===3?8:11)/tp;m.busy=1.2/Math.sqrt(tp);b.clip('summon',T)||b.play('bark',T);say('Blades from the ground! Move!',1100);const n=(ph===3?5:3)+(this.W.stage||1)-1;
       for(let i=0;i<n;i++){const a=Math.random()*6.28,r=i===0?0:rand(2,6)*this.size*.35;const at=p.pos.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r));at.y=this.H(at.x,at.z);const R=Math.max(2.5,this.size*.55);
         const w=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({color:0x7ad850,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));w.rotation.x=-Math.PI/2;w.position.copy(at).setYg(.25);w.scale.setScalar(R);sc().add(w);
         setTimeout(()=>{sc().remove(w);if(mode!==Grow||this.bossDead)return;ring(at,0x9ae070,R*1.2);burst(at.clone().setYg(R*.4),0xd8f0a0,26);if(player.pos.clone().sub(at).setY(0).length()<R)this.bossHurt(.09,player.pos.clone().sub(at),1.2);},1000+i*120);}return true;}
-    if(dist<reach&&m.cd<=0&&Math.random()<.6){m.cd=ph===3?1.6:2.2;m.busy=1.5;m.warnT=1.4;m.warnR=reach*1.2;b.clip('slash',T)||b.play('attack',T);
+    if(dist<reach&&m.cd<=0&&Math.random()<.6){m.cd=(ph===3?1.6:2.2)/tp;m.busy=1.5/Math.sqrt(tp);m.warnT=1.4;m.warnR=reach*1.2;b.clip('slash',T)||b.play('attack',T);
       [.27,.8,1.33].forEach((tm,i)=>setTimeout(()=>{if(this.bossM!==m||this.bossDead)return;const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<reach*1.2)this.bossHurt(i===2?.09:.06,dd);},tm*1000));return true;}
     return false;},
   bossHurt(f,dir,kb){const p=player;const dmg=p.damage(p.maxHp*f/Math.max(.2,p.defMul||1),this.bossM);if(dmg){p.knockV=dir.clone().normalize().multiplyScalar((6+this.size*.35)*(kb||1));if(p.hp<=0){this.killer=this.bossM;this.die();}}},
@@ -510,8 +510,13 @@ const Grow={name:'Open World',worldKey:'forest',
     setTimeout(()=>{if(mode!==Grow||state!=='play')return;if(bar)bar.hidden=true;this.bossWin();},4200);},
   bossWin(){const W=this.W;if(W.key!=='forest')return this.worldWin();store(BEST.world,40);const first=!E.isUnlocked('loki');this.artUp=first?null:E.bossCopy('lokis_collar');E.recordStat('boss',1);const wr=E.recordWorldWin('forest',char.species,{flawless:this.lives===3&&!this.phoenix,fast:this.time<600});const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
     showResult('You beat Loki! 🐶👑',`<div class="big">Level 60</div><p>Ultimate Forest King · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>Loki says: good game, woof!</p><p class="unlockNote">🔓 ${first?'You unlocked LOKI! Find him in 🎒 Creatures.':'Loki is already on your team.'}</p>${starsHtml(wr)}${artUpHtml(this.artUp)}`);},
-  mainWin(){E.recordStat('mantis',1);const p=E.getProgress();const first=(p.stats.mantis||0)<=1;
-    showResult('You beat the MANTIS KING! 👑🏆',`<div class="big">Champion</div><p>${esc(char.name||E.SPECIES[char.species].name)} is the ruler of all the worlds!</p>${first?'<p class="unlockNote">👑 You won the Mantis Crown, the only Mythic artifact!</p>':'<p>Beaten again. A true champion!</p>'}`);},
+  mainWin(){const W=this.W,st=W.stage||1;const before=E.mantisStage();E.recordStat('mantis',1);E.recordStat('mantisStage',st);const nowS=E.mantisStage();const up=nowS>before;
+    const who=esc(char.name||E.SPECIES[char.species].name);let note='';
+    if(up&&st===1)note='<p class="unlockNote">👑 You won the Mantis Crown, the only Mythic artifact!</p><p class="featherNote">The Main Boss button now says STAGE 2. The Orchid Mantis King is coming…</p>';
+    else if(up&&st===2)note='<p class="unlockNote">👑 Your Mantis Crown is now ★★! +5% speed, damage and toughness.</p><p class="featherNote">STAGE 3 is open. The Angry Mantis King is waiting…</p>';
+    else if(up&&st===3)note='<p class="unlockNote">🔓 The MANTIS KING joined your team, in all three colours! Find him in 🎒 Creatures.</p><p class="unlockNote">👑 Your Mantis Crown is now ★★★!</p><p class="featherNote">You can now replay any stage from the Main Boss button.</p>';
+    else note='<p>Beaten again. A true champion!</p>';
+    showResult(st===3?'You beat the ANGRY MANTIS KING! 😡🏆':st===2?'You beat the ORCHID MANTIS KING! 💜🏆':'You beat the MANTIS KING! 👑🏆',`<div class="big">${st===3?'Ultimate Champion':'Champion'}</div><p>${who} ${st===3?'conquered every stage of the throne!':'is the ruler of all the worlds!'}</p>${note}`);},
   worldWin(){const W=this.W;if(W.main)return this.mainWin();const was=E.worldBeaten(W.key);const wr=E.recordWorldWin(W.key,char.species,{flawless:this.lives===3&&!this.phoenix,fast:this.time<600});this.artUp=was&&E.BOSS_ART[W.key]?E.bossCopy(E.BOSS_ART[W.key]):null;const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
     showResult(`You beat ${W.bossName}! ${W.icon}👑`,`<div class="big">${W.name}</div><p>Level 60 · ate ${this.eaten} things</p><div class="atelist">${top}</div>${wr.bossJoined?`<p class="unlockNote">🔓 ${E.SPECIES[wr.bossJoined].name} joined your team!</p>`:''}${starsHtml(wr)}${artUpHtml(this.artUp)}`);},
   lose(){const bar=$('#bossBar');if(bar)bar.hidden=true;const s=this.size,b=load(BEST.world)||0,nb=s>b;if(nb)store(BEST.world,+s.toFixed(1));
@@ -687,7 +692,7 @@ function openWorlds(){if(!char){openLab('edit');return;}const ov=$('#worlds');co
       <em>${soon?'Coming soon':open?(beat?'Beaten ✓ · play again':'Play'):'🔒 Beat '+E.WORLDS[i-1].bossName+' to unlock'}</em></button>`;}).join('');
   $('#worldsSub').textContent=`Stars for ${char.name||E.SPECIES[char.species].name}: ${E.WORLDS.reduce((a,w)=>a+E.worldStars(char.species,w.key,p).filter(Boolean).length,0)} / ${E.WORLDS.length*3}`;
   ov.hidden=false;}
-document.addEventListener('click',e=>{if(e.target.closest('#mainBoss')){if(!char){openLab('edit');return;}Grow.worldKey='throne';startMode('world');return;}});
+document.addEventListener('click',e=>{if(e.target.closest('#mainBoss')){if(!char){openLab('edit');return;}const sb=e.target.closest('[data-stage]');if(E.mantisStage()>=3&&!sb)return;Grow.mainStage=sb?+sb.dataset.stage:E.nextMantisStage();Grow.worldKey='throne';startMode('world');return;}});
 document.addEventListener('click',e=>{const c=e.target.closest('.wcard');if(c){if(c.classList.contains('locked')){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return;}$('#worlds').hidden=true;Grow.worldKey=c.dataset.w;startMode('world');return;}
   if(e.target.closest('#worldsClose')||e.target.id==='worlds')$('#worlds').hidden=true;});
 addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';$('#pause').hidden=false;}});
@@ -705,7 +710,10 @@ function renderMenu(){
    <div class="pbtns"><button type="button" class="labBtn" data-lab="mine">🎒 Creatures</button><button type="button" class="labBtn alt" data-lab="edit">🎨 Edit</button></div>`;
   $('#showPrev').disabled=$('#showNext').disabled=list.length<2;
   const b=k=>load(BEST[k]);
-  {const mb=$('#mainBoss');if(mb)mb.hidden=!E.allWorldsBeaten();}
+  {const mb=$('#mainBoss');if(mb){mb.hidden=!E.allWorldsBeaten();const done=E.mantisStage(),nx=E.nextMantisStage();const S=E.MAIN_STAGES;
+    mb.className='mainBoss st'+(done>=3?'all':nx);
+    mb.innerHTML=done>=3?`<span class="mbI">🏆</span><span><b>MAIN BOSS</b><small>You beat all three stages! Pick one to replay:</small><span class="mbStages">${S.map(x=>`<span class="mbS s${x.stage}" data-stage="${x.stage}">${x.stage}. ${x.bossName}</span>`).join('')}</span></span>`
+      :`<span class="mbI">${nx===3?'😡':'👑'}</span><span><b>MAIN BOSS${nx>1?' · STAGE '+nx:''}</b><small>${nx===1?'The Mantis King is waiting on his throne. All five worlds beaten. Are you ready?':nx===2?'The Orchid Mantis King is back, stronger and faster. Win to upgrade your crown!':'The ANGRY Mantis King is furious. Beat him to make him yours!'}</small></span>`;}}
   $('#best-runner').textContent=b('runner')?'Best: '+b('runner'):'';$('#best-world').textContent=b('world')?'Biggest: '+b('world'):'';
   $('#best-hunt').textContent=b('hunt')?'Best: '+b('hunt'):'';$('#best-battle').textContent=b('battle')?'Wins: '+b('battle'):'';
 }

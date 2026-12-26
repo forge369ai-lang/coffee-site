@@ -171,6 +171,11 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 .mainBoss{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:16px;border:2px solid #ffc83a;color:#fff;text-align:left;font:inherit;cursor:pointer;
   background:linear-gradient(120deg,#1f5a2e,#3a1a4a 60%,#6a4410);box-shadow:0 0 0 0 rgba(255,200,58,.6);animation:mbPulse 2s infinite}
 .mainBoss .mbI{font-size:34px}.mainBoss b{display:block;font-family:Bungee,sans-serif;font-weight:400;font-size:20px;color:#ffd447;letter-spacing:.04em}.mainBoss small{font-size:13px;opacity:.9}
+.mainBoss.st2{background:linear-gradient(120deg,#5a1f6a,#2a1a4a 60%,#8a3a8a);border-color:#e88ae8}.mainBoss.st2 b{color:#ffb8ff}
+.mainBoss.st3{background:linear-gradient(120deg,#2a0a0a,#1a1a24 55%,#7a1a10);border-color:#ff4a3a;animation:mbPulse3 1.4s infinite}.mainBoss.st3 b{color:#ff7a6a}
+@keyframes mbPulse3{50%{box-shadow:0 0 20px 5px rgba(255,60,40,.5)}}
+.mbStages{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mbS{padding:5px 10px;border-radius:999px;font-weight:900;font-size:12.5px;cursor:pointer;border:1.5px solid}
+.mbS.s1{background:#1f5a2e;border-color:#7ad850}.mbS.s2{background:#5a1f6a;border-color:#e88ae8}.mbS.s3{background:#3a0e0a;border-color:#ff4a3a}.mbS:hover{transform:scale(1.05)}
 @keyframes mbPulse{50%{box-shadow:0 0 18px 4px rgba(255,200,58,.45)}}
 </style>
 </head>
@@ -228,7 +233,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=67"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=68"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

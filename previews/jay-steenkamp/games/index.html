@@ -52,7 +52,7 @@ footer a{color:var(--lime)}
   <footer>Made by Jay and his youngest · <a href="/">jaysteenkamp.com</a></footer>
 </div>
 <script type="module">
-import * as E from '/previews/jay-steenkamp/games/creature3d.js?v=49';
+import * as E from '/previews/jay-steenkamp/games/creature3d.js?v=50';
 let mine=null;try{mine=JSON.parse(localStorage.getItem(E.ACTIVE_KEY));}catch(e){}
 const demo=E.defaultCharacter('toonChameleon');demo.seed=4242;demo.addons.wings=true;demo.addons.spikes=true;demo.colors.accent='#ffb53c';demo.tail='flame';
 let a=demo;if(mine&&E.SPECIES[mine.species]){a=Object.assign(E.defaultCharacter(mine.species),mine);a.addons=Object.assign(E.defaultCharacter(mine.species).addons,mine.addons||{});}

@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=49';
+import * as E from './creature3d.js?v=50';
 export {THREE,E};
 import * as ENVM from './env.js?v=7';
 export const env=ENVM;
@@ -205,7 +205,7 @@ export class Creature{
     this.cdMul=1;this.art=(opts.player&&char.artifact&&E.ARTIFACTS[char.artifact]&&E.ownsArtifact(char.artifact))?char.artifact:null;
     {const lv=this.art?Math.max(1,E.artLevel(this.art)):1;this.artLv=lv;this.artK=1+(lv-1)*.2;this.artKd=1+(lv-1)*.1;}const K=this.artK,Kd=this.artKd;
     if(this.art==='swift_feather')this.speed*=1+.1*K;if(this.art==='shell_charm')this.defMul*=1-.2*Kd;if(this.art==='thunder_fang')this.dmgMul*=1+.25*K;
-    if(this.art==='sand_hourglass')this.cdMul=1-.25*K;if(this.art==='ancient_shell')this.defMul*=1-.4*Kd;if(this.art==='phoenix_feather')this.cdMul=1-.4*Kd;if(this.art==='frost_fang')this.dmgMul*=1+.08*K;if(this.art==='mantis_crown'){this.speed*=1.15;this.dmgMul*=1.25;this.defMul*=.75;}if(this.art==='shadow_cloak')this.detect*=Math.max(.3,1-.45*Kd);
+    if(this.art==='sand_hourglass')this.cdMul=1-.25*K;if(this.art==='ancient_shell')this.defMul*=1-.4*Kd;if(this.art==='phoenix_feather')this.cdMul=1-.4*Kd;if(this.art==='frost_fang')this.dmgMul*=1+.08*K;if(this.art==='mantis_crown'){const b=(Math.min(3,this.artLv||1)-1)*.05;this.speed*=1.15+b;this.dmgMul*=1.25+b;this.defMul*=.75-b;}if(this.art==='shadow_cloak')this.detect*=Math.max(.3,1-.45*Kd);
     if(this.art)this.makeAura();
   }
   makeAura(){const A=E.ARTIFACTS[this.art],col=E.RARITY[A.rarity].color,thorns=this.art==='thorn_crown';
