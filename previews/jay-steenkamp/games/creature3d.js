@@ -127,6 +127,7 @@ export function worldStars(sp,k,p){p=p||getProgress();const st=p.worlds&&p.world
 export const MAIN_BOSS={key:'throne',name:'Mantis Throne',icon:'👑',boss:'mantis',bossName:'Mantis King',bossTitle:'Ruler of All Bugs',sky:'dusk',flavor:'amazon',hp:3,spd:1.15,shout:'KNEEL!',main:true};
 export function allWorldsBeaten(p){p=p||getProgress();return WORLDS.every(w=>worldBeaten(w.key,p));}
 // a boss was beaten: returns what's new so the results screen can celebrate it
+export const BOSS_ART={forest:'lokis_collar',amazon:'ancient_shell',desert:'phoenix_feather',ice:'celestial_claw'};
 export function recordWorldWin(k,sp,o){const p=getProgress();const W=wdata(p);const wasBeaten=worldBeaten(k,p);const i=WORLDS.findIndex(w=>w.key===k);
   const bossWasOpen=itemUnlocked('species',WORLDS[i].boss,p);W.beaten[k]=true;
   const st=(W.stars[sp]=W.stars[sp]||{})[k]||[false,false,false];const got=[true,!!o.flawless,!!o.fast];let newStars=0;for(let j=0;j<3;j++){if(got[j]&&!st[j]){st[j]=true;newStars++;}}W.stars[sp][k]=st;
@@ -174,6 +175,25 @@ export function artIcon(k){const A=ARTIFACTS[k];if(A&&A.emoji){const c=ART_RGB[A
   return new URL('icons/art_'+k+'.webp',import.meta.url).href;}
 function artData(p){p.art=p.art||{};p.art.own=p.art.own||{};p.art.dust=p.art.dust||0;p.art.chests=p.art.chests||[];return p.art;}
 export function artState(){const p=getProgress();return JSON.parse(JSON.stringify(artData(p)));}
+/* artifact levels: doubles make an artifact stronger. Copies owned -> level 1..5 */
+export const ART_LEVELS=[1,2,4,7,11];
+export function artMaxLevel(k){const A=ARTIFACTS[k];return A&&A.rarity==='mythic'?1:5;}
+export function artLevel(k,p){p=p||getProgress();const n=(artData(p).own[k])||0;if(!n)return 0;let lv=0;for(let i=0;i<ART_LEVELS.length;i++)if(n>=ART_LEVELS[i])lv=i+1;return Math.min(lv,artMaxLevel(k));}
+export function artNext(k,p){p=p||getProgress();const n=(artData(p).own[k])||0,lv=artLevel(k,p);if(!n||lv>=artMaxLevel(k))return null;return{have:n-ART_LEVELS[lv-1],need:ART_LEVELS[lv]-ART_LEVELS[lv-1],next:lv+1};}
+// the description with the real numbers for its level
+export function artDesc(k,lv){const A=ARTIFACTS[k];if(!A)return '';lv=Math.max(1,lv||1);const K=1+(lv-1)*.2,Kd=1+(lv-1)*.1,r=v=>Math.round(v);
+  const D={lucky_clover:`+${r(20*K)}% growth from every meal in Open World`,swift_feather:`+${r(10*K)}% speed`,shell_charm:`Take ${r(20*Kd)}% less damage`,
+    sand_hourglass:`Skills recharge ${r(25*K)}% faster`,thunder_fang:`Bites and attacks do ${r(25*K)}% more damage`,rhino_horn:`Bites hit ${r(15*K)}% harder and knock enemies back`,
+    ancient_shell:`Take ${r(40*Kd)}% less damage and never get knocked back`,phoenix_feather:`Skills recharge ${r(40*Kd)}% faster. When your health gets low, burst into flames`,
+    celestial_claw:`Every 5th bite is a star strike: ${(3*Kd).toFixed(1).replace('.0','')}x damage and a stun`,jungle_vine:`Heal ${(1.2*K).toFixed(1)}% of your health every second`};
+  return D[k]||(lv>1?A.desc+` (Level ${lv}: ${r((K-1)*100)}% stronger)`:A.desc);}
+export function artCopyCost(k){return Math.round(RARITY[ARTIFACTS[k].rarity].cost*.5);}
+// one more copy of an artifact you own: levels it up, or turns into dust once it's maxed
+function addCopy(a,p,k){const before=artLevel(k,p);if(before>=artMaxLevel(k)){const d=RARITY[ARTIFACTS[k].rarity].dust;a.dust+=d;return{dust:d,level:before,levelUp:false};}
+  a.own[k]=(a.own[k]||0)+1;const after=artLevel(k,p);return{dust:0,level:after,levelUp:after>before};}
+export function buyCopy(k){const p=getProgress();const a=artData(p);if(!a.own[k]||artLevel(k,p)>=artMaxLevel(k))return null;const cost=artCopyCost(k);if(a.dust<cost)return null;a.dust-=cost;const r=addCopy(a,p,k);saveProgress(p);return r;}
+// beating a boss again gives another copy of that boss's artifact
+export function bossCopy(k){const p=getProgress();const a=artData(p);if(!ARTIFACTS[k]||!a.own[k])return null;const r=addCopy(a,p,k);saveProgress(p);return Object.assign({key:k},r);}
 export function ownsArtifact(k,p){p=p||getProgress();return !!(artData(p).own[k]);}
 export function addChest(rarity){const p=getProgress();const a=artData(p);a.chests.push(rarity);if(a.chests.length>30)a.chests.shift();saveProgress(p);}
 const DROPS={common:[['common',85],['rare',15]],rare:[['common',30],['rare',60],['epic',10]],epic:[['rare',40],['epic',60]],legendary:[['epic',60],['legendary',40]]};
@@ -182,7 +202,7 @@ const chestable=r=>Object.keys(ARTIFACTS).filter(k=>ARTIFACTS[k].rarity===r&&!AR
 // open the chest at index i: returns {chest,key,dup,dust}
 export function openChest(i){const p=getProgress();const a=artData(p);if(i<0||i>=a.chests.length)return null;const chest=a.chests.splice(i,1)[0];
   const r=pick(DROPS[chest]);const list=chestable(r);const fresh=list.filter(k=>!a.own[k]);const pool=(fresh.length&&Math.random()<.7)?fresh:list;const key=pool[Math.floor(Math.random()*pool.length)];
-  const dup=!!a.own[key];a.own[key]=(a.own[key]||0)+1;const dust=dup?RARITY[r].dust:0;a.dust+=dust;saveProgress(p);return{chest,key,dup,dust};}
+  const dup=!!a.own[key];let res;if(dup)res=addCopy(a,p,key);else{a.own[key]=1;res={dust:0,level:1,levelUp:false};}saveProgress(p);return{chest,key,dup,dust:res.dust,level:res.level,levelUp:res.levelUp};}
 export function buyArtifact(k){const p=getProgress();const a=artData(p);const A=ARTIFACTS[k];if(!A||A.goal||a.own[k])return false;const c=RARITY[A.rarity].cost;if(a.dust<c)return false;a.dust-=c;a.own[k]=1;saveProgress(p);return true;}
 // artifacts earned by goals: returns the keys that are new
 export function checkArtifactGoals(){const p=getProgress();const a=artData(p);const fresh=[];for(const k in ARTIFACTS){const g=ARTIFACTS[k].goal;if(g&&!a.own[k]&&(g.world?worldBeaten(g.world,p):(p.stats[g.stat]||0)>=g.v)){a.own[k]=1;fresh.push(k);}}if(fresh.length)saveProgress(p);return fresh;}

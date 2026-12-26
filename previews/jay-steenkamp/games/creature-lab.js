@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=46';
+import * as E from './creature3d.js?v=48';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -313,16 +313,19 @@ if(EMBED){
   function buildArt(){try{const na=E.checkArtifactGoals();if(na.length)setTimeout(()=>toast('🎁 New artifact: '+na.map(k=>E.ARTIFACTS[k].name).join(', ')+'!'),300);}catch(e){}const A=E.artState(),w=wearer(),wn=w.name||E.SPECIES[w.species].name,cur=w.artifact&&A.own[w.artifact]?w.artifact:null;
     const chests=A.chests.map((r,i)=>'<button type="button" class="chestCard r-'+r+'" data-open="'+i+'"><img alt="" data-chest="'+r+'"><b>'+E.RARITY[r].name+' chest</b><small>Tap to open</small></button>').join('');
     const cards=Object.keys(E.ARTIFACTS).map(k=>{const D=E.ARTIFACTS[k],R=E.RARITY[D.rarity],own=A.own[k]||0,on=cur===k;
-      let act='';if(own)act='<button type="button" class="artBtn'+(on?' on':'')+'" data-wear="'+k+'">'+(on?'✓ Wearing':'Wear it')+'</button>';
+      const lv=own?E.artLevel(k):0,mx=E.artMaxLevel(k),nx=own?E.artNext(k):null;
+      let act='';if(own)act='<button type="button" class="artBtn'+(on?' on':'')+'" data-wear="'+k+'">'+(on?'✓ Wearing':'Wear it')+'</button>'+(nx?'<button type="button" class="artBtn dust sm" data-copy="'+k+'"'+(A.dust>=E.artCopyCost(k)?'':' disabled')+'>+1 copy · ✨ '+E.artCopyCost(k)+'</button>':'');
       else if(!D.goal)act='<button type="button" class="artBtn dust" data-buy="'+k+'"'+(A.dust>=R.cost?'':' disabled')+'>✨ '+R.cost+' dust</button>';
-      return '<div class="artCard'+(own?'':' locked')+(on?' on':'')+'" style="--rc:'+R.color+'"><img alt="" src="'+E.artIcon(k)+'"><span class="rar">'+R.name+'</span><b>'+D.name+'</b><small>'+D.desc+'</small><em>'+(own?(own>1?'Owned ×'+own:'Owned'):'🔒 '+E.artHow(k))+'</em>'+act+'</div>';}).join('');
+      const lvl=own&&mx>1?'<span class="alv">'+'★'.repeat(lv)+'<i>'+'★'.repeat(mx-lv)+'</i></span>'+(nx?'<span class="anext"><span><i style="width:'+Math.round(nx.have/nx.need*100)+'%"></i></span>'+nx.have+' / '+nx.need+' copies to Level '+nx.next+'</span>':'<span class="anext max">MAX LEVEL</span>'):'';
+      return '<div class="artCard'+(own?'':' locked')+(on?' on':'')+'" style="--rc:'+R.color+'"><img alt="" src="'+E.artIcon(k)+'"><span class="rar">'+R.name+'</span><b>'+D.name+'</b>'+lvl+'<small>'+E.artDesc(k,lv)+'</small><em>'+(own?'Owned':'🔒 '+E.artHow(k))+'</em>'+act+'</div>';}).join('');
     artP.innerHTML='<div class="artHead"><h2>Artifacts</h2><div class="dustBox">✨ <b>'+A.dust+'</b> dust</div></div>'+
-      '<p class="note">'+(cur?'<b>'+esc(wn)+'</b> is wearing <b>'+E.ARTIFACTS[cur].name+'</b>.':'Tap <b>Wear it</b> to give an artifact to <b>'+esc(wn)+'</b> (your ⭐ creature). One at a time!')+' Chests turn up in Open World and Endless Runner, and as rewards for good games. Doubles turn into dust.</p>'+
+      '<p class="note">'+(cur?'<b>'+esc(wn)+'</b> is wearing <b>'+E.ARTIFACTS[cur].name+'</b>.':'Tap <b>Wear it</b> to give an artifact to <b>'+esc(wn)+'</b> (your ⭐ creature). One at a time!')+' Chests turn up in Open World and Endless Runner, and as rewards for good games. Doubles level an artifact up to ★★★★★, then turn into dust. Beating a boss again levels up its artifact.</p>'+
       (cur?'<button type="button" class="artBtn" data-wear="">Take it off</button>':'')+
       (chests?'<h3 class="artSub">📦 Chests to open</h3><div class="chestRow">'+chests+'</div>':'')+
       '<h3 class="artSub">🎁 All artifacts <span>'+Object.keys(A.own).filter(k=>E.ARTIFACTS[k]).length+' / '+Object.keys(E.ARTIFACTS).length+'</span></h3><div class="artGrid">'+cards+'</div>';
     import('./trophy.js?v=2').then(T=>artP.querySelectorAll('img[data-chest]').forEach(im=>T.trophyImage('chest_'+im.dataset.chest,150,120).then(u=>{im.src=u;}))).catch(()=>{});badge();}
   artP.addEventListener('click',e=>{const wb=e.target.closest('[data-wear]');if(wb){wear(wb.dataset.wear||null);buildArt();toast(wb.dataset.wear?E.ARTIFACTS[wb.dataset.wear].name+' equipped!':'Artifact taken off');return;}
+    const cb=e.target.closest('[data-copy]');if(cb&&!cb.disabled){const r=E.buyCopy(cb.dataset.copy);if(r){const n=E.ARTIFACTS[cb.dataset.copy].name;toast(r.levelUp?'⬆️ '+n+' reached Level '+r.level+'!':'+1 copy of '+n);buildArt();}return;}
     const bb=e.target.closest('[data-buy]');if(bb&&!bb.disabled){if(E.buyArtifact(bb.dataset.buy)){toast('✨ You made '+E.ARTIFACTS[bb.dataset.buy].name+'!');buildArt();}return;}
     const ob=e.target.closest('[data-open]');if(ob)openChestUI(+ob.dataset.open);});
   function openChestUI(i){const A=E.artState();const r=A.chests[i];if(!r)return;const ov=document.createElement('div');ov.className='chestOv';ov.style.setProperty('--rc',E.RARITY[r].color);
@@ -331,7 +334,7 @@ if(EMBED){
     ov.addEventListener('click',()=>{if(stage===0){stage=1;res=E.openChest(i);if(!res){ov.remove();return;}ov.querySelector('.chestTxt span').textContent='…';
         if(v)v.ready.then(()=>{v.spin=0;v.play('shake',true);setTimeout(()=>v.play('open',true),800);});
         setTimeout(()=>{stage=2;const D=E.ARTIFACTS[res.key],R=E.RARITY[D.rarity];ov.style.setProperty('--rc',R.color);ov.classList.add('reveal');
-          ov.querySelector('.chestTxt').innerHTML='<img class="prize" alt="" src="'+E.artIcon(res.key)+'"><span class="rar" style="color:'+R.color+'">'+R.name+'</span><b>'+D.name+'</b><span>'+D.desc+'</span>'+(res.dup?'<em>You already had this one: +'+res.dust+' ✨ dust</em>':'<em class="new">NEW!</em>')+'<small>Tap to continue</small>';},2100);return;}
+          ov.querySelector('.chestTxt').innerHTML='<img class="prize" alt="" src="'+E.artIcon(res.key)+'"><span class="rar" style="color:'+R.color+'">'+R.name+'</span><b>'+D.name+'</b><span>'+D.desc+'</span>'+(res.dup?(res.levelUp?'<em class="new">⬆️ LEVEL UP! Level '+res.level+'</em>':res.dust?'<em>Already maxed: +'+res.dust+' ✨ dust</em>':'<em>+1 copy (Level '+res.level+')</em>'):'<em class="new">NEW!</em>')+'<small>Tap to continue</small>';},2100);return;}
       if(stage===2){ov.remove();buildArt();}});}
   function buildCollection(){
     const P=E.getProgress();let have=0,all=0;
