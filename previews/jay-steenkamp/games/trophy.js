@@ -3,6 +3,8 @@
 import * as THREE from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
+import * as SkeletonUtils from './vendor/SkeletonUtils.js';
+export const cloneModel=o=>SkeletonUtils.clone(o);
 
 const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 const cache={};
@@ -52,7 +54,7 @@ export function viewTrophy(canvas,name,opts={}){
     dispose(){viewers.delete(v);}};
   viewers.add(v);
   v.ready=loadTrophy(name).then(gl=>{
-    const obj=gl.scene.clone(true);v.obj=obj;v.scene.add(obj);v.mixer=new THREE.AnimationMixer(obj);
+    const obj=SkeletonUtils.clone(gl.scene);v.obj=obj;v.scene.add(obj);v.mixer=new THREE.AnimationMixer(obj);
     for(const c of gl.animations)v.actions[c.name]=v.mixer.clipAction(c);
     v.mixer.update(0);frameObject(obj,v.cam,opts.fill);
     if(opts.clip!==false)v.play(opts.clip||'idle',opts.once);return v;});
@@ -65,6 +67,6 @@ export function trophyImage(name,w=96,h=160){
   const key=name+w+'x'+h;
   renderer();if(!stills[key])stills[key]=Promise.all([loadTrophy(name),envReady]).then(([gl])=>{
     const r=renderer(),scene=makeScene(),cam=new THREE.PerspectiveCamera(30,w/h,.01,100);
-    const obj=gl.scene.clone(true);scene.add(obj);const mx=new THREE.AnimationMixer(obj);const idle=gl.animations.find(a=>a.name==='idle');if(idle){mx.clipAction(idle).play();mx.update(.4);}
+    const obj=SkeletonUtils.clone(gl.scene);scene.add(obj);const mx=new THREE.AnimationMixer(obj);const idle=gl.animations.find(a=>a.name==='idle');if(idle){mx.clipAction(idle).play();mx.update(.4);}
     frameObject(obj,cam,1.1);r.setSize(w*2,h*2,false);cam.aspect=w/h;cam.updateProjectionMatrix();r.render(scene,cam);return r.domElement.toDataURL('image/png');});
   return stills[key];}

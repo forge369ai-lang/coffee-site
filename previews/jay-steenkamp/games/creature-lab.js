@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=28';
+import * as E from './creature3d.js?v=29';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -170,7 +170,8 @@ function update(rebuildUI,textOnly){
   const sc=$('#skillcount');if(sc)sc.textContent=c.skills.length+' / 3';
   const stt=E.computeStats(c);
   $('#stats').innerHTML=E.STATS.map(k=>'<div class="stat"><div class="lbl"><span>'+k+'</span><span>'+stt[k]+'</span></div><div class="bar"><i style="width:'+stt[k]*10+'%"></i></div></div>').join('');
-  $('#skillchips').innerHTML=c.skills.length?c.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join(''):'<span style="background:none;border-color:var(--line);color:var(--mute)">No skills yet. Pick 3 in Skills.</span>';
+  const artChip=c.artifact&&E.ARTIFACTS[c.artifact]?'<span class="artChip"><img alt="" src="'+E.artIcon(c.artifact)+'"> '+E.ARTIFACTS[c.artifact].name+'</span>':'';
+  $('#skillchips').innerHTML=artChip+(c.skills.length?c.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join(''):'<span style="background:none;border-color:var(--line);color:var(--mute)">No skills yet. Pick 3 in Skills.</span>');
   store('jsgames.draft',c);
 }
 
@@ -258,18 +259,19 @@ if(EMBED){
   const wrap=$('.wrap'),lab=$('.lab');
   const bar=document.createElement('div');bar.className='embedBar';
   bar.innerHTML='<button type="button" id="labBack">← Back to game</button><nav class="mainTabs" role="tablist">'+
-    '<button type="button" data-main="mine">🎒 My Creatures</button><button type="button" data-main="collection">🏆 Collection</button><button type="button" data-main="edit">🎨 Edit</button></nav>';
+    '<button type="button" data-main="mine">🎒 <span>My </span>Creatures</button><button type="button" data-main="artifacts">🎁 Artifacts<b class="badge" id="chestBadge" hidden></b></button><button type="button" data-main="collection">🏆 Collection</button><button type="button" data-main="edit">🎨 Edit</button></nav>';
   wrap.insertBefore(bar,wrap.firstChild);
   const mine=document.createElement('section');mine.id='mainMine';mine.className='box mainPane';
   mine.innerHTML='<div id="eggBox"></div><div class="mineTop"><h2>My creatures</h2><button type="button" class="big go" id="newC">＋ Design a new creature</button></div><p class="note">Tap a creature to play as it (⭐). Tap 🎨 Edit at the top to change it.</p>';
   const sb=$('#savedBox');sb.querySelector('h2').remove();sb.querySelector('.note').remove();sb.classList.remove('box');mine.appendChild(sb);
   const col=document.createElement('section');col.id='mainCollection';col.className='box mainPane';
-  wrap.insertBefore(mine,lab);wrap.insertBefore(col,lab);lab.classList.add('mainPane');lab.id='mainEdit';
+  const artP=document.createElement('section');artP.id='mainArt';artP.className='box mainPane';
+  wrap.insertBefore(mine,lab);wrap.insertBefore(artP,lab);wrap.insertBefore(col,lab);lab.classList.add('mainPane');lab.id='mainEdit';
   document.querySelector('#tabs [data-pane=saved]').remove();
   let shown=true,tab='edit';
   function setMain(t){tab=t;bar.querySelectorAll('[data-main]').forEach(b=>b.setAttribute('aria-selected',b.dataset.main===t));
-    mine.hidden=t!=='mine';col.hidden=t!=='collection';lab.hidden=t!=='edit';labPaused=!shown||t!=='edit';
-    if(t==='collection')buildCollection();if(t==='mine')buildEgg();if(t==='edit')requestAnimationFrame(fit);window.scrollTo(0,0);}
+    mine.hidden=t!=='mine';col.hidden=t!=='collection';artP.hidden=t!=='artifacts';if(t==='artifacts')buildArt();lab.hidden=t!=='edit';labPaused=!shown||t!=='edit';
+    if(t==='collection')buildCollection();if(t==='mine')buildEgg();badge();if(t==='edit')requestAnimationFrame(fit);window.scrollTo(0,0);}
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-main]');if(b)setMain(b.dataset.main);});
   const close=()=>{shown=false;labPaused=true;parent.postMessage({type:'labClose'},location.origin);};
   $('#labBack').addEventListener('click',close);
@@ -288,14 +290,43 @@ if(EMBED){
     else if(st.canHatch)msg='Something is moving inside… it will hatch very soon!';
     else msg='Play '+(E.EGG_GAMES-st.games)+' more game'+(E.EGG_GAMES-st.games>1?'s':'')+' and it will hatch. ('+st.games+' / '+E.EGG_GAMES+')';
     box.innerHTML='<div class="eggPanel'+(st.since?' found':'')+'"><div class="eggArt"><canvas class="eggCv"></canvas></div><div class="eggInfo"><h2>'+(st.since?'The Golden Egg':'A legendary secret')+'</h2><p>'+msg+'</p>'+btn+'<div class="fSlots">'+slots+'</div><p class="note">'+st.have.length+' of 5 feathers</p></div></div>';trophies(box);
-    import('./trophy.js?v=1').then(T=>{const cv=box.querySelector('.eggCv');if(cv)T.viewTrophy(cv,'egg',{spin:st.since?.5:.25,fill:1.1});}).catch(()=>{});}
-  function trophies(root){import('./trophy.js?v=1').then(T=>root.querySelectorAll('img[data-tro]').forEach(im=>T.trophyImage(im.dataset.tro).then(u=>{im.src=u;}))).catch(()=>{});}
+    import('./trophy.js?v=2').then(T=>{const cv=box.querySelector('.eggCv');if(cv)T.viewTrophy(cv,'egg',{spin:st.since?.5:.25,fill:1.1});}).catch(()=>{});}
+  function trophies(root){import('./trophy.js?v=2').then(T=>root.querySelectorAll('img[data-tro]').forEach(im=>T.trophyImage(im.dataset.tro).then(u=>{im.src=u;}))).catch(()=>{});}
   mine.addEventListener('click',e=>{if(!e.target.closest('#hatchBtn'))return;if(!E.hatchEgg())return;const ov=document.createElement('div');ov.className='hatchOv';
     ov.innerHTML='<div class="hatchEgg"><canvas class="hatchCv"></canvas></div><div class="hatchTxt"></div>';document.body.appendChild(ov);
-    let ev=null;import('./trophy.js?v=1').then(T=>{ev=T.viewTrophy(ov.querySelector('.hatchCv'),'egg',{fill:1.6});}).catch(()=>{});
+    let ev=null;import('./trophy.js?v=2').then(T=>{ev=T.viewTrophy(ov.querySelector('.hatchCv'),'egg',{fill:1.6});}).catch(()=>{});
     setTimeout(()=>{ov.classList.add('crack');if(ev)ev.ready.then(()=>ev.play('hatch',true));},1500);setTimeout(()=>{ov.classList.add('burst');const d=E.defaultCharacter('gryff');d.seed=777;
       ov.querySelector('.hatchEgg').innerHTML='<img alt="" src="'+E.snapshot(d,420,300,.85)+'">';ov.querySelector('.hatchTxt').innerHTML='<b>Gryff hatched!</b><span>Legendary creature unlocked</span><small>Tap to meet him</small>';},3300);
     ov.addEventListener('click',()=>{if(!ov.classList.contains('burst'))return;ov.remove();buildSpecies();buildEgg();c=E.defaultCharacter('gryff');firstView=true;update(true);setMain('edit');});});
+  /* ----- artifacts and chests ----- */
+  function badge(){const n=E.artState().chests.length,b=$('#chestBadge');if(b){b.hidden=!n;b.textContent=n;}}
+  function wearer(){const a=load(E.ACTIVE_KEY);return a&&E.SPECIES[a.species]?a:c;}
+  function wear(k){const a=load(E.ACTIVE_KEY);const target=a&&E.SPECIES[a.species]?a:null;
+    if(target){target.artifact=k;store(E.ACTIVE_KEY,target);const list=savedList();const i=list.findIndex(x=>x.id===target.id);if(i>=0){list[i].artifact=k;store(E.STORE_KEY,list);}if(c.id&&c.id===target.id)c.artifact=k;}
+    else c.artifact=k;update(false,true);}
+  function buildArt(){try{const na=E.checkArtifactGoals();if(na.length)setTimeout(()=>toast('🎁 New artifact: '+na.map(k=>E.ARTIFACTS[k].name).join(', ')+'!'),300);}catch(e){}const A=E.artState(),w=wearer(),wn=w.name||E.SPECIES[w.species].name,cur=w.artifact&&A.own[w.artifact]?w.artifact:null;
+    const chests=A.chests.map((r,i)=>'<button type="button" class="chestCard r-'+r+'" data-open="'+i+'"><img alt="" data-chest="'+r+'"><b>'+E.RARITY[r].name+' chest</b><small>Tap to open</small></button>').join('');
+    const cards=Object.keys(E.ARTIFACTS).map(k=>{const D=E.ARTIFACTS[k],R=E.RARITY[D.rarity],own=A.own[k]||0,on=cur===k;
+      let act='';if(own)act='<button type="button" class="artBtn'+(on?' on':'')+'" data-wear="'+k+'">'+(on?'✓ Wearing':'Wear it')+'</button>';
+      else if(!D.goal)act='<button type="button" class="artBtn dust" data-buy="'+k+'"'+(A.dust>=R.cost?'':' disabled')+'>✨ '+R.cost+' dust</button>';
+      return '<div class="artCard'+(own?'':' locked')+(on?' on':'')+'" style="--rc:'+R.color+'"><img alt="" src="'+E.artIcon(k)+'"><span class="rar">'+R.name+'</span><b>'+D.name+'</b><small>'+D.desc+'</small><em>'+(own?(own>1?'Owned ×'+own:'Owned'):'🔒 '+E.artHow(k))+'</em>'+act+'</div>';}).join('');
+    artP.innerHTML='<div class="artHead"><h2>Artifacts</h2><div class="dustBox">✨ <b>'+A.dust+'</b> dust</div></div>'+
+      '<p class="note">'+(cur?'<b>'+esc(wn)+'</b> is wearing <b>'+E.ARTIFACTS[cur].name+'</b>.':'Tap <b>Wear it</b> to give an artifact to <b>'+esc(wn)+'</b> (your ⭐ creature). One at a time!')+' Chests turn up in Open World and Endless Runner, and as rewards for good games. Doubles turn into dust.</p>'+
+      (cur?'<button type="button" class="artBtn" data-wear="">Take it off</button>':'')+
+      (chests?'<h3 class="artSub">📦 Chests to open</h3><div class="chestRow">'+chests+'</div>':'')+
+      '<h3 class="artSub">🎁 All artifacts <span>'+Object.keys(A.own).filter(k=>E.ARTIFACTS[k]).length+' / '+Object.keys(E.ARTIFACTS).length+'</span></h3><div class="artGrid">'+cards+'</div>';
+    import('./trophy.js?v=2').then(T=>artP.querySelectorAll('img[data-chest]').forEach(im=>T.trophyImage('chest_'+im.dataset.chest,150,120).then(u=>{im.src=u;}))).catch(()=>{});badge();}
+  artP.addEventListener('click',e=>{const wb=e.target.closest('[data-wear]');if(wb){wear(wb.dataset.wear||null);buildArt();toast(wb.dataset.wear?E.ARTIFACTS[wb.dataset.wear].name+' equipped!':'Artifact taken off');return;}
+    const bb=e.target.closest('[data-buy]');if(bb&&!bb.disabled){if(E.buyArtifact(bb.dataset.buy)){toast('✨ You made '+E.ARTIFACTS[bb.dataset.buy].name+'!');buildArt();}return;}
+    const ob=e.target.closest('[data-open]');if(ob)openChestUI(+ob.dataset.open);});
+  function openChestUI(i){const A=E.artState();const r=A.chests[i];if(!r)return;const ov=document.createElement('div');ov.className='chestOv';ov.style.setProperty('--rc',E.RARITY[r].color);
+    ov.innerHTML='<canvas class="chestCv"></canvas><div class="chestTxt"><b>'+E.RARITY[r].name+' chest</b><span>Tap to open!</span></div>';document.body.appendChild(ov);
+    let v=null,stage=0,res=null;import('./trophy.js?v=2').then(T=>{v=T.viewTrophy(ov.querySelector('.chestCv'),'chest_'+r,{fill:1.5,spin:.3});}).catch(()=>{});
+    ov.addEventListener('click',()=>{if(stage===0){stage=1;res=E.openChest(i);if(!res){ov.remove();return;}ov.querySelector('.chestTxt span').textContent='…';
+        if(v)v.ready.then(()=>{v.spin=0;v.play('shake',true);setTimeout(()=>v.play('open',true),800);});
+        setTimeout(()=>{stage=2;const D=E.ARTIFACTS[res.key],R=E.RARITY[D.rarity];ov.style.setProperty('--rc',R.color);ov.classList.add('reveal');
+          ov.querySelector('.chestTxt').innerHTML='<img class="prize" alt="" src="'+E.artIcon(res.key)+'"><span class="rar" style="color:'+R.color+'">'+R.name+'</span><b>'+D.name+'</b><span>'+D.desc+'</span>'+(res.dup?'<em>You already had this one: +'+res.dust+' ✨ dust</em>':'<em class="new">NEW!</em>')+'<small>Tap to continue</small>';},2100);return;}
+      if(stage===2){ov.remove();buildArt();}});}
   function buildCollection(){
     const P=E.getProgress();let have=0,all=0;
     const item=(ok,ic,name,small,cls)=>{all++;if(ok)have++;return '<div class="colItem'+(ok?'':' locked')+(cls?' '+cls:'')+'"><span class="ci">'+(ok?ic:'🔒')+'</span><b>'+name+'</b><small>'+small+'</small></div>';};

@@ -134,6 +134,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 .featherPop span{font-weight:900;font-size:18px}.featherPop small{opacity:.7;font-weight:700}
 @keyframes fpIn{from{opacity:0}}@keyframes fpFall{0%{transform:translateY(-60vh) rotate(-40deg);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes fpSway{50%{transform:rotate(8deg) translateY(-6px)}}
 @media (max-height:520px){.featherPop .popArt{width:150px;height:190px}}
+.artIc{width:18px;height:18px;vertical-align:-4px;filter:drop-shadow(0 0 4px rgba(255,212,71,.8))}
 </style>
 </head>
 <body>
@@ -183,7 +184,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=41"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=42"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

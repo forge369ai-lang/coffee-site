@@ -264,6 +264,30 @@ body.embed .wrap{padding-top:0}
 .colCreature.legend{border-color:#ffd447!important;background:linear-gradient(160deg,#3a3010,var(--panel2));box-shadow:0 0 18px rgba(255,212,71,.25)}.colCreature.legend b::after{content:' ★ Legendary';color:#ffd447;font-size:11px;display:block}
 .sp[data-sp=gryff]:not(.locked){border-color:#ffd447;background:linear-gradient(160deg,#3a3010,var(--panel2))}
 .colItem.feath img.ci{width:26px;height:42px;object-fit:contain}.colItem.feath.locked img.ci{filter:grayscale(1) brightness(.5)}
+.mainTabs .badge{display:inline-grid;place-items:center;min-width:18px;height:18px;margin-left:4px;border-radius:9px;background:#ff5a4a;color:#fff;font-size:11px;padding:0 4px}
+@media (max-width:640px){.mainTabs button span{display:none}}
+.artHead{display:flex;justify-content:space-between;align-items:center;gap:10px}.artHead h2{margin:0}
+.dustBox{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:900}.dustBox b{color:#c9b8ff}
+.artSub{font-family:Bungee,sans-serif;font-weight:400;font-size:14px;letter-spacing:1px;color:var(--amber);margin:18px 0 8px}.artSub span{color:var(--mute);font-family:Nunito;font-weight:900;font-size:13px}
+.chestRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.chestCard{background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:2px;animation:wob 2.4s ease-in-out infinite}
+.chestCard img{width:100%;height:90px;object-fit:contain}.chestCard b{font-size:13px}.chestCard small{color:var(--mute);font-size:11.5px}
+.chestCard.r-common{border-color:#5fd35f}.chestCard.r-rare{border-color:#4aa8ff}.chestCard.r-epic{border-color:#b06cff}.chestCard.r-legendary{border-color:#ffc83a;box-shadow:0 0 16px rgba(255,200,58,.35)}
+.artGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.artCard{background:linear-gradient(170deg,color-mix(in srgb,var(--rc) 18%,var(--panel2)),var(--panel2) 60%);border:2px solid var(--rc);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.artCard img{width:72px;height:72px;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--rc) 60%,transparent))}.artCard .rar{font-size:10.5px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--rc)}
+.artCard b{font-size:14px}.artCard small{color:var(--mute);font-size:12px;line-height:1.25}.artCard em{font-style:normal;font-size:11.5px;font-weight:800;margin-top:2px}
+.artCard.locked{border-style:dashed;opacity:.85}.artCard.locked img{filter:grayscale(1) brightness(.45)}.artCard.locked em{color:#ffd84a}
+.artCard.on{box-shadow:0 0 0 3px var(--rc),0 0 22px color-mix(in srgb,var(--rc) 50%,transparent)}
+.artBtn{margin-top:6px;border:0;border-radius:10px;padding:7px 12px;font-weight:900;background:var(--lime);color:#13260b}.artBtn.on{background:var(--panel);color:var(--lime);border:1px solid var(--lime)}.artBtn.dust{background:#6a4fc4;color:#fff}.artBtn:disabled{opacity:.45;cursor:not-allowed}
+.artChip{border-color:#ffc83a!important}.artChip img{width:16px;height:16px;vertical-align:-3px}
+.chestOv{position:fixed;inset:0;z-index:60;display:grid;place-items:center;align-content:center;gap:8px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--rc) 35%,transparent),rgba(6,14,9,.93) 62%);color:#fff;text-align:center;cursor:pointer;padding:16px}
+.chestCv{width:min(70vw,340px);height:min(42vh,300px)}.chestOv.reveal .chestCv{height:min(22vh,160px);opacity:.6;transition:.4s}
+.chestTxt{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:420px}.chestTxt b{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(22px,5vw,34px);color:var(--rc)}
+.chestTxt .prize{width:min(36vw,160px);height:auto;filter:drop-shadow(0 0 24px var(--rc));animation:prize .7s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes prize{from{transform:translateY(80px) scale(.2);opacity:0}}
+.chestTxt .rar{font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:13px}.chestTxt em{font-style:normal;font-weight:900;color:#c9b8ff}.chestTxt em.new{color:#ffd447;font-size:20px}.chestTxt small{opacity:.65}
+@media (max-height:520px){.chestCv{height:46vh}.chestOv.reveal .chestCv{display:none}.chestTxt .prize{width:110px}}
 </style>
 </head>
 <body>
@@ -341,6 +365,6 @@ body.embed .wrap{padding-top:0}
 </div>
 <div class="toast" id="toast"></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=30"></script>
+<script type="module" src="/previews/jay-steenkamp/games/creature-lab.js?v=31"></script>
 </body>
 </html>

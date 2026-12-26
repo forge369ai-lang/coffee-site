@@ -1,6 +1,6 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=28';
+import * as E from './creature3d.js?v=29';
 export {THREE,E};
 import * as ENVM from './env.js?v=3';
 export const env=ENVM;
@@ -201,7 +201,18 @@ export class Creature{
     this.maxHp=Math.round(90+st.defense*4);this.hp=this.maxHp;
     this.vel=V(0,0,0);this.onGround=true;this.heading=0;this.cd=[0,0,0];this.fx={};this.jumps=0;this.biteCd=0;this.stun=0;this.inv=0;
     this.skills=char.skills.slice(0,3);this.facing=V(1,0,0);this.isPlayer=!!opts.player;
+    // artifact worn by the player
+    this.cdMul=1;this.art=(opts.player&&char.artifact&&E.ARTIFACTS[char.artifact]&&E.ownsArtifact(char.artifact))?char.artifact:null;
+    if(this.art==='swift_feather')this.speed*=1.1;if(this.art==='shell_charm')this.defMul*=.8;if(this.art==='thunder_fang')this.dmgMul*=1.25;
+    if(this.art==='sand_hourglass')this.cdMul=.75;if(this.art==='shadow_cloak')this.detect*=.55;
+    if(this.art)this.makeAura();
   }
+  makeAura(){const A=E.ARTIFACTS[this.art],col=E.RARITY[A.rarity].color,thorns=this.art==='thorn_crown';
+    const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+    const gr=g.createRadialGradient(128,128,60,128,128,126);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.7,col+'55');gr.addColorStop(.86,col+'cc');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,256,256);
+    const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});mat.map.colorSpace=THREE.SRGBColorSpace;
+    const R=thorns?this.radius+1.2:this.radius*1.25;const m=new THREE.Mesh(new THREE.PlaneGeometry(R*2,R*2),mat);m.rotation.x=-Math.PI/2;m.position.y=.04;m.renderOrder=2;this.root.add(m);this.aura=m;this.auraR=R;
+    if(thorns){new THREE.TextureLoader().load(E.artIcon('thorn_crown'),t=>{t.colorSpace=THREE.SRGBColorSpace;const tm=new THREE.Mesh(new THREE.PlaneGeometry(R*2.1,R*2.1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:.9}));tm.rotation.x=-Math.PI/2;tm.position.y=.05;tm.renderOrder=3;this.root.add(tm);this.thornMesh=tm;});}}
   get pos(){return this.root.position;}
   has(fx){return this.fx[fx]>0;}
   face(dx,dz){if(Math.abs(dx)+Math.abs(dz)<1e-4)return;const target=Math.atan2(-dz,dx);let d=target-this.heading;d=Math.atan2(Math.sin(d),Math.cos(d));this.heading+=d*.25;this.root.rotation.y=this.heading;
@@ -218,6 +229,7 @@ export class Creature{
     const camo=this.has('camo');if(camo!==this._camo){this._camo=camo;this.model.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)){if(!m.userData.orig)m.userData.orig={t:m.transparent,o:m.opacity};m.transparent=camo||m.userData.orig.t;m.opacity=camo?.2:m.userData.orig.o;m.needsUpdate=true;}});}
     if(this.shield)this.shield.visible=this.has('armour');
     this.model.visible=this.inv>0?(Math.floor(t*14)%2===0):true;
+    if(this.aura){this.aura.material.opacity=.65+Math.sin(t*3)*.25;this.aura.rotation.z+=dt*.4;if(this.thornMesh)this.thornMesh.rotation.z-=dt*.7;}
   }
   jump(power){const canDouble=this.has('climb')&&this.jumps<2;if(this.onGround||canDouble){this.vel.y=this.jumpV*(power||1);this.onGround=false;this.jumps++;const u=this.model.userData;if(u.jump)u.jump(this._t||0);return true;}return false;}
   damage(n,from){if(this.has('armour')||this.has('dash')||this.inv>0)return 0;if(this.has('camo')&&Math.random()<.6)return 0;const d=Math.round(n*this.defMul);this.hp=Math.max(0,this.hp-d);this.inv=.35;if(d>0){const u=this.model.userData;if(u.hurt)u.hurt(this._t||0);}return d;}

@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=35';
-import * as core from './game-core.js?v=35';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=36';
+import * as core from './game-core.js?v=36';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -21,7 +21,7 @@ const BEST={runner:'jsgames.best.runner',world:'jsgames.best.grow',hunt:'jsgames
 
 /* ================= skills (shared) ================= */
 function useSkill(c,i,ctx){
-  const k=c.skills[i];if(!k||c.cd[i]>0||c.stun>0)return false;const fx=SKILL_FX[k];c.cd[i]=fx.cd;if(fx.dur)c.fx[k]=fx.dur;
+  const k=c.skills[i];if(!k||c.cd[i]>0||c.stun>0)return false;const fx=SKILL_FX[k];c.cd[i]=fx.cd*(c.cdMul||1);if(fx.dur)c.fx[k]=fx.dur;
   const P=c.pos,F=c.facing,mul=c.dmgMul,mouth=P.clone().addScaledVector(F,c.radius+.3).setYg(c.height*.5);
   const tg=()=>ctx.targets?ctx.targets(c):[];
   switch(k){
@@ -40,14 +40,30 @@ function useSkill(c,i,ctx){
   if(c.isPlayer)say(E.SKILLS[k].icon+' '+E.SKILLS[k].name+'!',900);
   return true;
 }
+/* ---------- chests found while playing ---------- */
+let TRO=null;import('./trophy.js?v=2').then(m=>{TRO=m;['common','rare','epic','legendary'].forEach(r=>m.loadTrophy('chest_'+r));}).catch(()=>{});
+function rollChest(bias){const w=[['common',60-bias*2],['rare',28+bias],['epic',10+bias*.6],['legendary',2+bias*.4]];let r=Math.random()*w.reduce((s,x)=>s+Math.max(0,x[1]),0);for(const [k,v] of w){if((r-=Math.max(0,v))<=0)return k;}return 'common';}
+function spawnChest(rarity,pos,size){const g=new THREE.Group();g.position.copy(pos);const col=new THREE.Color(E.RARITY[rarity].color);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,1,14,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+  beam.scale.set(size,size*12,size);beam.position.y=size*6;g.add(beam);const ch={obj:g,rarity,mixer:null,r:size*.35,beam};
+  if(TRO)TRO.loadTrophy('chest_'+rarity).then(gl=>{const o=TRO.cloneModel(gl.scene);o.scale.setScalar(size/.5);o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;}});g.add(o);ch.mixer=new THREE.AnimationMixer(o);const a=gl.animations.find(x=>x.name==='idle');if(a)ch.mixer.clipAction(a).play();}).catch(()=>{});
+  sc().add(g);return ch;}
+function foundChest(r){E.addChest(r);if(mode){(mode.found||(mode.found=[])).push(r);}}
+function chestName(r){return E.RARITY[r].name+' chest';}
+function artTick(c,dt,ctx){if(!c.art)return;const tg=ctx.targets?ctx.targets(c):[];const sc=c.root.scale.x||1;
+  if(c.art==='thorn_crown'){c._thT=(c._thT||0)-dt;if(c._thT<=0){c._thT=.5;for(const t of tg){if(!t.alive)continue;if(t.pos.distanceTo(c.pos)<(c.auraR||c.radius+1.2)*sc+t.radius*.5){t.hit(7*c.dmgMul,c,'thorns');burst(t.pos.clone().setYg(.4*sc),0xffc83a,8);}}}}
+  if(c.art==='lokis_collar'){c._barkT=(c._barkT==null?3:c._barkT)-dt;if(c._barkT<=0){const near=tg.filter(t=>t.alive&&t.pos.distanceTo(c.pos)<(c.radius+3.2)*sc);if(near.length){c._barkT=7;ring(c.pos,0xffc83a,4.5*sc);say('🦴 WOOF!',800);
+      for(const t of near){t.hit(6*c.dmgMul,c,'bark');t.knock&&t.knock(t.pos.clone().sub(c.pos).setY(0).normalize(),9);t.stunFor&&t.stunFor(.6);}}else c._barkT=.5;}}
+  if(c.art==='bug_magnet'&&ctx.magnet)ctx.magnet(c,dt);}
 function skillTick(c,dt,ctx){
+  artTick(c,dt,ctx);
   const tg=()=>ctx.targets?ctx.targets(c):[];
   if(c.has('fire')){for(const t of tg()){if(!t.alive)continue;const d=t.pos.clone().sub(c.pos);if(d.length()<4+t.radius&&d.setY(0).normalize().dot(c.facing)>.55)t.hit(24*c.dmgMul*dt,c,'fire',true);}if(ctx.blast)ctx.blast(c,5,'fire');}
   if(c.has('dash')&&c._dashHit){for(const t of tg()){if(t.alive&&!c._dashHit.has(t)&&t.pos.distanceTo(c.pos)<c.radius+t.radius+.2){c._dashHit.add(t);t.hit(10*c.dmgMul,c,'dash');t.knock&&t.knock(c.facing.clone(),7);}}}
 }
 function landSlam(c,ctx){c.onLand=()=>{if(!c.slam)return;c.slam=false;ring(c.pos,0xb8f24c,3);const tg=ctx.targets?ctx.targets(c):[];for(const t of tg){if(t.alive&&t.pos.distanceTo(c.pos)<2.2+t.radius)t.hit(12*c.dmgMul,c,'slam');}};}
 function bite(c,ctx){if(c.biteCd>0||c.stun>0)return;c.biteCd=.45;c.model.userData.flick(T);
-  for(const t of (ctx.targets?ctx.targets(c):[])){if(!t.alive)continue;const d=t.pos.clone().sub(c.pos);if(d.length()<c.radius+t.radius+.9&&d.setY(0).normalize().dot(c.facing)>.2){t.hit(9*c.dmgMul,c,'bite');burst(t.pos.clone().setYg(.5),0xffffff,10);}}}
+  for(const t of (ctx.targets?ctx.targets(c):[])){if(!t.alive)continue;const d=t.pos.clone().sub(c.pos);if(d.length()<c.radius+t.radius+.9&&d.setY(0).normalize().dot(c.facing)>.2){t.hit(9*c.dmgMul,c,'bite');if(c.art==='frost_crystal'&&t.stunFor){t.stunFor(.9);burst(t.pos.clone().setYg(.5),0x9fe8ff,10);}burst(t.pos.clone().setYg(.5),0xffffff,10);}}}
 
 /* ================= camera helpers ================= */
 const camT=V(0,0,0);
@@ -79,8 +95,10 @@ const Runner={name:'Endless Runner',
     this.lanes=[-1.7,0,1.7];this.lane=1;this.z=0;this.speed=9;this.dist=0;this.bugs=0;this.hearts=3+(player.stats.defense>=7?1:0);this.items=[];this.tiles=[];this.nextZ=-18;this.decoZ=0;
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);
     for(let i=0;i<6;i++)this.addTile(-i*40);
-    this.ctx={targets:()=>[],blast:(c,range,kind,around)=>{for(const it of this.items){if(!it.alive||it.kind==='bug')continue;const dz=c.pos.z-it.z;if(dz>-.5&&dz<range&&(around||Math.abs(it.x-c.pos.x)<1.2)){it.alive=false;burst(it.obj.position.clone().setYg(.6),kind==='fire'?0xff8a2a:0xdddddd,22);sc().remove(it.obj);}}},
-      pull:(c,r)=>{for(const it of this.items)if(it.alive&&it.kind==='bug'&&Math.abs(it.z-c.pos.z)<r+4)it.magnet=true;}};
+    this.ctx={targets:()=>[],blast:(c,range,kind,around)=>{for(const it of this.items){if(!it.alive||it.kind==='bug'||it.kind==='chest')continue;const dz=c.pos.z-it.z;if(dz>-.5&&dz<range&&(around||Math.abs(it.x-c.pos.x)<1.2)){it.alive=false;burst(it.obj.position.clone().setYg(.6),kind==='fire'?0xff8a2a:0xdddddd,22);sc().remove(it.obj);}}},
+      pull:(c,r)=>{for(const it of this.items)if(it.alive&&it.kind==='bug'&&Math.abs(it.z-c.pos.z)<r+4)it.magnet=true;},
+      magnet:(c,dt)=>{for(const it of this.items)if(it.alive&&it.kind==='bug'&&it.z<c.pos.z+1&&c.pos.z-it.z<7&&Math.abs(it.x-c.pos.x)<2.2)it.magnet=true;}};
+    this.nextChest=350;
     landSlam(player,this.ctx);input.allowCamDrag=false;document.body.dataset.mode='runner';
     camera.position.set(0,3.4,7);this.updHud();},
   addTile(z){const g=new THREE.Mesh(new THREE.PlaneGeometry(7.5,40),new THREE.MeshStandardMaterial({map:core.soil(6),roughness:.95}));g.rotation.x=-Math.PI/2;g.position.set(0,0,z-20);g.receiveShadow=true;sc().add(g);
@@ -93,6 +111,7 @@ const Runner={name:'Endless Runner',
     if(r<.38){const lane=Math.floor(Math.random()*3);const o=rock(rand(.65,.8));o.position.set(this.lanes[lane],.3,z);sc().add(o);this.items.push({kind:'rock',x:this.lanes[lane],z,h:1.0,obj:o,alive:true});
       if(Math.random()<.4){const l2=(lane+1+Math.floor(Math.random()*2))%3;const o2=rock(rand(.65,.8));o2.position.set(this.lanes[l2],.3,z);sc().add(o2);this.items.push({kind:'rock',x:this.lanes[l2],z,h:1.0,obj:o2,alive:true});}}
     else if(r<.62){const o=log(6.2);o.position.set(0,.32,z);sc().add(o);this.items.push({kind:'log',x:0,z,h:.62,wide:true,obj:o,alive:true});}
+    if(this.dist>this.nextChest&&TRO){this.nextChest=this.dist+rand(700,1100);const cl=Math.floor(Math.random()*3),cz=z-7;const ch=spawnChest(rollChest(Math.min(10,this.dist/600)),V(this.lanes[cl],0,cz),.9);this.items.push({kind:'chest',x:this.lanes[cl],z:cz,obj:ch.obj,ch,alive:true});}
     const lane=Math.floor(Math.random()*3),n=4+Math.floor(Math.random()*4);
     for(let i=0;i<n;i++){const b=cricket(Math.random()<.15);const bz=z-3-i*1.4;b.position.set(this.lanes[lane],.7,bz);sc().add(b);this.items.push({kind:'bug',gold:!!b.children.find(o=>o.isPointLight),x:this.lanes[lane],z:bz,obj:b,alive:true});}
     this.nextZ-=rand(10,16)*Math.min(1.4,this.speed/9);},
@@ -113,13 +132,14 @@ const Runner={name:'Endless Runner',
     // collisions
     const immune=p.has('armour')||p.has('dash')||p.has('camo')||p.inv>0;
     for(const it of this.items){if(!it.alive)continue;
+      if(it.kind==='chest'){it.ch.mixer&&it.ch.mixer.update(dt);if(Math.abs(it.z-p.pos.z)<1&&Math.abs(it.x-p.pos.x)<1.1){it.alive=false;sc().remove(it.obj);foundChest(it.ch.rarity);burst(it.obj.position.clone().setYg(.6),new THREE.Color(E.RARITY[it.ch.rarity].color).getHex(),30);say('📦 '+chestName(it.ch.rarity)+'!',1400);}continue;}
       if(it.kind==='bug'){it.obj.rotation.y+=dt*3;it.obj.position.y=.7+Math.sin(T*6+it.z)*.12;
         if(it.magnet){it.obj.position.lerp(p.pos.clone().setYg(.7),Math.min(1,dt*8));it.x=it.obj.position.x;it.z=it.obj.position.z;}
         if(Math.abs(it.z-p.pos.z)<.9&&Math.abs(it.x-p.pos.x)<.95&&p.pos.y<1.6){it.alive=false;sc().remove(it.obj);this.bugs+=it.gold?5:1;burst(it.obj.position,it.gold?0xffc83a:0xb8f24c,10);}continue;}
       if(Math.abs(it.z-p.pos.z)<.75&&(it.wide||Math.abs(it.x-p.pos.x)<1.0)&&p.pos.y<it.h){
         if(immune||p.has('glide')){continue;}
         it.alive=false;burst(it.obj.position.clone().setYg(.6),0xdddddd,18);sc().remove(it.obj);this.hearts--;p.inv=1.3;say('Ouch!',700);
-        if(this.hearts<=0){this.over();return;}}}
+        if(this.hearts<=0){if(p.art==='phoenix_ember'&&!this.phoenix){this.phoenix=true;this.hearts=1;p.inv=2.5;burst(p.pos.clone().setYg(.8),0xff7a2a,40);say('🔥 Phoenix Ember! Back in the race!',1800);}else{this.over();return;}}}}
     for(const it of this.items)if(it.alive&&it.z>p.pos.z+8){it.alive=false;sc().remove(it.obj);}
     this.items=this.items.filter(it=>it.alive);
     // camera
@@ -197,7 +217,9 @@ const Grow={name:'Open World',
     player.base={r:player.radius,h:player.height,speed:player.speed,dmg:player.dmgMul,hp:player.maxHp,jump:player.jumpV};
     this.applySize(true);camera.position.set(0,3,5);
     const me=this;
-    this.ctx={targets:()=>this.mobs.filter(m=>m.alive),pull:(c,r)=>{for(const m of this.mobs)if(m.alive&&m.size<this.size*.5&&m.pos.distanceTo(c.pos)<r*this.scaleK())m.pos.lerp(c.pos,.8);}};
+    this.ctx={targets:()=>this.mobs.filter(m=>m.alive),pull:(c,r)=>{for(const m of this.mobs)if(m.alive&&m.size<this.size*.5&&m.pos.distanceTo(c.pos)<r*this.scaleK())m.pos.lerp(c.pos,.8);},
+      magnet:(c,dt)=>{const k=this.scaleK();for(const m of this.mobs)if(m.alive&&!m.boss&&m.size<this.size*.35&&m.pos.distanceTo(c.pos)<5*k)m.pos.lerp(c.pos,Math.min(1,dt*1.6));}};
+    this.chest=null;this.chestT=25;
     this.grass=core.env.makeGrass(sc(),{count:core.isLowPower?2600:4800,radius:16,height:H});sc().userData.grass=this.grass;sc().userData.grassAt=()=>player.pos;
     addLife({butterflies:16,birds:7,motes:70,height:H},()=>[player.pos,this.size]);
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='world';
@@ -268,16 +290,22 @@ const Grow={name:'Open World',
   drop(m){m.alive=false;if(m.crown){m.cr.root.remove(m.crown);m.crown=null;}sc().remove(m.ring);m.ring.material.dispose();if(m.pe){m.pe.used=false;m.obj.visible=false;}else{sc().remove(m.obj);if(m.bug)m.bug.dispose();}},
   hitMob(m,d,cont){if(!m.alive)return;if(m.boss){if(this.bossDead)return;m.hp-=d;if(!cont&&Math.random()<.35)m.bug.hurt(T);if(m.hp<=0)this.bossDown(m);return;}m.hp-=d;m.aggro=4;if(!cont){m.flash=.15;if(m.bug)m.bug.hurt(T);}
     if(m.hp<=0){this.eat(m);}},
+  chestTick(dt){const p=player,k=this.scaleK();
+    if(this.boss){if(this.chest){sc().remove(this.chest.obj);this.chest=null;}return;}
+    if(!this.chest){this.chestT-=dt;if(this.chestT<=0&&TRO){const a=Math.random()*6.283,d=rand(12,22)*k;let x=p.pos.x+Math.cos(a)*d,z=p.pos.z+Math.sin(a)*d;const l=Math.hypot(x,z),lim=this.R*.92;if(l>lim){x*=lim/l;z*=lim/l;}
+      const r=rollChest(Math.min(12,this.lvl/4));this.chest=spawnChest(r,V(x,this.H(x,z),z),1.1*k);say('📦 A '+chestName(r)+' appeared nearby! Follow the light.',2600);}return;}
+    const c=this.chest;c.mixer&&c.mixer.update(dt);c.obj.rotation.y+=dt*.4;
+    if(Math.hypot(p.pos.x-c.obj.position.x,p.pos.z-c.obj.position.z)<p.radius+c.r+.5*k){sc().remove(c.obj);this.chest=null;this.chestT=rand(55,85);foundChest(c.rarity);ring(c.obj.position,new THREE.Color(E.RARITY[c.rarity].color).getHex(),3*k);burst(c.obj.position.clone().setYg(.6*k),0xffc83a,40);say('📦 '+chestName(c.rarity)+'! Open it in 🎒 Creatures',2400);}},
   eat(m){this.drop(m);this.eaten++;if(player.model.userData.eat)player.model.userData.eat(T);
     if(this.lvl>=45)BUGS.loadExtra('loki');
-    const gain=Math.pow(m.size,1.5)*.16/Math.sqrt(this.size)*(m.gold?3:1);const before=this.lvl;this.size=Math.min(MAXSIZE,this.size+gain*(m.alpha?2:1));this.ate[m.name]=(this.ate[m.name]||0)+1;this.lvl=levelOf(this.size);
+    const gain=Math.pow(m.size,1.5)*.16/Math.sqrt(this.size)*(m.gold?3:1)*(player.art==='lucky_clover'?1.2:1);const before=this.lvl;this.size=Math.min(MAXSIZE,this.size+gain*(m.alpha?2:1));this.ate[m.name]=(this.ate[m.name]||0)+1;this.lvl=levelOf(this.size);
     this.applySize(false);player.hp=Math.min(player.maxHp,player.hp+player.maxHp*.08+m.size*4);
     burst(m.pos.clone().setY(Math.max(.4,m.pos.y)),m.gold?0xffc83a:0xb8f24c,10+Math.min(30,m.size*6));
     if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);{const fresh=E.recordStat('world',this.lvl+1);if(fresh.length){(this.fresh||(this.fresh=[])).push(...fresh);setTimeout(()=>{if(mode===Grow&&state==='play')say('🔓 Unlocked: '+fresh.map(u=>u.name).join(', ')+'!',2600);},2000);}}{const newTitle=LEVELS[this.lvl][1]!==LEVELS[before][1];const nxt=this.unlocked<TIERS.length&&this.lvl+1===this.orbLevel();say(newTitle?`Level ${this.lvl+1}! You are now ${LEVELS[this.lvl][1]}!`:`Level ${this.lvl+1}!`+(nxt?' A power orb is coming...':''),1800);}if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();setTimeout(()=>{if(mode===Grow&&!this.boss)this.startBoss();},3800);}}
     else if(m.size>this.size*.6)say('Yum! '+m.name,700);},
   relation(m){if(m.boss)return 'danger';const r=m.size/this.size;return r<.8?'prey':r<=1.25?'equal':'danger';},
   update(dt){const p=player,s=this.size;this.time+=dt;
-    const moving=standardMove(p,dt,this.ctx,this.obs.filter(o=>o.r>p.radius*.6),this.R);followYaw(p,moving,dt);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
+    const moving=standardMove(p,dt,this.ctx,this.obs.filter(o=>o.r>p.radius*.6),this.R);followYaw(p,moving,dt);skillTick(p,dt,this.ctx);this.chestTick(dt);p.update(dt,T,Math.min(1,moving*1.2));
     if(p.hp<=0)return this.die();
     p.hp=Math.min(p.maxHp,p.hp+dt*p.maxHp*.012);
     this.buildQ=Math.max(0,this.buildQ-dt);
@@ -334,7 +362,7 @@ const Grow={name:'Open World',
     $('#hudSub').innerHTML=`<span class="grow"><i style="width:${s>=MAXSIZE?100:Math.min(100,(s-lo)/(hi-lo)*100)}%"></i></span><span class="lives">${'❤'.repeat(this.lives)}<span class="dim">${'❤'.repeat(3-this.lives)}</span></span>${this.orb?`<span class="orbT">🔮 ${Math.ceil(this.orb.t)}s</span>`:''}`;
     this.radar();
     hpBar(p.hp/p.maxHp,null);},
-  die(){const p=player;if(this.boss&&this.lives>1&&!this.bossDead){this.lives--;p.hp=p.maxHp;p.pos.set(0,0,this.bossLen*1.8);p.vel.set(0,0,0);p.knockV=null;p.inv=3;p.stun=0;p.pos.set(0,0,this.bossLen*1.25);ring(p.pos,0xffffff,this.bossLen);say(`Loki got you! ${this.lives} ${this.lives>1?'lives':'life'} left`,2200);return;}
+  die(){const p=player;if(p.art==='phoenix_ember'&&!this.phoenix&&!this.bossDead){this.phoenix=true;p.hp=Math.round(p.maxHp*.6);p.inv=3;p.stun=0;p.knockV=null;this.killer=null;ring(p.pos,0xff7a2a,4+this.size*2);burst(p.pos.clone().setYg(p.height*.6),0xff7a2a,50);say('🔥 Phoenix Ember! You rise again!',2400);return;}if(this.boss&&this.lives>1&&!this.bossDead){this.lives--;p.hp=p.maxHp;p.pos.set(0,0,this.bossLen*1.8);p.vel.set(0,0,0);p.knockV=null;p.inv=3;p.stun=0;p.pos.set(0,0,this.bossLen*1.25);ring(p.pos,0xffffff,this.bossLen);say(`Loki got you! ${this.lives} ${this.lives>1?'lives':'life'} left`,2200);return;}
     if(this.lives>1){this.lives--;const by=this.killer?this.killer.name:'a bigger creature';
       this.size=Math.max(.6,this.size*.8);this.lvl=levelOf(this.size);this.applySize(true);
       const a=Math.random()*6.28,d=Math.min(this.R-20,Math.hypot(p.pos.x,p.pos.z)+rand(-20,20));p.pos.set(Math.cos(a)*Math.max(0,d),0,Math.sin(a)*Math.max(0,d));p.vel.set(0,0,0);p.knockV=null;
@@ -429,7 +457,7 @@ const Hunt={name:'Bug Hunt',
     liftAll(H);bakeNow();
     for(let i=0;i<3;i++)this.spawnBeetle();
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);input.camYaw=0;camera.position.set(0,6,9);
-    this.ctx={targets:()=>this.enemies.filter(e=>e.alive),pull:(c,r)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<r)b.magnet=true;},
+    this.ctx={targets:()=>this.enemies.filter(e=>e.alive),pull:(c,r)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<r)b.magnet=true;},magnet:(c,dt)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<4.5)b.magnet=true;},
       blast:(c,range,kind,around)=>{for(const b of this.bugs){if(!b.alive)continue;const d=b.obj.position.clone().sub(c.pos);if(d.length()<range&&(around||d.setY(0).normalize().dot(c.facing)>.3))b.snap=true;}}};
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='hunt';say('Catch bugs! Bite the beetles!',2200);},
   spawnBeetle(){const [x,z]=this.free(1);const bb=BUGS.makeBug('beetle',1.35,['blue','purple','green','red'][Math.floor(Math.random()*4)]);const b=bb?bb.obj:beetle([0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a][Math.floor(Math.random()*4)]);b.position.set(x,0,z);sc().add(b);
@@ -472,7 +500,7 @@ const Hunt={name:'Bug Hunt',
     this.birds=this.birds.filter(b=>!b.done);
     chaseCam(p.pos,8.5,6,dt);followShadow(p.pos);
     $('#hudMain').innerHTML=`<b>${this.score}</b><small>points</small>`;$('#hudSub').innerHTML=`⏱ ${Math.ceil(this.time)}s`;$('#hudSub').classList.toggle('warn',this.time<10);},
-  end(){const s=this.score,b=load(BEST.hunt)||0,nb=s>b;if(nb)store(BEST.hunt,s);const fresh=E.recordStat('hunt',s);showResult(nb?'New high score!':'Time\u2019s up!',`<div class="big">${s}</div><p>points</p><p>Best: ${Math.max(s,b)}</p>`+unlockHtml(fresh));}
+  end(){const s=this.score,b=load(BEST.hunt)||0,nb=s>b;if(s>=450)foundChest('rare');else if(s>=250)foundChest('common');if(nb)store(BEST.hunt,s);const fresh=E.recordStat('hunt',s);showResult(nb?'New high score!':'Time\u2019s up!',`<div class="big">${s}</div><p>points</p><p>Best: ${Math.max(s,b)}</p>`+unlockHtml(fresh));}
 };
 
 /* ================= MODE: creature battles ================= */
@@ -513,10 +541,11 @@ const Battle={name:'Creature Battles',
     const sep=p.pos.clone().sub(o.pos).setY(0),sl=sep.length(),mn=p.radius+o.radius*.9;if(sl<mn&&sl>1e-4){sep.normalize().multiplyScalar((mn-sl)/2);p.pos.add(sep);o.pos.sub(sep);}
     this.cam(dt);hpBar(p.hp/p.maxHp,o.hp/o.maxHp);
     $('#hudMain').innerHTML=`<b>${this.wins[0]} - ${this.wins[1]}</b><small>round ${this.round}</small>`;$('#hudSub').innerHTML='';
+    if(!this.done&&p.hp<=0&&p.art==='phoenix_ember'&&!this.phoenix){this.phoenix=true;p.hp=Math.round(p.maxHp*.5);p.inv=2;burst(p.pos.clone().setYg(p.height*.6),0xff7a2a,50);say('🔥 Phoenix Ember! You rise again!',2000);}
     if(!this.done&&(p.hp<=0||o.hp<=0)){this.done=true;const youWon=o.hp<=0;this.wins[youWon?0:1]++;{const w=youWon?p:o,l=youWon?o:p;if(w.model.userData.happy)w.model.userData.happy(T);if(l.model.userData.hurt)l.model.userData.hurt(T);}say(youWon?'You win the round!':'Round lost!',1600);
       setTimeout(()=>{if(mode!==Battle||state!=='play')return;if(this.wins[0]>=2||this.wins[1]>=2)return this.finish();this.round++;this.startRound();},1800);}},
   cam(dt){const mid=player.pos.clone().lerp(this.opp.pos,.5);const sep=player.pos.distanceTo(this.opp.pos);chaseCam(mid,7+sep*.55,4.5+sep*.25,dt);followShadow(mid);},
-  finish(){const won=this.wins[0]>this.wins[1];let fresh=[];E.battleResult(won);if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);fresh=E.recordStat('wins',1,true);}
+  finish(){const won=this.wins[0]>this.wins[1];let fresh=[];E.battleResult(won);if(won){const r=Math.random();if(r<.15)foundChest('rare');else if(r<.55)foundChest('common');}if(won){const n=(load(BEST.battle)||0)+1;store(BEST.battle,n);fresh=E.recordStat('wins',1,true);}
     showResult(won?'Victory! 🏆':'Defeated!',`<div class="big">${this.wins[0]} - ${this.wins[1]}</div><p>vs ${esc(this.oppChar.name)} · ${E.SPECIES[this.oppChar.species].name}</p><p>Battles won: ${load(BEST.battle)||0}</p>`+unlockHtml(fresh));}
 };
 
@@ -537,9 +566,9 @@ async function startMode(key){
   $('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
   await nextFrame();await nextFrame();
   try{
-    clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;slowT=0;
+    clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;mode.found=[];mode.phoenix=false;slowT=0;
     $('#hudSub').classList.remove('warn');hpBar(1,null);mode.setup();setSkillButtons(player);
-    $('#hpMe .nm').textContent=char.name||E.SPECIES[char.species].name;
+    $('#hpMe .nm').innerHTML=esc(char.name||E.SPECIES[char.species].name)+(player.art?' <img class="artIc" alt="" src="'+E.artIcon(player.art)+'">':'');
     // let the graphics card prepare every material now (in parallel where the phone supports it), then draw once to warm up shadows
     if(renderer.compileAsync){try{await Promise.race([renderer.compileAsync(core.scene,camera),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
     await nextFrame();renderer.render(core.scene,camera);await nextFrame();
@@ -549,6 +578,8 @@ async function startMode(key){
 }
 function showResult(title,html){state='result';$('#resTitle').textContent=title;
   let a=null;try{a=E.afterGame();}catch(e){}
+  if(mode&&mode.found&&mode.found.length){html+=`<p class="featherNote" style="color:#7fd8ff">📦 Found: ${mode.found.map(chestName).join(', ')}. Open ${mode.found.length>1?'them':'it'} in 🎒 Creatures!</p>`;mode.found=[];}
+  try{const na=E.checkArtifactGoals();if(na.length)html+=na.map(k=>`<p class="featherNote">🎁 New artifact: <b>${E.ARTIFACTS[k].name}</b>!</p>`).join('');}catch(e){}
   if(a){if(a.fresh.length)html+=a.fresh.map(k=>`<p class="featherNote">🪶 Celestial Feather: <b>${E.FEATHERS[k].name}</b></p>`).join('')+`<p style="opacity:.85;font-size:13px">${a.count} of 5 feathers collected</p>`;
     if(a.eggNew)html+='<p class="featherNote">🥚 All 5 feathers! A <b>golden egg</b> appeared in 🎒 Creatures!</p>';
     else if(a.ready)html+='<p class="featherNote">🥚 Your golden egg is ready to hatch! Go to 🎒 Creatures.</p>';
@@ -598,7 +629,7 @@ addEventListener('creaturemodel',e=>{if(state==='menu'&&char&&char.species===e.d
 function featherPop(a){const el=document.createElement('div');el.className='featherPop';
   const k=a.fresh[a.fresh.length-1];el.innerHTML='<canvas class="popArt"></canvas>'+'<div class="fpTxt"><b>'+(a.eggNew?'The Golden Egg!':'Celestial Feather!')+'</b><span>'+(a.eggNew?'Something legendary is inside…':(E.FEATHERS[k].name+' · '+a.count+' of 5'))+'</span><small>Tap to continue</small></div>';
   document.body.appendChild(el);el.addEventListener('click',()=>el.remove());setTimeout(()=>el.classList.add('out'),5200);setTimeout(()=>el.remove(),5800);
-  import('./trophy.js?v=1').then(T=>{const v=T.viewTrophy(el.querySelector('canvas'),a.eggNew?'egg':k,{clip:a.eggNew?'idle':'collect',once:!a.eggNew,spin:.9,fill:1.15});v.ready.then(()=>{if(!a.eggNew)setTimeout(()=>v.play('idle'),800);});}).catch(()=>{});}
+  import('./trophy.js?v=2').then(T=>{const v=T.viewTrophy(el.querySelector('canvas'),a.eggNew?'egg':k,{clip:a.eggNew?'idle':'collect',once:!a.eggNew,spin:.9,fill:1.15});v.ready.then(()=>{if(!a.eggNew)setTimeout(()=>v.play('idle'),800);});}).catch(()=>{});}
 /* ================= creatures screen (the Lab, inside the game) ================= */
 function openLab(tab){
   if(state!=='menu'&&state!=='result')return;

@@ -125,6 +125,37 @@ export function recordStat(stat,value,add){const p=getProgress();const before=JS
   const fresh=[];for(const type in GOALS)for(const k in GOALS[type]){if(!itemUnlocked(type,k,before)&&itemUnlocked(type,k,p))fresh.push({type,key:k,name:LABELS[type](k)});}
   return fresh;}
 export function unlock(sp){if(sp==='loki')recordStat('boss',1);}
+/* ---------- artifacts and chests ---------- */
+export const RARITY={common:{name:'Common',color:'#5fd35f',dust:5,cost:30},rare:{name:'Rare',color:'#4aa8ff',dust:10,cost:60},epic:{name:'Epic',color:'#b06cff',dust:20,cost:120},legendary:{name:'Legendary',color:'#ffc83a',dust:40,cost:250}};
+export const ARTIFACTS={
+  lucky_clover:{name:'Lucky Clover',rarity:'common',desc:'+20% growth from every meal in Open World'},
+  swift_feather:{name:'Swift Feather',rarity:'common',desc:'+10% speed'},
+  shell_charm:{name:'Shell Charm',rarity:'common',desc:'Take 20% less damage'},
+  bug_magnet:{name:'Bug Magnet',rarity:'rare',desc:'Bugs and small prey drift towards you'},
+  sand_hourglass:{name:'Sand Hourglass',rarity:'rare',desc:'Skills recharge 25% faster'},
+  thunder_fang:{name:'Thunder Fang',rarity:'rare',desc:'Bites and attacks do 25% more damage'},
+  frost_crystal:{name:'Frost Crystal',rarity:'epic',desc:'Your bites freeze enemies for a moment'},
+  shadow_cloak:{name:'Shadow Cloak',rarity:'epic',desc:'Bigger creatures notice you much later'},
+  phoenix_ember:{name:'Phoenix Ember',rarity:'legendary',desc:'Once per game, come back to life'},
+  lokis_collar:{name:"Loki's Collar",rarity:'legendary',desc:'A big bark knocks nearby enemies away every few seconds',goal:{stat:'boss',v:1,text:'Beat Loki in Open World'}},
+  thorn_crown:{name:'Thorns Aura',rarity:'legendary',desc:'Golden thorns hurt any creature that comes close',goal:{stat:'wins',v:8,text:'Win 8 battles'}}};
+export function artIcon(k){return new URL('icons/art_'+k+'.webp',import.meta.url).href;}
+function artData(p){p.art=p.art||{};p.art.own=p.art.own||{};p.art.dust=p.art.dust||0;p.art.chests=p.art.chests||[];return p.art;}
+export function artState(){const p=getProgress();return JSON.parse(JSON.stringify(artData(p)));}
+export function ownsArtifact(k,p){p=p||getProgress();return !!(artData(p).own[k]);}
+export function addChest(rarity){const p=getProgress();const a=artData(p);a.chests.push(rarity);if(a.chests.length>30)a.chests.shift();saveProgress(p);}
+const DROPS={common:[['common',85],['rare',15]],rare:[['common',30],['rare',60],['epic',10]],epic:[['rare',40],['epic',60]],legendary:[['epic',60],['legendary',40]]};
+function pick(tbl){let r=Math.random()*tbl.reduce((s,x)=>s+x[1],0);for(const [k,w] of tbl){if((r-=w)<=0)return k;}return tbl[0][0];}
+const chestable=r=>Object.keys(ARTIFACTS).filter(k=>ARTIFACTS[k].rarity===r&&!ARTIFACTS[k].goal);
+// open the chest at index i: returns {chest,key,dup,dust}
+export function openChest(i){const p=getProgress();const a=artData(p);if(i<0||i>=a.chests.length)return null;const chest=a.chests.splice(i,1)[0];
+  const r=pick(DROPS[chest]);const list=chestable(r);const fresh=list.filter(k=>!a.own[k]);const pool=(fresh.length&&Math.random()<.7)?fresh:list;const key=pool[Math.floor(Math.random()*pool.length)];
+  const dup=!!a.own[key];a.own[key]=(a.own[key]||0)+1;const dust=dup?RARITY[r].dust:0;a.dust+=dust;saveProgress(p);return{chest,key,dup,dust};}
+export function buyArtifact(k){const p=getProgress();const a=artData(p);const A=ARTIFACTS[k];if(!A||A.goal||a.own[k])return false;const c=RARITY[A.rarity].cost;if(a.dust<c)return false;a.dust-=c;a.own[k]=1;saveProgress(p);return true;}
+// artifacts earned by goals: returns the keys that are new
+export function checkArtifactGoals(){const p=getProgress();const a=artData(p);const fresh=[];for(const k in ARTIFACTS){const g=ARTIFACTS[k].goal;if(g&&!a.own[k]&&(p.stats[g.stat]||0)>=g.v){a.own[k]=1;fresh.push(k);}}if(fresh.length)saveProgress(p);return fresh;}
+export function artHow(k){const A=ARTIFACTS[k];return A.goal?A.goal.text:(A.rarity==='legendary'?'Found in legendary chests':'Found in chests');}
+
 /* ---------- celestial feathers and the golden egg (the legendary Gryff) ---------- */
 export const FEATHERS={
   forest:{name:'Forest Feather',icon:'🌍',goal:'Beat Loki in Open World',test:p=>(p.stats.boss||0)>=1},
@@ -161,6 +192,7 @@ export function allowedCharacter(c){if(!c)return c;const S=SPECIES[c.species],p=
   for(const a in c.addons)if(c.addons[a]&&!((a==='frill'&&S.frill)||(a==='beard'&&S.beard))&&!itemUnlocked('addons',a,p))c.addons[a]=false;
   if(c.tail&&c.tail!=='none'&&!itemUnlocked('tails',c.tail,p))c.tail='none';
   if(c.skin&&!itemUnlocked('skins',c.skin,p))c.skin=defaultSkin(c.species);
+  if(c.artifact&&!ownsArtifact(c.artifact,p))c.artifact=null;
   c.skills=(c.skills||[]).filter(k=>itemUnlocked('skills',k,p));return c;}
 SPECIES.jerry={...SPECIES.redknee,name:'Jerry the Tarantula',blurb:'A fuzzy cartoon tarantula with big shiny eyes.',ownCoat:true,
   colors:{body:'#22253a',belly:'#141420',pattern:'#f08a24',eye:'#1a1a22',accent:'#f08a24'},pattern:'none'};
