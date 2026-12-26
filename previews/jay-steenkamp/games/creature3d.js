@@ -176,7 +176,7 @@ export function artIcon(k){const A=ARTIFACTS[k];if(A&&A.emoji){const c=ART_RGB[A
 function artData(p){p.art=p.art||{};p.art.own=p.art.own||{};p.art.dust=p.art.dust||0;p.art.chests=p.art.chests||[];return p.art;}
 export function artState(){const p=getProgress();return JSON.parse(JSON.stringify(artData(p)));}
 /* artifact levels: doubles make an artifact stronger. Copies owned -> level 1..5 */
-export const ART_LEVELS=[1,2,4,7,11];
+export const ART_LEVELS=[1,6,16,31,51];
 export function artMaxLevel(k){const A=ARTIFACTS[k];return A&&A.rarity==='mythic'?1:5;}
 export function artLevel(k,p){p=p||getProgress();const n=(artData(p).own[k])||0;if(!n)return 0;let lv=0;for(let i=0;i<ART_LEVELS.length;i++)if(n>=ART_LEVELS[i])lv=i+1;return Math.min(lv,artMaxLevel(k));}
 export function artNext(k,p){p=p||getProgress();const n=(artData(p).own[k])||0,lv=artLevel(k,p);if(!n||lv>=artMaxLevel(k))return null;return{have:n-ART_LEVELS[lv-1],need:ART_LEVELS[lv]-ART_LEVELS[lv-1],next:lv+1};}

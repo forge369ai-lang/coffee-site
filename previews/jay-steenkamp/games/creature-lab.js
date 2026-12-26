@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=48';
+import * as E from './creature3d.js?v=49';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -319,7 +319,7 @@ if(EMBED){
       const lvl=own&&mx>1?'<span class="alv">'+'★'.repeat(lv)+'<i>'+'★'.repeat(mx-lv)+'</i></span>'+(nx?'<span class="anext"><span><i style="width:'+Math.round(nx.have/nx.need*100)+'%"></i></span>'+nx.have+' / '+nx.need+' copies to Level '+nx.next+'</span>':'<span class="anext max">MAX LEVEL</span>'):'';
       return '<div class="artCard'+(own?'':' locked')+(on?' on':'')+'" style="--rc:'+R.color+'"><img alt="" src="'+E.artIcon(k)+'"><span class="rar">'+R.name+'</span><b>'+D.name+'</b>'+lvl+'<small>'+E.artDesc(k,lv)+'</small><em>'+(own?'Owned':'🔒 '+E.artHow(k))+'</em>'+act+'</div>';}).join('');
     artP.innerHTML='<div class="artHead"><h2>Artifacts</h2><div class="dustBox">✨ <b>'+A.dust+'</b> dust</div></div>'+
-      '<p class="note">'+(cur?'<b>'+esc(wn)+'</b> is wearing <b>'+E.ARTIFACTS[cur].name+'</b>.':'Tap <b>Wear it</b> to give an artifact to <b>'+esc(wn)+'</b> (your ⭐ creature). One at a time!')+' Chests turn up in Open World and Endless Runner, and as rewards for good games. Doubles level an artifact up to ★★★★★, then turn into dust. Beating a boss again levels up its artifact.</p>'+
+      '<p class="note">'+(cur?'<b>'+esc(wn)+'</b> is wearing <b>'+E.ARTIFACTS[cur].name+'</b>.':'Tap <b>Wear it</b> to give an artifact to <b>'+esc(wn)+'</b> (your ⭐ creature). One at a time!')+' Chests turn up in Open World and Endless Runner, and as rewards for good games. Collect doubles to level an artifact up to ★★★★★ (5 more for Level 2, 10 more for Level 3, then 15, then 20). Once maxed, doubles turn into dust. Beating a boss again levels up its artifact.</p>'+
       (cur?'<button type="button" class="artBtn" data-wear="">Take it off</button>':'')+
       (chests?'<h3 class="artSub">📦 Chests to open</h3><div class="chestRow">'+chests+'</div>':'')+
       '<h3 class="artSub">🎁 All artifacts <span>'+Object.keys(A.own).filter(k=>E.ARTIFACTS[k]).length+' / '+Object.keys(E.ARTIFACTS).length+'</span></h3><div class="artGrid">'+cards+'</div>';
