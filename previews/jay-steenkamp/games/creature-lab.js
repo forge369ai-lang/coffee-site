@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=39';
+import * as E from './creature3d.js?v=40';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -80,7 +80,7 @@ function buildSpecies(){
   setTimeout(next,60);
 }
 $('#species').addEventListener('click',e=>{const b=e.target.closest('.sp');if(!b)return;if(b.classList.contains('locked')){b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');toast(lockTip('species',b.dataset.sp));return;}
-  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Bolt|Gus|Ollie|Spike|Jerry|Snips|Gruff|Bao|Shellby|Chomper|Rocco|Gryff|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
+  const keep={name:(c.name&&!/^(Pip|Cam|Larry|Bolt|Gus|Ollie|Finn|Spike|Jerry|Snips|Gruff|Bao|Shellby|Chomper|Rocco|Gryff|Loki)$/i.test(c.name.trim()))?c.name:'',skills:c.skills,addons:c.addons,tail:c.tail};const sp=b.dataset.sp;
   c=E.defaultCharacter(sp);c.name=keep.name;c.skills=keep.skills;
   for(const k in keep.addons)if(keep.addons[k]&&k!=='frill'&&k!=='beard')c.addons[k]=true;
   if(E.hasTail(sp))c.tail=keep.tail;
