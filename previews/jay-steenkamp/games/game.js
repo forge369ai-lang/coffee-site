@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=40';
-import * as core from './game-core.js?v=40';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=41';
+import * as core from './game-core.js?v=41';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -171,7 +171,7 @@ const TIERS=[
   {key:'hopper',name:'Grasshoppers',band:[.3,1.05]},
   {key:'beetle',name:'Beetles',band:[.45,1.45]},
   {key:'spider',name:'Spiders and Scorpions',band:[.6,1.9],species:['jerry','snips']},
-  {key:'frog',name:'Frogs',band:[.7,2.2],species:['toonFrog']},
+  {key:'frog',name:'Frogs',band:[.7,2.2],species:['toonFrog','bunny']},
   {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon','gecko','spike']},
   {key:'snake',name:'Snakes',band:[1,3],species:['toonCobra']},
   {key:'giant',name:'Crocodiles',band:[1.3,3.4],species:['chomper']}];
