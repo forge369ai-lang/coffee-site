@@ -209,7 +209,7 @@ const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where e
 function wildCreature(sp){const c=E.defaultCharacter(sp);if(E.SKINS[sp]){const k=Object.keys(E.SKINS[sp]);c.skin=k[Math.floor(Math.random()*k.length)];}const pal=['#e63b2e','#f2c230','#7a4fd1','#3fc1d9','#46b84a','#141416','#f08a24'];if(Math.random()<.5)c.colors.accent=pal[Math.floor(Math.random()*pal.length)];['spikes','horns','wings'].forEach(a=>{if(Math.random()<.2)c.addons[a]=true;});c.skills=[];return c;}
 function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;return i;}
 /* a creature from the Lab acting as a world boss (same controls the Loki boss uses) */
-function creatureBoss(sp,L){const ch=E.defaultCharacter(sp);const model=E.build(ch);const sz=model.userData.size;const k=L/Math.max(sz.x,sz.z);model.scale.setScalar(k);model.rotation.y=Math.PI/2;
+function creatureBoss(sp,L){const ch=E.defaultCharacter(sp);const model=E.build(ch);const sz=model.userData.size;const k=L/Math.max(sz.x,sz.z);model.scale.setScalar(k);
   const obj=new THREE.Group();obj.add(model);obj.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});const u=model.userData;
   return{obj,play(n,t){if(n==='bark'){u.react&&u.react(t);}else if(n==='attack'){u.flick&&u.flick(t);}else if(n==='death'){u.die&&u.die(t);}},hurt(t){u.hurt&&u.hurt(t);},clip(r,t){return u.clip?u.clip(r,t):false;},
     update(dt,mv,t){u.setGait&&u.setGait(mv);u.update&&u.update(t);},setShadow(on){obj.traverse(o=>{if(o.isMesh)o.castShadow=on;});}};}
