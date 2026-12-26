@@ -167,14 +167,14 @@ export const ARTIFACTS={
   phoenix_ember:{name:'Phoenix Ember',rarity:'legendary',desc:'Once per game, come back to life'},
   lokis_collar:{name:"Loki's Collar",rarity:'legendary',desc:'A big bark knocks nearby enemies away every few seconds',goal:{stat:'boss',v:1,text:'Beat Loki in Open World'}},
   thorn_crown:{name:'Thorns Aura',rarity:'legendary',desc:'Golden thorns hurt any creature that comes close',goal:{stat:'wins',v:8,text:'Win 8 battles'}},
-  jungle_vine:{name:'Jungle Vine',rarity:'rare',emoji:'🌿',desc:'Slowly heal while you play'},
-  rhino_horn:{name:'Rhino Horn',rarity:'epic',emoji:'🦏',desc:'Bites hit 15% harder and knock enemies back'},
-  sun_stone:{name:'Sun Stone',rarity:'epic',emoji:'☀️',desc:'Every few seconds a burst of sunlight burns enemies around you'},
-  frost_fang:{name:'Frost Fang',rarity:'epic',emoji:'🧊',desc:'Bites do 20% more damage and freeze enemies for longer'},
-  ancient_shell:{name:'Ancient Shell',rarity:'legendary',emoji:'🐢',desc:'Take 40% less damage and never get knocked back',goal:{world:'amazon',text:'Beat Old Shellby in the Amazon'}},
-  phoenix_feather:{name:'Phoenix Feather',rarity:'legendary',emoji:'🪶',desc:'Skills recharge 40% faster. When your health gets low, burst into flames',goal:{world:'desert',text:'Beat Blaze in the Desert'}},
-  celestial_claw:{name:'Celestial Claw',rarity:'legendary',emoji:'✨',desc:'Every 5th bite is a star strike: triple damage and a stun',goal:{world:'ice',text:'Beat the Celestial Tigress'}},
-  mantis_crown:{name:'Mantis Crown',rarity:'mythic',emoji:'👑',desc:'Faster, stronger and tougher: +15% speed, +25% damage, 25% less damage taken',goal:{stat:'mantis',v:1,text:'Beat the Mantis King'}}};
+  jungle_vine:{name:'Jungle Vine',rarity:'rare',desc:'Slowly heal while you play'},
+  rhino_horn:{name:'Rhino Horn',rarity:'epic',desc:'Bites hit 15% harder and knock enemies back'},
+  sun_stone:{name:'Sun Stone',rarity:'epic',desc:'Every few seconds a burst of sunlight burns enemies around you'},
+  frost_fang:{name:'Frost Fang',rarity:'epic',desc:'Bites do 20% more damage and freeze enemies for longer'},
+  ancient_shell:{name:'Ancient Shell',rarity:'legendary',desc:'Take 40% less damage and never get knocked back',goal:{world:'amazon',text:'Beat Old Shellby in the Amazon'}},
+  phoenix_feather:{name:'Phoenix Feather',rarity:'legendary',desc:'Skills recharge 40% faster. When your health gets low, burst into flames',goal:{world:'desert',text:'Beat Blaze in the Desert'}},
+  celestial_claw:{name:'Celestial Claw',rarity:'legendary',desc:'Every 5th bite is a star strike: triple damage and a stun',goal:{world:'ice',text:'Beat the Celestial Tigress'}},
+  mantis_crown:{name:'Mantis Crown',rarity:'mythic',desc:'Faster, stronger and tougher: +15% speed, +25% damage, 25% less damage taken',goal:{stat:'mantis',v:1,text:'Beat the Mantis King'}}};
 const ART_RGB={common:['#5fd35f','#1e5a22'],rare:['#4aa8ff','#173a6a'],epic:['#b06cff','#3e1a6a'],legendary:['#ffc83a','#6a4410'],mythic:['#ff4fa0','#5a0e36']};
 // artifacts without painted icons yet get a stand-in: their emoji on a gem of their rarity colour
 export function artIcon(k){const A=ARTIFACTS[k];if(A&&A.emoji){const c=ART_RGB[A.rarity]||ART_RGB.common;
