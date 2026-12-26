@@ -108,9 +108,9 @@ export const GOALS={
 const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
 const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skins:k=>{const sp=skinOwner(k);return sp?SKINS[sp][k]+' skin for '+SPECIES[sp].name.split(' ')[0]:k;},skills:k=>SKILLS[k]&&SKILLS[k].name};
 export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
-  if(!p||p.v!==1){ // first time on this version: start everyone fresh
+  if(!p||p.v!==2){ // first time on this version: start everyone fresh (v2: fresh start on 26 Dec 2026)
     try{['jsgames.creatures','jsgames.activeCreature','jsgames.draft','jsgames.unlocks','jsgames.best.runner','jsgames.best.grow','jsgames.best.hunt','jsgames.best.battle'].forEach(k=>localStorage.removeItem(k));}catch(e){}
-    p={v:1,starter:null,stats:{world:0,runner:0,hunt:0,wins:0,boss:0}};try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
+    p={v:2,starter:null,stats:{world:0,runner:0,hunt:0,wins:0,boss:0}};try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
   p.stats=Object.assign({world:0,runner:0,hunt:0,wins:0,boss:0},p.stats||{});return p;}
 function saveProgress(p){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
 export function setStarter(sp){const p=getProgress();if(!p.starter){p.starter=sp;saveProgress(p);}}
