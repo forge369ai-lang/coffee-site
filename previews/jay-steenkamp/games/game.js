@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=43';
-import * as core from './game-core.js?v=43';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=44';
+import * as core from './game-core.js?v=44';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -172,7 +172,7 @@ const TIERS=[
   {key:'beetle',name:'Beetles',band:[.45,1.45]},
   {key:'spider',name:'Spiders and Scorpions',band:[.6,1.9],species:['jerry','snips']},
   {key:'frog',name:'Frogs',band:[.7,2.2],species:['toonFrog','bunny']},
-  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon','gecko','spike']},
+  {key:'lizard',name:'Lizards',band:[.85,2.6],species:['toonChameleon','gecko','spike','axolotl']},
   {key:'snake',name:'Snakes',band:[1,3],species:['toonCobra']},
   {key:'giant',name:'Crocodiles',band:[1.3,3.4],species:['chomper','rhino']}];
 const ORB_LEVELS=[3,8,14,21,29,38,48]; // the level (as shown on screen) where each next orb appears
