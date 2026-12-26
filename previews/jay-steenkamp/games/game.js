@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=52';
-import * as core from './game-core.js?v=52';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=53';
+import * as core from './game-core.js?v=53';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -211,13 +211,13 @@ function levelOf(s){let i=0;while(i<LEVELS.length-1&&s>=LEVELS[i+1][0])i++;retur
 /* a creature from the Lab acting as a world boss (same controls the Loki boss uses) */
 function creatureBoss(sp,L){const ch=E.defaultCharacter(sp);const model=E.build(ch);const sz=model.userData.size;const k=L/Math.max(sz.x,sz.z);model.scale.setScalar(k);model.rotation.y=Math.PI/2;
   const obj=new THREE.Group();obj.add(model);obj.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});const u=model.userData;
-  return{obj,play(n,t){if(n==='bark'){u.react&&u.react(t);}else if(n==='attack'){u.flick&&u.flick(t);}else if(n==='death'){u.die&&u.die(t);}},hurt(t){u.hurt&&u.hurt(t);},
+  return{obj,play(n,t){if(n==='bark'){u.react&&u.react(t);}else if(n==='attack'){u.flick&&u.flick(t);}else if(n==='death'){u.die&&u.die(t);}},hurt(t){u.hurt&&u.hurt(t);},clip(r,t){return u.clip?u.clip(r,t):false;},
     update(dt,mv,t){u.setGait&&u.setGait(mv);u.update&&u.update(t);},setShadow(on){obj.traverse(o=>{if(o.isMesh)o.castShadow=on;});}};}
 function starsHtml(wr){if(!wr)return '';const st=wr.stars.map((s,i)=>`<span class="st${s?' on':''}" title="${['Beat the boss','Never lost a life','Under 10 minutes'][i]}">★</span>`).join('');
   return `<p class="starRow">${st}</p><p style="font-size:13px;opacity:.85">★ Beat the boss · ★ Never lost a life · ★ Under 10 minutes${wr.newStars?` · <b style="color:#ffd447">+${wr.newStars} new star${wr.newStars>1?'s':''}!</b>`:''}</p>${wr.openedWorld?`<p class="featherNote">${wr.openedWorld.icon} New world unlocked: <b>${wr.openedWorld.name}</b>!</p>`:''}`;}
 const Grow={name:'Open World',worldKey:'forest',
-  get W(){return E.WORLDS.find(w=>w.key===this.worldKey)||E.WORLDS[0];},
-  setup(){const W=this.W;core.env.setFlavor(W.key);newScene(W.sky);const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
+  get W(){if(this.worldKey==='throne')return E.MAIN_BOSS;return E.WORLDS.find(w=>w.key===this.worldKey)||E.WORLDS[0];},
+  setup(){const W=this.W;core.env.setFlavor(W.flavor||W.key);newScene(W.sky);const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
     const H=this.H=core.env.worldHeight(R);core.setGround(H);{const tm=core.env.terrain(R+170,H,{hscale:6,rings:core.isLowPower?80:110,segs:core.isLowPower?150:200});const F=core.env.flavor();
       if(F.ground)tm.material.color.set(F.ground);if(F.dirt&&core.env.NATEX.dirt)tm.material.map=core.env.NATEX.dirt;if(F.snow)tm.material.map=core.env.snowTexture();tm.material.needsUpdate=true;sc().add(tm);}this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
     this.size=.6;this.lvl=0;this.legend=false;this.fresh=[];this.boss=false;this.bossDead=false;this.bossM=null;
@@ -267,6 +267,7 @@ const Grow={name:'Open World',worldKey:'forest',
     addLife({butterflies:16,birds:7,motes:70,height:H},()=>[player.pos,this.size]);
     landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='world';
     for(let i=0;i<40;i++)this.spawn(true);
+    if(W.main){this.size=39.9;this.lvl=59;this.applySize&&this.applySize(true);setTimeout(()=>{if(mode===Grow&&state==='play'&&!this.boss)this.startBoss();},2500);say('👑 The Mantis King awaits. Good luck!',2500);return;}
     say(W.key==='forest'?'Eat the flies to grow! Reach level 3 for a power orb.':W.icon+' '+W.name+': grow to level 60 to face '+W.bossName+'!',2800);},
   scaleK(){return this.size;},
   // build the wild creatures of a tier once and reuse them
@@ -472,6 +473,7 @@ const Grow={name:'Open World',worldKey:'forest',
     if(m.wind>0){m.wind-=dt;if(m.wind<=0){m.charge=1.1;}}
     else if(m.charge>0){m.charge-=dt;v=m.chargeDir.clone().multiplyScalar(spd*2.6);if(dist<reach&&m.cd<=0){m.cd=1;this.bossHurt(.16,d);}}
     else if(m.stunT>0){}
+    else if(this.W.main&&this.mantisTick(m,dt,d,dist,reach,ph,spd)){}
     else{
       if(dist>reach*.85)v=d.clone().normalize().multiplyScalar(spd);
       if(dist<reach&&m.cd<=0){m.cd=ph===3?1.1:1.5;m.warnT=.5;m.warnR=reach*1.15;b.play('attack',T);setTimeout(()=>{if(this.bossM===m&&!this.bossDead){const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<reach*1.15)this.bossHurt(.12,dd);}},450);}
@@ -481,10 +483,25 @@ const Grow={name:'Open World',worldKey:'forest',
     let df=m.face-m.obj.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));m.obj.rotation.y+=df*Math.min(1,dt*6);
     const l=Math.hypot(m.pos.x,m.pos.z);if(l>this.R-L*.6){m.pos.x*=(this.R-L*.6)/l;m.pos.z*=(this.R-L*.6)/l;}
     m.pos.y=this.H(m.pos.x,m.pos.z);b.update(dt,Math.min(1,v.length()/Math.max(.01,spd)),T);
-    const w=this.bossWarn;if(w){m.warnT=Math.max(0,(m.warnT||0)-dt);const on=m.warnT>0||m.wind>0;w.position.set(m.pos.x,m.pos.y+.2,m.pos.z);const R=m.wind>0?m.radius*1.6:(m.warnR||reach);w.scale.setScalar(R);w.material.opacity=on?(.45+.4*Math.sin(T*30)):0;}
+    const w=this.bossWarn;if(w){m.warnT=Math.max(0,(m.warnT||0)-dt);const on=m.warnT>0||m.wind>0;const wp=m.leap?m.leap.to:m.pos;w.position.set(wp.x,this.H(wp.x,wp.z)+.2,wp.z);const R=m.wind>0?m.radius*1.6:(m.warnR||reach);w.scale.setScalar(R);w.material.opacity=on?(.45+.4*Math.sin(T*30)):0;}
     // you can't walk through Loki
     if(dist<m.radius+p.radius*.6&&dist>.01){p.pos.addScaledVector(d.clone().normalize(),(m.radius+p.radius*.6-dist));}
     const bar=$('#bossBar i');if(bar)bar.style.width=Math.max(0,frac*100)+'%';const bt=$('#bossBar .hpTxt');if(bt)bt.textContent=Math.max(0,Math.ceil(frac*100))+'%';},
+  /* the Mantis King's own moves: slash combo up close, a leap strike, and blades that burst from the ground */
+  mantisTick(m,dt,d,dist,reach,ph,spd){const b=m.bug,L=this.bossLen,p=player;m.leapT=(m.leapT==null?6:m.leapT)-dt;m.sumT=(m.sumT==null?9:m.sumT)-dt;
+    if(m.leap){const lp=m.leap;lp.t+=dt;const k=Math.min(1,Math.max(0,(lp.t-.35)/1.05));m.pos.x=lp.from.x+(lp.to.x-lp.from.x)*k;m.pos.z=lp.from.z+(lp.to.z-lp.from.z)*k;
+      if(k>=1&&!lp.hit){lp.hit=true;ring(lp.to,0x7ad850,L*.9);ring(lp.to,0xffc83a,L*.6);burst(lp.to.clone().setYg(1),0x9ae070,40);const dd=p.pos.clone().sub(m.pos).setY(0);if(dd.length()<L*.9&&p.onGround)this.bossHurt(.15,dd,1.8);}
+      if(lp.t>1.9)m.leap=null;return true;}
+    if(m.busy>0){m.busy-=dt;return true;}
+    if(ph>=2&&m.leapT<=0&&dist>reach){m.leapT=ph===3?6:8;const to=p.pos.clone();to.y=0;m.leap={from:m.pos.clone(),to,t:0};m.warnT=1.4;m.warnR=L*.9;
+      if(this.bossWarn){m.warnAt=to;}b.clip('leap',T)||b.play('attack',T);say('The Mantis King leaps! Jump or run!',1100);return true;}
+    if(m.sumT<=0){m.sumT=ph===3?8:11;m.busy=1.2;b.clip('summon',T)||b.play('bark',T);say('Blades from the ground! Move!',1100);const n=ph===3?5:3;
+      for(let i=0;i<n;i++){const a=Math.random()*6.28,r=i===0?0:rand(2,6)*this.size*.35;const at=p.pos.clone().add(V(Math.cos(a)*r,0,Math.sin(a)*r));at.y=this.H(at.x,at.z);const R=Math.max(2.5,this.size*.55);
+        const w=new THREE.Mesh(new THREE.RingGeometry(.8,1,40),new THREE.MeshBasicMaterial({color:0x7ad850,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));w.rotation.x=-Math.PI/2;w.position.copy(at).setYg(.25);w.scale.setScalar(R);sc().add(w);
+        setTimeout(()=>{sc().remove(w);if(mode!==Grow||this.bossDead)return;ring(at,0x9ae070,R*1.2);burst(at.clone().setYg(R*.4),0xd8f0a0,26);if(player.pos.clone().sub(at).setY(0).length()<R)this.bossHurt(.09,player.pos.clone().sub(at),1.2);},1000+i*120);}return true;}
+    if(dist<reach&&m.cd<=0&&Math.random()<.6){m.cd=ph===3?1.6:2.2;m.busy=1.5;m.warnT=1.4;m.warnR=reach*1.2;b.clip('slash',T)||b.play('attack',T);
+      [.27,.8,1.33].forEach((tm,i)=>setTimeout(()=>{if(this.bossM!==m||this.bossDead)return;const dd=player.pos.clone().sub(m.pos).setY(0);if(dd.length()<reach*1.2)this.bossHurt(i===2?.09:.06,dd);},tm*1000));return true;}
+    return false;},
   bossHurt(f,dir,kb){const p=player;const dmg=p.damage(p.maxHp*f/Math.max(.2,p.defMul||1),this.bossM);if(dmg){p.knockV=dir.clone().normalize().multiplyScalar((6+this.size*.35)*(kb||1));if(p.hp<=0){this.killer=this.bossM;this.die();}}},
   bossDown(m){this.bossDead=true;if(this.bossWarn)this.bossWarn.visible=false;m.bug.play('death',T);say('🎉 You beat '+m.name.toUpperCase()+'!',3000);const bar=$('#bossBar');
     for(let i=0;i<8;i++)setTimeout(()=>{if(mode!==Grow)return;ring(m.pos,[0xffc83a,0xb8f24c,0xff7a5a,0x7ad8ff][i%4],this.bossLen*(.6+i*.25));burst(m.pos.clone().setYg(this.bossLen*.4),[0xffc83a,0xb8f24c,0xff7a5a][i%3],50);},i*280);
@@ -492,7 +509,9 @@ const Grow={name:'Open World',worldKey:'forest',
     setTimeout(()=>{if(mode!==Grow||state!=='play')return;if(bar)bar.hidden=true;this.bossWin();},4200);},
   bossWin(){const W=this.W;if(W.key!=='forest')return this.worldWin();store(BEST.world,40);const first=!E.isUnlocked('loki');E.recordStat('boss',1);const wr=E.recordWorldWin('forest',char.species,{flawless:this.lives===3&&!this.phoenix,fast:this.time<600});const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
     showResult('You beat Loki! 🐶👑',`<div class="big">Level 60</div><p>Ultimate Forest King · ate ${this.eaten} things</p><div class="atelist">${top}</div><p>Loki says: good game, woof!</p><p class="unlockNote">🔓 ${first?'You unlocked LOKI! Find him in 🎒 Creatures.':'Loki is already on your team.'}</p>${starsHtml(wr)}`);},
-  worldWin(){const W=this.W;const wr=E.recordWorldWin(W.key,char.species,{flawless:this.lives===3&&!this.phoenix,fast:this.time<600});const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
+  mainWin(){E.recordStat('mantis',1);const p=E.getProgress();const first=(p.stats.mantis||0)<=1;
+    showResult('You beat the MANTIS KING! 👑🏆',`<div class="big">Champion</div><p>${esc(char.name||E.SPECIES[char.species].name)} is the ruler of all the worlds!</p>${first?'<p class="unlockNote">👑 You won the Mantis Crown, the only Mythic artifact!</p>':'<p>Beaten again. A true champion!</p>'}`);},
+  worldWin(){const W=this.W;if(W.main)return this.mainWin();const wr=E.recordWorldWin(W.key,char.species,{flawless:this.lives===3&&!this.phoenix,fast:this.time<600});const top=Object.entries(this.ate).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([n,c])=>`<span>${esc(n)} ×${c}</span>`).join('');
     showResult(`You beat ${W.bossName}! ${W.icon}👑`,`<div class="big">${W.name}</div><p>Level 60 · ate ${this.eaten} things</p><div class="atelist">${top}</div>${wr.bossJoined?`<p class="unlockNote">🔓 ${E.SPECIES[wr.bossJoined].name} joined your team!</p>`:''}${starsHtml(wr)}`);},
   lose(){const bar=$('#bossBar');if(bar)bar.hidden=true;const s=this.size,b=load(BEST.world)||0,nb=s>b;if(nb)store(BEST.world,+s.toFixed(1));
     const by=this.killer?'Eaten by a '+this.killer.name:'A bigger creature got you';
@@ -665,6 +684,7 @@ function openWorlds(){if(!char){openLab('edit');return;}const ov=$('#worlds');co
       <em>${soon?'Coming soon':open?(beat?'Beaten ✓ · play again':'Play'):'🔒 Beat '+E.WORLDS[i-1].bossName+' to unlock'}</em></button>`;}).join('');
   $('#worldsSub').textContent=`Stars for ${char.name||E.SPECIES[char.species].name}: ${E.WORLDS.reduce((a,w)=>a+E.worldStars(char.species,w.key,p).filter(Boolean).length,0)} / ${E.WORLDS.length*3}`;
   ov.hidden=false;}
+document.addEventListener('click',e=>{if(e.target.closest('#mainBoss')){if(!char){openLab('edit');return;}Grow.worldKey='throne';startMode('world');return;}});
 document.addEventListener('click',e=>{const c=e.target.closest('.wcard');if(c){if(c.classList.contains('locked')){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return;}$('#worlds').hidden=true;Grow.worldKey=c.dataset.w;startMode('world');return;}
   if(e.target.closest('#worldsClose')||e.target.id==='worlds')$('#worlds').hidden=true;});
 addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='paused';$('#pause').hidden=false;}});
@@ -681,6 +701,7 @@ function renderMenu(){
    ${list.length>1?'<label class="pick">Play as <select id="pickC">'+list.map((x,i)=>`<option value="${i}" ${x.id===char.id?'selected':''}>${esc(x.name||E.SPECIES[x.species].name)}</option>`).join('')+'</select></label>':''}`;
   const sel=$('#pickC');if(sel)sel.addEventListener('change',()=>{char=list[+sel.value];store(E.ACTIVE_KEY,char);renderMenu();showcase();});
   const b=k=>load(BEST[k]);
+  {const mb=$('#mainBoss');if(mb)mb.hidden=!E.allWorldsBeaten();}
   $('#best-runner').textContent=b('runner')?'Best: '+b('runner'):'';$('#best-world').textContent=b('world')?'Biggest: '+b('world'):'';
   $('#best-hunt').textContent=b('hunt')?'Best: '+b('hunt'):'';$('#best-battle').textContent=b('battle')?'Wins: '+b('battle'):'';
 }

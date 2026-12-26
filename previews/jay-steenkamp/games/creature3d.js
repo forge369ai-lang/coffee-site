@@ -124,6 +124,7 @@ function wdata(p){p.worlds=p.worlds||{};p.worlds.beaten=p.worlds.beaten||{};p.wo
 export function worldBeaten(k,p){p=p||getProgress();if(k==='forest'&&(p.stats.boss||0)>=1)return true;return !!(p.worlds&&p.worlds.beaten&&p.worlds.beaten[k]);}
 export function worldOpen(i,p){p=p||getProgress();if(typeof i==='string')i=WORLDS.findIndex(w=>w.key===i);if(i<=0)return true;return worldBeaten(WORLDS[i-1].key,p);}
 export function worldStars(sp,k,p){p=p||getProgress();const st=p.worlds&&p.worlds.stars&&p.worlds.stars[sp]&&p.worlds.stars[sp][k];return st?st.slice():[false,false,false];}
+export const MAIN_BOSS={key:'throne',name:'Mantis Throne',icon:'👑',boss:'mantis',bossName:'Mantis King',bossTitle:'Ruler of All Bugs',sky:'dusk',flavor:'amazon',hp:3,spd:1.15,shout:'KNEEL!',main:true};
 export function allWorldsBeaten(p){p=p||getProgress();return WORLDS.every(w=>worldBeaten(w.key,p));}
 // a boss was beaten: returns what's new so the results screen can celebrate it
 export function recordWorldWin(k,sp,o){const p=getProgress();const W=wdata(p);const wasBeaten=worldBeaten(k,p);const i=WORLDS.findIndex(w=>w.key===k);
@@ -254,6 +255,8 @@ SPECIES.turtle={...SPECIES.croc,name:'Shellby the Turtle',blurb:'A spiky shell, 
   colors:{body:'#7fb05a',belly:'#d8c8a0',pattern:'#3f7a3a',eye:'#c08a2a',accent:'#e0c8a0'},pattern:'none'};
 SPECIES.tigress={...SPECIES.tokay,name:'Celestial Tigress',blurb:'Legendary! Queen of the Ice world, with stripes full of stars.',locked:true,legendary:true,ownCoat:true,
   colors:{body:'#eef2f8',belly:'#ffffff',pattern:'#2a4a9a',eye:'#3ad0e0',accent:'#f0b8c8'},pattern:'none'};
+SPECIES.mantis={...SPECIES.tokay,name:'Mantis King',blurb:'Ruler of all bugs. The final boss.',locked:true,legendary:true,ownCoat:true,boss:true,
+  colors:{body:'#5ac85a',belly:'#d8e8a0',pattern:'#1f4a3a',eye:'#e0602a',accent:'#e8a83a'},pattern:'none'};
 SPECIES.fox={...SPECIES.tokay,name:'Finn the Fox',blurb:'Huge ears hear everything. Watch out for the sneaky pounce!',ownCoat:true,
   colors:{body:'#f0b884',belly:'#f4ece0',pattern:'#c88a5a',eye:'#c0702a',accent:'#e08a7a'},pattern:'none'};
 SPECIES.phoenix={...SPECIES.bearded,name:'Blaze the Phoenix',blurb:'Born from fire, with blazing wings and a burst of flame.',ownCoat:true,ownWings:true,beard:false,frill:false,tail:false,
@@ -896,7 +899,7 @@ function addMotion(root,U){
    Colours are repainted per creature from a mask texture (R belly, G pattern, B scale shading, A per-scale tint). */
 const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 // evens out how big each creature looks next to the others (their models came from different starting sizes)
-export const GAME_SCALE={tigress:1.1,phoenix:1.25,fox:.9,turtle:1.1,panda:.85,goat:.9,axolotl:1.45,rhino:1.15,bunny:.72,toonCobra:1.8,toonChameleon:1.4,toonFrog:.8,gecko:1.5,spike:1.5,jerry:1,snips:.95,chomper:1.45,gryff:1.2,loki:1};
+export const GAME_SCALE={mantis:1.2,tigress:1.1,phoenix:1.25,fox:.9,turtle:1.1,panda:.85,goat:.9,axolotl:1.45,rhino:1.15,bunny:.72,toonCobra:1.8,toonChameleon:1.4,toonFrog:.8,gecko:1.5,spike:1.5,jerry:1,snips:.95,chomper:1.45,gryff:1.2,loki:1};
 const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
@@ -911,6 +914,7 @@ const MODEL_FILES={
   panda:{glb:'models/panda.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'roll',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',idle2:'bamboo_munch',dash:'roll'}},
   turtle:{glb:'models/turtle.glb?v=1',fit:'length',skins:true,tint:{Shell:1.45},clips:{idle:'idle',move:'move',flick:'attack',react:'shell_hide',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'shell_spin',swipe:'shell_spin'}},
   tigress:{glb:'models/tigress.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'roar',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'pounce',swipe:'star_strike'}},
+  mantis:{glb:'models/mantis.glb?v=1',fit:'length',limbX:/^(Antenna|Wing|Shoulder|Sickle|Hook)/,clips:{idle:'idle',move:'move',flick:'attack',react:'roar',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',slash:'slash_combo',leap:'leap_strike',summon:'summon',stagger:'stagger'}},
   fox:{glb:'models/fox.glb?v=1',fit:'length',skins:true,limbX:/^Ear/,clips:{idle:'idle',move:'move',flick:'attack',react:'pounce',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',dash:'pounce'}},
   phoenix:{glb:'models/phoenix.glb?v=1',fit:'forward',skins:true,alt:{aureate:'phoenixAureate'},limbX:/^(Wing|Wrist|Crest|FireBurst)/,clips:{idle:'idle',move:'move',flick:'attack',react:'fire_burst',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',glide:'fly'}},
   phoenixAureate:{glb:'models/phoenix_aureate.glb?v=1',fit:'forward',skins:true,limbX:/^(Wing|Wrist|Crest|FireBurst)/,clips:{idle:'idle',move:'move',flick:'attack',react:'fire_burst',die:'death',hurt:'hurt',eat:'eat',happy:'happy',jump:'jump',glide:'fly'}},
@@ -1194,6 +1198,7 @@ function buildModel(c){
     dash(t){if(act.dash)play('dash',t);},
     glide(t){if(act.glide)play('glide',t);},
     swipe(t){if(act.swipe){play('swipe',t);return true;}return false;},
+    clip(r,t){if(act[r]){play(r,t);if(r!=='stagger')mood('angry',1,t);return true;}return false;},
     setMoving(v){moving=v;},
     setGait(v){gait=v;},
     react(t){play('react',t);mood('angry',1.2,t);if(anim.wing)anim.wing.burst=t;},
