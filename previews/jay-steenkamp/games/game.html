@@ -86,7 +86,7 @@ body[data-mode=world] #radar{display:block}
 #hudSub .orbT{display:block;font-size:13px;font-weight:700;color:#d8b0ff;text-shadow:0 0 8px #9a4dff}
 #hudSub .lives{display:block;text-align:center;font-size:13px;letter-spacing:1px;color:#ff8a7a}#hudSub .lives .dim{opacity:.25}
 .atelist{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}.atelist span{background:#1a3324;border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:13px;color:var(--ink)}
-#say{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font-family:Bungee,sans-serif;font-size:clamp(20px,4vw,32px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:.25s;white-space:normal;width:max-content;max-width:min(92vw,760px);text-align:center;line-height:1.15}
+#say{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);font-family:Bungee,sans-serif;font-size:clamp(14px,2.2vw,20px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5);opacity:0;transition:.25s;white-space:normal;width:max-content;max-width:min(92vw,760px);text-align:center;line-height:1.15}
 #say.show{opacity:1;transform:translate(-50%,0)}
 body.nv #game{filter:saturate(.6) hue-rotate(40deg) brightness(1.15)}
 
@@ -114,7 +114,8 @@ body:not(.touch) .ctrls{justify-content:flex-end}
 body.touch[data-mode=runner] .bitebtn{display:none}
 
 /* overlays */
-.overlay{position:fixed;inset:0;background:rgba(6,14,9,.7);display:grid;place-items:center;padding:20px;backdrop-filter:blur(3px)}
+.overlay{position:fixed;inset:0;background:rgba(6,14,9,.7);display:flex;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));backdrop-filter:blur(3px)}
+.overlay>.card{margin:auto}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px 24px;text-align:center;max-width:420px;width:100%}
 .card h2{color:var(--lime);font-size:28px;margin:0 0 6px}.card .big{font-family:Bungee,sans-serif;font-size:56px;color:var(--amber);line-height:1}
 .card p{color:var(--mute);margin:6px 0}
@@ -133,8 +134,12 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 .featherPop .fpTxt{display:flex;flex-direction:column;gap:4px;color:#fff}.featherPop b{font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(24px,5vw,40px);color:#ffd447;text-shadow:0 3px 0 #6b4300}
 .featherPop span{font-weight:900;font-size:18px}.featherPop small{opacity:.7;font-weight:700}
 @keyframes fpIn{from{opacity:0}}@keyframes fpFall{0%{transform:translateY(-60vh) rotate(-40deg);opacity:0}60%{opacity:1}100%{transform:none}}@keyframes fpSway{50%{transform:rotate(8deg) translateY(-6px)}}
-@media (max-height:520px){.featherPop .popArt{width:150px;height:190px}}
+@media (max-height:520px){.featherPop .popArt{width:150px;height:170px}.featherPop b{font-size:24px}.featherPop span{font-size:15px}}
 .artIc{width:18px;height:18px;vertical-align:-4px;filter:drop-shadow(0 0 4px rgba(255,212,71,.8))}
+#say{max-width:min(70vw,560px)}
+@media (max-height:520px){#say{font-size:15px;top:24%}
+  .card{padding:14px 18px;max-width:560px;border-radius:18px}.card h2{font-size:21px;margin:0 0 2px}.card .big{font-size:38px}.card p{margin:4px 0;font-size:14px}
+  .card .acts{margin-top:10px}.card button{padding:10px}.featherNote{margin:4px 0 0;font-size:14px}.atelist span{font-size:12px;padding:3px 8px}}
 </style>
 </head>
 <body>
@@ -184,7 +189,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=43"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=44"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>
