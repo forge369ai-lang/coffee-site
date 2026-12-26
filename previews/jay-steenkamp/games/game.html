@@ -177,6 +177,17 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 .mbStages{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.mbS{padding:5px 10px;border-radius:999px;font-weight:900;font-size:12.5px;cursor:pointer;border:1.5px solid}
 .mbS.s1{background:#1f5a2e;border-color:#7ad850}.mbS.s2{background:#5a1f6a;border-color:#e88ae8}.mbS.s3{background:#3a0e0a;border-color:#ff4a3a}.mbS:hover{transform:scale(1.05)}
 @keyframes mbPulse{50%{box-shadow:0 0 18px 4px rgba(255,200,58,.45)}}
+#cards{background:radial-gradient(circle at 50% 40%,rgba(40,24,6,.55),rgba(6,10,8,.82));z-index:40}
+.cardsBox{margin:auto;max-width:860px;width:100%;text-align:center}.cardTitle{font-family:Bungee,sans-serif;font-weight:400;color:#ffd447;font-size:clamp(22px,4vw,34px);margin:0 0 14px;text-shadow:0 3px 0 #6a3a08}.cardTitle small{display:block;font-family:Nunito,sans-serif;font-weight:900;font-size:15px;color:#fff;text-shadow:none}
+.cardRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 12px 14px;border-radius:20px;border:3px solid var(--tc);color:#fff;font:inherit;cursor:pointer;background:linear-gradient(170deg,color-mix(in srgb,var(--tc) 30%,#14241a),#0c1a12);box-shadow:0 10px 30px -12px var(--tc);animation:tcIn .35s backwards;transition:transform .12s}
+.tcard:nth-child(2){animation-delay:.08s}.tcard:nth-child(3){animation-delay:.16s}.tcard:hover{transform:translateY(-6px) scale(1.03)}
+.tcard.pw{--tc:#ff9a3a}.tcard.bo{--tc:#4ab8ff}.tcI{font-size:46px;line-height:1.1}.tcard b{font-family:Bungee,sans-serif;font-weight:400;font-size:18px}.tcL{font-size:12px;font-weight:900;background:var(--tc);color:#13200f;border-radius:999px;padding:2px 10px}
+.tcard small{font-size:13px;font-weight:700;color:#d8e8d8;line-height:1.3}.tcT{margin-top:auto;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--tc)}.tcN{position:absolute;left:10px;top:8px;font-size:12px;font-weight:900;opacity:.6}
+@keyframes tcIn{from{opacity:0;transform:translateY(30px) scale(.9)}}
+#pwBar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;justify-content:center;max-width:220px}#pwBar span{position:relative;background:rgba(10,24,15,.72);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:2px 5px;font-size:15px}#pwBar i{font-style:normal;font-size:10px;font-weight:900;color:#ffd447;margin-left:1px}
+@media (max-width:560px){.cardRow{grid-template-columns:1fr}.tcard{flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px}.tcI{font-size:32px}.tcard small{flex-basis:100%}.tcT{margin:0 0 0 auto}}
+@media (max-height:480px){.tcI{font-size:30px}.tcard{padding:10px}.cardTitle{margin-bottom:8px}}
 </style>
 </head>
 <body>
@@ -209,7 +220,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <section id="hud">
   <div class="top">
     <div class="bars"><div class="hp" id="hpMe"><span class="nm">You</span><div class="bar"><i></i></div></div><div class="hp" id="hpOpp" hidden><span class="nm" id="oppName">Wild creature</span><div class="bar"><i></i></div></div></div>
-    <div><div class="score" id="hudMain"></div><div id="hudSub"></div></div>
+    <div><div class="score" id="hudMain"></div><div id="hudSub"></div><div id="pwBar" hidden></div></div>
     <button id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
   <canvas id="radar" width="132" height="132" aria-label="Radar"></canvas>
@@ -229,11 +240,12 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 </section>
 
 <div id="labWrap" hidden><iframe id="labFrame" title="My creatures, collection and editor"></iframe></div>
+<div class="overlay" id="cards" hidden><div class="cardsBox"><h2 class="cardTitle"></h2><div class="cardRow"></div></div></div>
 <div class="overlay" id="worlds" hidden><div class="card wpick"><h2>Choose a world</h2><p id="worldsSub"></p><div class="wgrid"></div><button type="button" class="btn ghost" id="worldsClose">Back</button></div></div>
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=69"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=70"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>
