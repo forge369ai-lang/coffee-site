@@ -88,7 +88,7 @@ SPECIES.toonChameleon={...SPECIES.chameleon,name:'Cam the Chameleon',blurb:'A fr
 SPECIES.toonFrog={...SPECIES.treefrog,name:'Larry the Frog',blurb:'A happy cartoon frog with a big croak.',toon:true,
   colors:{body:'#a6cf2e',belly:'#f5f2d0',pattern:'#1f6b2a',eye:'#c07a14',accent:'#d8e85a'},pattern:'none'};
 // Loki the Boston Terrier: the Open World's main boss, unlocked as a character by beating him. He keeps his own tuxedo coat.
-SPECIES.loki={...SPECIES.bearded,name:'Loki',blurb:'The Boston Terrier boss. You beat him, now he is on your team!',locked:true,ownCoat:true,
+SPECIES.loki={...SPECIES.bearded,name:'Loki',blurb:'The Boston Terrier boss. You beat him, now he is on your team!',locked:true,ownCoat:true,beard:false,frill:false,
   colors:{body:'#25262e',belly:'#f4f2ee',pattern:'#25262e',eye:'#7a3a14',accent:'#f0a8b8'},pattern:'none'};
 /* ================= progress: what the player has unlocked =================
    You start by picking one of three starters. Everything else is earned by playing:
