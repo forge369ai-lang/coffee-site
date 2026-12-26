@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=54';
-import * as core from './game-core.js?v=54';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=55';
+import * as core from './game-core.js?v=55';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -645,6 +645,7 @@ async function startMode(key){
   $('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
   await nextFrame();await nextFrame();
   try{await Promise.race([core.env.natureReady,new Promise(r=>setTimeout(r,8000))]);}catch(e){}
+  try{await Promise.race([E.whenChar(char),new Promise(r=>setTimeout(r,12000))]);}catch(e){}
   if(key==='world'){const W=Grow.W;try{await Promise.race([core.env.worldPack(W.flavor||W.key),new Promise(r=>setTimeout(r,12000))]);}catch(e){}}
   // battles: fetch a few opponents' models first (models load on demand now)
   if(key==='battle'){const pool=E.ORDER.filter(s=>!E.SPECIES[s].locked&&s!==char.species).sort(()=>Math.random()-.5).slice(0,3);try{await Promise.race([Promise.all(pool.map(s=>E.whenModel(s))),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
@@ -723,7 +724,8 @@ function podium(){const g=new THREE.Group();
   for(let i=0;i<9;i++){const a=i/9*6.28+.35,gem=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshStandardMaterial({color:0x7ad8ff,emissive:0x2a8ab0,emissiveIntensity:1.2,roughness:.2}));gem.position.set(Math.cos(a)*1.42,POD_H*.5,Math.sin(a)*1.42);g.add(gem);}
   podRing=new THREE.Mesh(new THREE.RingGeometry(1.55,1.85,64),new THREE.MeshBasicMaterial({color:0xffd86a,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));podRing.rotation.x=-Math.PI/2;podRing.position.y=.03;g.add(podRing);
   return g;}
-function placeShow(){if(show){sc().remove(show.root);show=null;}if(!char)return;show=new Creature(char,{});show.pos.set(0,POD_H+.05,0);show.root.position.copy(show.pos);show.setFacingNow(1,.55);show.spin=-.5;sc().add(show.root);}
+function placeShow(){if(show){sc().remove(show.root);show=null;}if(!char)return;
+  {const want=char,f=E.MODEL_FILES&&E.MODEL_FILES[char.species];const alt=f&&f.alt&&f.alt[char.skin];if(!E.hasModel(char.species)||(alt&&!E.hasModel(alt))){E.whenChar(char).then(()=>{if(char===want&&state==='menu')placeShow();});return;}}show=new Creature(char,{});show.pos.set(0,POD_H+.05,0);show.root.position.copy(show.pos);show.setFacingNow(1,.55);show.spin=-.5;sc().add(show.root);}
 function stepShow(dir){const list=savedCreatures();if(list.length<2)return;const i=list.findIndex(x=>x.id===char.id);char=list[(i+dir+list.length)%list.length];store(E.ACTIVE_KEY,char);renderMenu();placeShow();if(show&&show.model.userData.happy)show.model.userData.happy(T);}
 $('#showPrev').addEventListener('click',()=>stepShow(-1));$('#showNext').addEventListener('click',()=>stepShow(1));
 addEventListener('keydown',e=>{if(state!=='menu'||$('#menu').hidden)return;if(e.key==='ArrowLeft'&&e.shiftKey)stepShow(-1);if(e.key==='ArrowRight'&&e.shiftKey)stepShow(1);});

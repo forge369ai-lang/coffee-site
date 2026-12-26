@@ -1,4 +1,4 @@
-import * as E from './creature3d.js?v=45';
+import * as E from './creature3d.js?v=46';
 import {OrbitControls} from './vendor/OrbitControls.js';
 
 const $=s=>document.querySelector(s);
@@ -273,7 +273,13 @@ if(EMBED){
     mine.hidden=t!=='mine';col.hidden=t!=='collection';artP.hidden=t!=='artifacts';if(t==='artifacts')buildArt();lab.hidden=t!=='edit';labPaused=!shown||t!=='edit';
     if(t==='collection')buildCollection();if(t==='mine')buildEgg();badge();if(t==='edit')requestAnimationFrame(fit);window.scrollTo(0,0);}
   bar.addEventListener('click',e=>{const b=e.target.closest('[data-main]');if(b)setMain(b.dataset.main);});
-  const close=()=>{shown=false;labPaused=true;parent.postMessage({type:'labClose'},location.origin);};
+  // whatever is on the Edit screen is the creature you play with: save it (or update it) on the way back to the game
+  function commitDraft(){if(tab!=='edit'||!c||!E.isUnlocked(c.species))return;const list=savedList();const look=x=>JSON.stringify([x.species,x.skin||'',x.colors,x.pattern,x.addons,x.tail,x.skills,x.name||'']);
+    let i=c.id?list.findIndex(x=>x.id===c.id):-1;if(i<0){i=list.findIndex(x=>look(x)===look(c));if(i>=0)c.id=list[i].id;}
+    if(!c.id)c.id='c'+Date.now().toString(36);c.stats=E.computeStats(c);const copy=JSON.parse(JSON.stringify(c));
+    if(i>=0)list[i]=Object.assign(list[i],copy);else{copy.saved=new Date().toISOString();list.unshift(copy);if(list.length>24)list.length=24;}
+    store(E.STORE_KEY,list);store(E.ACTIVE_KEY,copy);}
+  const close=()=>{try{commitDraft();}catch(e){}shown=false;labPaused=true;parent.postMessage({type:'labClose'},location.origin);};
   $('#labBack').addEventListener('click',close);
   document.querySelectorAll('#play,.mplay').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();close();}));
   $('#newC').addEventListener('click',()=>{const sp=E.isUnlocked(c.species)?c.species:(E.getProgress().starter||'toonCobra');c=E.defaultCharacter(sp);firstView=true;update(true);setMain('edit');toast('Pick a creature, design it, then Save!');});

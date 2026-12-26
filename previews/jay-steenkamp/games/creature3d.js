@@ -900,7 +900,7 @@ function addMotion(root,U){
 const LZ={idle:'idle',move:'move',flick:'bite',react:'react',die:'death'};
 // evens out how big each creature looks next to the others (their models came from different starting sizes)
 export const GAME_SCALE={mantis:1.2,tigress:1.1,phoenix:1.25,fox:.9,turtle:1.1,panda:.85,goat:.9,axolotl:1.45,rhino:1.15,bunny:.72,toonCobra:1.8,toonChameleon:1.4,toonFrog:.8,gecko:1.5,spike:1.5,jerry:1,snips:.95,chomper:1.45,gryff:1.2,loki:1};
-const MODEL_FILES={
+export const MODEL_FILES={
   toonChameleon:{glb:'models/chameleon_toon.glb?v=1',fit:'length',toon:{ref:.275,kmin:.03,kmax:2.8,region:.68,contrast:1.7,lineAmt:.45,cw:.365,belly:.455,bmin:.3,bmax:1.25,iris:.208},clips:{idle:'idle',move:'walk',flick:'strike',react:'display',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   toonFrog:{glb:'models/frog_toon.glb?v=1',fit:'length',toon:{ref:.458,kmin:.3,kmax:1.8,region:.44,cw:.5,belly:.876,bmin:.5,bmax:1.15,iris:.256,mask:'spots',lineAmt:1},clips:{idle:'idle',move:'walk',flick:'strike',react:'croak',die:'death',hurt:'hurt',eat:'eat',tongue:'tongue',happy:'happy',jump:'jump'}},
   gecko:{glb:'models/gecko_toon.glb?v=1',fit:'length',skins:true,clips:{idle:'idle',move:'move',flick:'attack',react:'tail_swipe',die:'death',hurt:'hurt',eat:'eat',happy:'happy',dash:'dash',swipe:'tail_swipe'}},
@@ -934,7 +934,7 @@ async function loadOne_(sp){
     if(f.toon){if(f.clips.react==='hood_up')boostHood(gl);try{const mi=(gl.parser.json.materials||[]).findIndex(m=>m.name==='Scale_Outlines'||m.name==='Spot_Mask');if(mi>=0){const om=await gl.parser.getDependency('material',mi);if(om&&om.map){om.map.userData.shared=true;gl.userData.outline=om.map;}}}catch(e){console.warn('outline',e);}}
     const M={gltf:gl,f,tex:new Map()};
     if(img){const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;const g=cv.getContext('2d');g.drawImage(img,0,0);M.mask=g.getImageData(0,0,img.width,img.height);M.w=img.width;M.h=img.height;}
-    MODELS[sp]=M;
+    M.key=sp;MODELS[sp]=M;
     try{window.dispatchEvent(new CustomEvent('creaturemodel',{detail:sp}));}catch(e){}
   }catch(e){console.warn('model failed, using the drawn body instead',sp,e);}
 }
@@ -947,6 +947,8 @@ try{await Promise.race([Promise.all(first.map(loadOne)),new Promise(r=>setTimeou
 export const modelsReady=Promise.all(first.map(loadOne)).catch(()=>{});
 export function thumbUrl(sp){return new URL('thumbs/'+sp+'.webp',import.meta.url).href;}
 export function whenModel(sp){return MODELS[sp]?Promise.resolve():loadOne(sp);}
+// everything a saved creature needs before it can be shown (its model, plus a skin's own model if it has one)
+export function whenChar(c){if(!c)return Promise.resolve();const f=MODEL_FILES[c.species],ks=[c.species];if(f&&f.alt&&f.alt[c.skin])ks.push(f.alt[c.skin]);return Promise.all(ks.filter(k=>MODEL_FILES[k]).map(whenModel)).catch(()=>{});}
 // Pip's hood barely opened: spread the hood ribs further in the 'hood up' move
 function boostHood(gl){const clip=gl.animations.find(a=>a.name==='hood_up');if(!clip)return;const rest={};gl.scene.traverse(o=>{rest[o.name]=o.quaternion.clone();});
   const q=new THREE.Quaternion(),r=new THREE.Quaternion(),ri=new THREE.Quaternion(),d=new THREE.Quaternion(),ax=new THREE.Vector3();
@@ -1143,6 +1145,8 @@ const skinTex={};
 function skinOn(m,sp,k){const orig=m.map;const put=t=>{t.flipY=orig.flipY;t.colorSpace=orig.colorSpace;t.wrapS=orig.wrapS;t.wrapT=orig.wrapT;t.channel=orig.channel;t.anisotropy=orig.anisotropy;if(m.emissiveMap&&m.emissiveMap===orig)m.emissiveMap=t;else if(m.emissiveMap&&orig&&m.emissiveMap.image===orig.image){const e2=t.clone();e2.channel=m.emissiveMap.channel;e2.flipY=orig.flipY;e2.colorSpace=orig.colorSpace;e2.needsUpdate=true;m.emissiveMap=e2;}m.map=t;m.needsUpdate=true;};
   let e=skinTex[sp+k];if(!e){e=skinTex[sp+k]={tex:null,wait:[]};new THREE.TextureLoader().load(new URL('models/'+sp+'_'+k+'.webp',import.meta.url).href,t=>{e.tex=t;e.wait.forEach(f=>f(t));e.wait=null;});}
   if(e.tex)put(e.tex);else e.wait.push(put);}
+/* these models' walk clips were made with the feet sliding the wrong way, so they play in reverse */
+const REV_WALK=new Set(['toonChameleon','toonFrog','gecko','spike','chomper','axolotl','fox','panda','goat','turtle','rhino','phoenix','phoenixAureate','tigress','gryff','bunny','mantis']);
 function buildModel(c){
   const altK=MODEL_FILES[c.species]&&MODEL_FILES[c.species].alt&&MODEL_FILES[c.species].alt[c.skin];
   const S=SPECIES[c.species],M=(altK&&MODELS[altK])||MODELS[c.species];
@@ -1183,7 +1187,7 @@ function buildModel(c){
       const want=gait!=null?Math.min(1,gait*1.4):(moving?((t%7)<4?1:0):0);slw+=(want-slw)*Math.min(1,dt*4);
       let ow=0;if(oneShot){const left=oneEnd-t;ow=left>.2?1:Math.max(0,left/.2);if(left<=0){oneShot.stop();oneShot=null;ow=0;}else oneShot.setEffectiveWeight(ow);}
       act.idle.setEffectiveWeight((1-slw)*(1-ow));act.move.setEffectiveWeight(slw*(1-ow));
-      act.move.timeScale=gait!=null?.7+gait*.8:1;mixer.update(dt);
+      act.move.timeScale=(gait!=null?.7+gait*.8:1)*(REV_WALK.has(M.key||'')?-1:1);mixer.update(dt);
       if(faceMeshes.length){if(t>nextBlink&&blinkT<0){blinkT=t;nextBlink=t+2.5+Math.random()*3.5;}
         let bl=0;if(blinkT>=0){const e=(t-blinkT)/.18;bl=e<1?Math.sin(e*Math.PI):0;if(e>=1)blinkT=-1;}
         for(const k in faceT){const want=t<faceT[k]?1:0;face[k]+=(want-face[k])*Math.min(1,dt*10);}
