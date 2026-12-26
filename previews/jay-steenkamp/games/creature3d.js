@@ -104,7 +104,7 @@ export const GOALS={
   addons:{spikes:['world',5],horns:['wins',1],crest:['runner',600],frill:['world',18],beard:['hunt',500],wings:['world',35],glow:['runner',2000]},
   tails:{spear:['world',10],leaf:['hunt',300],club:['wins',2],flame:['runner',1200]},
   skins:{frost:['hunt',500],eclipse:['wins',8],aureate:['world',55],arctic:['runner',900],foxmidnight:['wins',5],ocean:['hunt',450],volcanic:['wins',7],cinnamon:['world',18],midnight:['runner',1200],charcoal:['wins',4],alpine:['hunt',400],bubblegum:['runner',700],nebula:['world',25],glacier:['hunt',350],obsidian:['wins',6],maple:['world',12],moon:['wins',3],sand:['runner',600],emerald:['hunt',300],royal:['wins',5],ember:['world',20],jade:['world',8],lagoon:['hunt',250],mango:['runner',800],leopard:['wins',3],galaxy:['world',30]},
-  skills:{climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
+  skills:{pounce:['world',8],groundpound:['runner',800],burrow:['hunt',450],shellspin:['world',32],icebreath:['wins',6],sandtornado:['world',42],climb:['world',14],camo:['hunt',350],dash:['runner',500],armour:['wins',1],fire:['world',20],glide:['runner',1000],web:['hunt',700],nightvision:['wins',4]}};
 const GOAL_TEXT={world:v=>`Reach level ${v} in Open World`,runner:v=>`Score ${v.toLocaleString()} in Endless Runner`,hunt:v=>`Score ${v} in Bug Hunt`,wins:v=>`Win ${v} battle${v>1?'s':''}`,boss:()=>'Beat Loki, the Open World boss',hatched:()=>'Hatch the golden egg'};
 const LABELS={species:k=>SPECIES[k]&&SPECIES[k].name,patterns:k=>PATTERNS[k],addons:k=>ADDONS[k]&&ADDONS[k].name,tails:k=>TAILS[k],skins:k=>{const sp=skinOwner(k);return sp?SKINS[sp][k]+' skin for '+SPECIES[sp].name.split(' ')[0]:k;},skills:k=>SKILLS[k]&&SKILLS[k].name};
 export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(PROGRESS_KEY));}catch(e){}
@@ -113,9 +113,28 @@ export function getProgress(){let p=null;try{p=JSON.parse(localStorage.getItem(P
     p={v:2,starter:null,stats:{world:0,runner:0,hunt:0,wins:0,boss:0}};try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
   p.stats=Object.assign({world:0,runner:0,hunt:0,wins:0,boss:0},p.stats||{});return p;}
 function saveProgress(p){try{localStorage.setItem(PROGRESS_KEY,JSON.stringify(p));}catch(e){}}
+/* ---------- worlds: each has its own boss; beating it opens the next world for everyone ---------- */
+export const WORLDS=[
+  {key:'forest',name:'Forest',icon:'🌲',boss:'loki',bossName:'Loki',bossTitle:'The Boston Terrier',sky:'day',hp:1,spd:1,shout:'WOOF!',desc:'Where it all began. Grow from a tiny hatchling to Forest King.'},
+  {key:'safari',name:'Safari',icon:'🦒',boss:'rhino',bossName:'Rocco',bossTitle:'The Stone Guardian',sky:'safari',hp:1.3,spd:1.05,shout:'STOMP!',desc:'Golden grass, twisted trees and a rhino made of stone.'},
+  {key:'amazon',name:'Amazon',icon:'🌴',boss:'turtle',bossName:'Old Shellby',bossTitle:'The Ancient Shell',sky:'amazon',hp:1.6,spd:1,shout:'SHELL SLAM!',desc:'A deep green jungle with glowing mushrooms.'},
+  {key:'desert',name:'Desert',icon:'🏜️',boss:'phoenix',bossName:'Blaze',bossTitle:'Rising from the Sands',sky:'desert',hp:1.9,spd:1.1,shout:'FIRE BURST!',desc:'Hot sand, stone spires and a bird of fire.'},
+  {key:'ice',name:'Ice',icon:'❄️',boss:'tigress',bossName:'Celestial Tigress',bossTitle:'Queen of the Stars',sky:'ice',hp:2.3,spd:1.15,shout:'ROAR!',desc:'A frozen land under the stars.',soon:true}];
+function wdata(p){p.worlds=p.worlds||{};p.worlds.beaten=p.worlds.beaten||{};p.worlds.stars=p.worlds.stars||{};return p.worlds;}
+export function worldBeaten(k,p){p=p||getProgress();if(k==='forest'&&(p.stats.boss||0)>=1)return true;return !!(p.worlds&&p.worlds.beaten&&p.worlds.beaten[k]);}
+export function worldOpen(i,p){p=p||getProgress();if(typeof i==='string')i=WORLDS.findIndex(w=>w.key===i);if(i<=0)return true;return worldBeaten(WORLDS[i-1].key,p);}
+export function worldStars(sp,k,p){p=p||getProgress();const st=p.worlds&&p.worlds.stars&&p.worlds.stars[sp]&&p.worlds.stars[sp][k];return st?st.slice():[false,false,false];}
+export function allWorldsBeaten(p){p=p||getProgress();return WORLDS.every(w=>worldBeaten(w.key,p));}
+// a boss was beaten: returns what's new so the results screen can celebrate it
+export function recordWorldWin(k,sp,o){const p=getProgress();const W=wdata(p);const wasBeaten=worldBeaten(k,p);const i=WORLDS.findIndex(w=>w.key===k);
+  const bossWasOpen=itemUnlocked('species',WORLDS[i].boss,p);W.beaten[k]=true;
+  const st=(W.stars[sp]=W.stars[sp]||{})[k]||[false,false,false];const got=[true,!!o.flawless,!!o.fast];let newStars=0;for(let j=0;j<3;j++){if(got[j]&&!st[j]){st[j]=true;newStars++;}}W.stars[sp][k]=st;
+  saveProgress(p);const next=WORLDS[i+1];
+  return{newStars,stars:st.slice(),firstWin:!wasBeaten,openedWorld:!wasBeaten&&next?next:null,bossJoined:!bossWasOpen?WORLDS[i].boss:null};}
+export function totalStars(p){p=p||getProgress();let n=0;const S=(p.worlds&&p.worlds.stars)||{};for(const sp in S)for(const k in S[sp])n+=S[sp][k].filter(Boolean).length;return n;}
 export function setStarter(sp){const p=getProgress();if(!p.starter){p.starter=sp;saveProgress(p);}}
 export function hasStarter(){return !!getProgress().starter;}
-export function itemUnlocked(type,key,p){p=p||getProgress();if(type==='species'&&key===p.starter)return true;const g=GOALS[type]&&GOALS[type][key];if(!g)return true;return (p.stats[g[0]]||0)>=g[1];}
+export function itemUnlocked(type,key,p){p=p||getProgress();if(type==='species'&&key===p.starter)return true;if(type==='species'){const w=WORLDS.find(w=>w.boss===key);if(w&&w.key!=='forest'&&worldBeaten(w.key,p))return true;}const g=GOALS[type]&&GOALS[type][key];if(!g)return true;return (p.stats[g[0]]||0)>=g[1];}
 export function goalText(type,key){const g=GOALS[type]&&GOALS[type][key];return g?GOAL_TEXT[g[0]](g[1]):'';}
 export function isUnlocked(sp){return itemUnlocked('species',sp);}
 export function openOrder(){return ORDER.filter(isUnlocked);}
@@ -126,7 +145,7 @@ export function recordStat(stat,value,add){const p=getProgress();const before=JS
   return fresh;}
 export function unlock(sp){if(sp==='loki')recordStat('boss',1);}
 /* ---------- artifacts and chests ---------- */
-export const RARITY={common:{name:'Common',color:'#5fd35f',dust:5,cost:30},rare:{name:'Rare',color:'#4aa8ff',dust:10,cost:60},epic:{name:'Epic',color:'#b06cff',dust:20,cost:120},legendary:{name:'Legendary',color:'#ffc83a',dust:40,cost:250}};
+export const RARITY={common:{name:'Common',color:'#5fd35f',dust:5,cost:30},rare:{name:'Rare',color:'#4aa8ff',dust:10,cost:60},epic:{name:'Epic',color:'#b06cff',dust:20,cost:120},legendary:{name:'Legendary',color:'#ffc83a',dust:40,cost:250},mythic:{name:'Mythic',color:'#ff4fa0',dust:80,cost:9999}};
 export const ARTIFACTS={
   lucky_clover:{name:'Lucky Clover',rarity:'common',desc:'+20% growth from every meal in Open World'},
   swift_feather:{name:'Swift Feather',rarity:'common',desc:'+10% speed'},
@@ -138,8 +157,20 @@ export const ARTIFACTS={
   shadow_cloak:{name:'Shadow Cloak',rarity:'epic',desc:'Bigger creatures notice you much later'},
   phoenix_ember:{name:'Phoenix Ember',rarity:'legendary',desc:'Once per game, come back to life'},
   lokis_collar:{name:"Loki's Collar",rarity:'legendary',desc:'A big bark knocks nearby enemies away every few seconds',goal:{stat:'boss',v:1,text:'Beat Loki in Open World'}},
-  thorn_crown:{name:'Thorns Aura',rarity:'legendary',desc:'Golden thorns hurt any creature that comes close',goal:{stat:'wins',v:8,text:'Win 8 battles'}}};
-export function artIcon(k){return new URL('icons/art_'+k+'.webp',import.meta.url).href;}
+  thorn_crown:{name:'Thorns Aura',rarity:'legendary',desc:'Golden thorns hurt any creature that comes close',goal:{stat:'wins',v:8,text:'Win 8 battles'}},
+  jungle_vine:{name:'Jungle Vine',rarity:'rare',emoji:'🌿',desc:'Slowly heal while you play'},
+  rhino_horn:{name:'Rhino Horn',rarity:'epic',emoji:'🦏',desc:'Bites hit 15% harder and knock enemies back'},
+  sun_stone:{name:'Sun Stone',rarity:'epic',emoji:'☀️',desc:'Every few seconds a burst of sunlight burns enemies around you'},
+  frost_fang:{name:'Frost Fang',rarity:'epic',emoji:'🧊',desc:'Bites do 20% more damage and freeze enemies for longer'},
+  ancient_shell:{name:'Ancient Shell',rarity:'legendary',emoji:'🐢',desc:'Take 40% less damage and never get knocked back',goal:{world:'amazon',text:'Beat Old Shellby in the Amazon'}},
+  phoenix_feather:{name:'Phoenix Feather',rarity:'legendary',emoji:'🪶',desc:'Skills recharge 40% faster. When your health gets low, burst into flames',goal:{world:'desert',text:'Beat Blaze in the Desert'}},
+  celestial_claw:{name:'Celestial Claw',rarity:'legendary',emoji:'✨',desc:'Every 5th bite is a star strike: triple damage and a stun',goal:{world:'ice',text:'Beat the Celestial Tigress'}},
+  mantis_crown:{name:'Mantis Crown',rarity:'mythic',emoji:'👑',desc:'Faster, stronger and tougher: +15% speed, +25% damage, 25% less damage taken',goal:{stat:'mantis',v:1,text:'Beat the Mantis King'}}};
+const ART_RGB={common:['#5fd35f','#1e5a22'],rare:['#4aa8ff','#173a6a'],epic:['#b06cff','#3e1a6a'],legendary:['#ffc83a','#6a4410'],mythic:['#ff4fa0','#5a0e36']};
+// artifacts without painted icons yet get a stand-in: their emoji on a gem of their rarity colour
+export function artIcon(k){const A=ARTIFACTS[k];if(A&&A.emoji){const c=ART_RGB[A.rarity]||ART_RGB.common;
+  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><radialGradient id="g" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="${c[0]}"/><stop offset="1" stop-color="${c[1]}"/></radialGradient></defs><path d="M64 6 118 40 104 108 24 108 10 40Z" fill="url(#g)" stroke="#fff" stroke-opacity=".55" stroke-width="4"/><text x="64" y="86" font-size="58" text-anchor="middle">${A.emoji}</text></svg>`);}
+  return new URL('icons/art_'+k+'.webp',import.meta.url).href;}
 function artData(p){p.art=p.art||{};p.art.own=p.art.own||{};p.art.dust=p.art.dust||0;p.art.chests=p.art.chests||[];return p.art;}
 export function artState(){const p=getProgress();return JSON.parse(JSON.stringify(artData(p)));}
 export function ownsArtifact(k,p){p=p||getProgress();return !!(artData(p).own[k]);}
@@ -153,8 +184,8 @@ export function openChest(i){const p=getProgress();const a=artData(p);if(i<0||i>
   const dup=!!a.own[key];a.own[key]=(a.own[key]||0)+1;const dust=dup?RARITY[r].dust:0;a.dust+=dust;saveProgress(p);return{chest,key,dup,dust};}
 export function buyArtifact(k){const p=getProgress();const a=artData(p);const A=ARTIFACTS[k];if(!A||A.goal||a.own[k])return false;const c=RARITY[A.rarity].cost;if(a.dust<c)return false;a.dust-=c;a.own[k]=1;saveProgress(p);return true;}
 // artifacts earned by goals: returns the keys that are new
-export function checkArtifactGoals(){const p=getProgress();const a=artData(p);const fresh=[];for(const k in ARTIFACTS){const g=ARTIFACTS[k].goal;if(g&&!a.own[k]&&(p.stats[g.stat]||0)>=g.v){a.own[k]=1;fresh.push(k);}}if(fresh.length)saveProgress(p);return fresh;}
-export function artHow(k){const A=ARTIFACTS[k];return A.goal?A.goal.text:(A.rarity==='legendary'?'Found in legendary chests':'Found in chests');}
+export function checkArtifactGoals(){const p=getProgress();const a=artData(p);const fresh=[];for(const k in ARTIFACTS){const g=ARTIFACTS[k].goal;if(g&&!a.own[k]&&(g.world?worldBeaten(g.world,p):(p.stats[g.stat]||0)>=g.v)){a.own[k]=1;fresh.push(k);}}if(fresh.length)saveProgress(p);return fresh;}
+export function artHow(k){const A=ARTIFACTS[k];return A.goal?A.goal.text+(A.goal.world&&WORLDS.find(w=>w.key===A.goal.world&&w.soon)?' (coming soon)':''):(A.rarity==='legendary'?'Found in legendary chests':'Found in chests');}
 
 /* ---------- celestial feathers and the golden egg (the legendary Gryff) ---------- */
 export const FEATHERS={
@@ -245,7 +276,13 @@ export const SKILLS={
   glide:{name:'Glide',icon:'≈',stat:{jump:2},desc:'Float through the air'},
   nightvision:{name:'Night Vision',icon:'◉',stat:{stealth:2},desc:'See in the dark'},
   web:{name:'Web Shot',icon:'✳',stat:{stealth:1,strength:1},desc:'Trap enemies in a sticky web'},
-  megabite:{name:'Mega Bite',icon:'🦷',stat:{strength:3},desc:'Chomp down with huge power'}
+  megabite:{name:'Mega Bite',icon:'🦷',stat:{strength:3},desc:'Chomp down with huge power'},
+  burrow:{name:'Burrow',icon:'🕳',stat:{stealth:2,defense:1},desc:'Dig underground, then pop up and knock enemies flying'},
+  groundpound:{name:'Ground Pound',icon:'💥',stat:{strength:2,jump:1},desc:'Smash the ground and stun everything around you'},
+  icebreath:{name:'Ice Breath',icon:'❄',stat:{strength:2,stealth:1},desc:'Breathe icy wind that freezes enemies'},
+  sandtornado:{name:'Sand Tornado',icon:'🌪',stat:{strength:2,speed:1},desc:'Send a spinning tornado that drags enemies along'},
+  shellspin:{name:'Shell Spin',icon:'🌀',stat:{defense:2,strength:1},desc:'Spin like a top: hit everything and shrug off damage'},
+  pounce:{name:'Pounce',icon:'🐾',stat:{speed:2,strength:1},desc:'Leap at the closest enemy and land a big hit'}
 };
 export const STATS=['speed','jump','strength','stealth','defense'];
 export const STORE_KEY='jsgames.creatures', ACTIVE_KEY='jsgames.activeCreature';

@@ -1,8 +1,8 @@
 /* Creature Game: shared engine (renderer, input, player, skills, world bits) */
 import * as THREE from './vendor/three.module.min.js';
-import * as E from './creature3d.js?v=42';
+import * as E from './creature3d.js?v=43';
 export {THREE,E};
-import * as ENVM from './env.js?v=5';
+import * as ENVM from './env.js?v=6';
 export const env=ENVM;
 // ground height under any point (flat unless a mode sets rolling ground)
 export let gy=(x,z)=>0;
@@ -190,7 +190,7 @@ addEventListener('touchstart',()=>{if(!input.touch){input.touch=true;document.bo
 
 /* ---------------- player ---------------- */
 export const SKILL_FX={superjump:{cd:4},tongue:{cd:5},camo:{cd:10,dur:4},venom:{cd:2.5},tailwhip:{cd:4},climb:{cd:10,dur:8},fire:{cd:6,dur:1.4},
-  dash:{cd:4,dur:.9},armour:{cd:12,dur:5},glide:{cd:8,dur:3},nightvision:{cd:12,dur:4},web:{cd:5},megabite:{cd:5}};
+  dash:{cd:4,dur:.9},armour:{cd:12,dur:5},glide:{cd:8,dur:3},nightvision:{cd:12,dur:4},web:{cd:5},megabite:{cd:5},burrow:{cd:9,dur:2.2},groundpound:{cd:6},icebreath:{cd:7,dur:1.3},sandtornado:{cd:8},shellspin:{cd:9,dur:2.4},pounce:{cd:4.5}};
 export class Creature{
   constructor(char,opts){opts=opts||{};this.char=char;this.S=E.SPECIES[char.species];
     this.root=new THREE.Group();this.model=E.build(char);
@@ -204,7 +204,7 @@ export class Creature{
     // artifact worn by the player
     this.cdMul=1;this.art=(opts.player&&char.artifact&&E.ARTIFACTS[char.artifact]&&E.ownsArtifact(char.artifact))?char.artifact:null;
     if(this.art==='swift_feather')this.speed*=1.1;if(this.art==='shell_charm')this.defMul*=.8;if(this.art==='thunder_fang')this.dmgMul*=1.25;
-    if(this.art==='sand_hourglass')this.cdMul=.75;if(this.art==='shadow_cloak')this.detect*=.55;
+    if(this.art==='sand_hourglass')this.cdMul=.75;if(this.art==='ancient_shell')this.defMul*=.6;if(this.art==='phoenix_feather')this.cdMul=.6;if(this.art==='frost_fang')this.dmgMul*=1.08;if(this.art==='mantis_crown'){this.speed*=1.15;this.dmgMul*=1.25;this.defMul*=.75;}if(this.art==='shadow_cloak')this.detect*=.55;
     if(this.art)this.makeAura();
   }
   makeAura(){const A=E.ARTIFACTS[this.art],col=E.RARITY[A.rarity].color,thorns=this.art==='thorn_crown';
@@ -228,11 +228,12 @@ export class Creature{
     // camo look
     const camo=this.has('camo');if(camo!==this._camo){this._camo=camo;this.model.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)){if(!m.userData.orig)m.userData.orig={t:m.transparent,o:m.opacity};m.transparent=camo||m.userData.orig.t;m.opacity=camo?.2:m.userData.orig.o;m.needsUpdate=true;}});}
     if(this.shield)this.shield.visible=this.has('armour');
-    this.model.visible=this.inv>0?(Math.floor(t*14)%2===0):true;
+    this.model.visible=this.has('burrow')?false:this.inv>0?(Math.floor(t*14)%2===0):true;
+    if(this.has('shellspin')){this.model.rotation.y+=dt*20;this._spun=true;}else if(this._spun){this._spun=false;this.model.rotation.y=0;}
     if(this.aura){this.aura.material.opacity=.65+Math.sin(t*3)*.25;this.aura.rotation.z+=dt*.4;if(this.thornMesh)this.thornMesh.rotation.z-=dt*.7;}
   }
   jump(power){const canDouble=this.has('climb')&&this.jumps<2;if(this.onGround||canDouble){this.vel.y=this.jumpV*(power||1);this.onGround=false;this.jumps++;const u=this.model.userData;if(u.jump)u.jump(this._t||0);return true;}return false;}
-  damage(n,from){if(this.has('armour')||this.has('dash')||this.inv>0)return 0;if(this.has('camo')&&Math.random()<.6)return 0;const d=Math.round(n*this.defMul);this.hp=Math.max(0,this.hp-d);this.inv=.35;if(d>0){const u=this.model.userData;if(u.hurt)u.hurt(this._t||0);}return d;}
+  damage(n,from){if(this.has('armour')||this.has('dash')||this.has('burrow')||this.inv>0)return 0;if(this.has('shellspin'))n*=.3;if(this.has('camo')&&Math.random()<.6)return 0;const d=Math.round(n*this.defMul);this.hp=Math.max(0,this.hp-d);this.inv=.35;if(d>0){const u=this.model.userData;if(u.hurt)u.hurt(this._t||0);}return d;}
 }
 export function makeShield(c){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.22,depthWrite:false}));
   m.scale.setScalar(Math.max(1.1,c.radius*1.7));m.position.y=c.height*.5;m.visible=false;c.root.add(m);c.shield=m;}
@@ -248,9 +249,9 @@ export function burst(pos,color,n){const g=new THREE.BufferGeometry(),p=[],vs=[]
   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));const pts=new THREE.Points(g,new THREE.PointsMaterial({color,size:.18,transparent:true,depthWrite:false}));
   return addFx(pts,.6,(o,dt,k)=>{const a=o.geometry.attributes.position;for(let i=0;i<vs.length;i++){vs[i].y-=9*dt;a.setXYZ(i,a.getX(i)+vs[i].x*dt,a.getY(i)+vs[i].y*dt,a.getZ(i)+vs[i].z*dt);}a.needsUpdate=true;o.material.opacity=1-k;});}
 const _puffG=new THREE.SphereGeometry(1,10,8);
-export function flame(c){const l=new THREE.PointLight(0xff8a2a,5,8,1.5);l.position.set(1.2,c.height*.6,0);c.root.add(l);let acc=0;
-  return addFx(new THREE.Object3D(),SKILL_FX.fire.dur,(o,dt,k)=>{acc+=dt;l.intensity=4+Math.random()*2;
-    while(acc>.018){acc-=.018;const p=new THREE.Mesh(_puffG,new THREE.MeshBasicMaterial({color:Math.random()<.4?0xffd040:0xff6a10,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
+export function flame(c,o){o=o||{};const cols=o.colors||[0xffd040,0xff6a10],l=new THREE.PointLight(o.light||0xff8a2a,5,8,1.5);l.position.set(1.2,c.height*.6,0);c.root.add(l);let acc=0;
+  return addFx(new THREE.Object3D(),o.dur||SKILL_FX.fire.dur,(ob,dt,k)=>{acc+=dt;l.intensity=4+Math.random()*2;
+    while(acc>.018){acc-=.018;const p=new THREE.Mesh(_puffG,new THREE.MeshBasicMaterial({color:Math.random()<.4?cols[0]:cols[1],transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
       const F=c.facing,side=V(-F.z,0,F.x);p.position.copy(c.pos).addScaledVector(F,c.radius+.2).setY(c.pos.y+c.height*.55);
       const v=F.clone().multiplyScalar(rand(7,10)).addScaledVector(side,rand(-1.6,1.6)).add(V(0,rand(-.3,1),0));p.scale.setScalar(.12);
       addFx(p,.42,(q,dt2,kk)=>{q.position.addScaledVector(v,dt2);q.scale.setScalar(.12+kk*.7);q.material.opacity=.85*(1-kk);});}
