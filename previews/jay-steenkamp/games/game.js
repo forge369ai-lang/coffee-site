@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=53';
-import * as core from './game-core.js?v=53';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=54';
+import * as core from './game-core.js?v=54';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -219,7 +219,7 @@ const Grow={name:'Open World',worldKey:'forest',
   get W(){if(this.worldKey==='throne')return E.MAIN_BOSS;return E.WORLDS.find(w=>w.key===this.worldKey)||E.WORLDS[0];},
   setup(){const W=this.W;core.env.setFlavor(W.flavor||W.key);newScene(W.sky);const R=this.R=360;core.scene.fog.near=30;core.scene.fog.far=120;
     const H=this.H=core.env.worldHeight(R);core.setGround(H);{const tm=core.env.terrain(R+170,H,{hscale:6,rings:core.isLowPower?80:110,segs:core.isLowPower?150:200});const F=core.env.flavor();
-      if(F.ground)tm.material.color.set(F.ground);if(F.dirt&&core.env.NATEX.dirt)tm.material.map=core.env.NATEX.dirt;if(F.snow)tm.material.map=core.env.snowTexture();tm.material.needsUpdate=true;sc().add(tm);}this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
+      if(F.key&&core.env.NATEX[F.key+'_ground']){tm.material.map=core.env.NATEX[F.key+'_ground'];tm.material.color.set(0xffffff);}tm.material.needsUpdate=true;sc().add(tm);}this.obs=[];this.mobs=[];this.time=0;this.eaten=0;this.buildQ=0;this.lives=3;this.ate={};this.alphaT=40;this.crownObj=null;
     this.size=.6;this.lvl=0;this.legend=false;this.fresh=[];this.boss=false;this.bossDead=false;this.bossM=null;
     // the forest gets bigger the further out you go: small stuff in the middle, giant trees and boulders at the edge
     for(let i=0;i<70;i++){const a=i/70*Math.PI*2,r=R+rand(6,30);const o=Math.random()<.5?rock(rand(18,40)):tree(rand(60,110));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);o.rotation.y=Math.random()*6;sc().add(o);}
@@ -645,6 +645,7 @@ async function startMode(key){
   $('#menu').hidden=true;$('#result').hidden=true;$('#pause').hidden=true;
   await nextFrame();await nextFrame();
   try{await Promise.race([core.env.natureReady,new Promise(r=>setTimeout(r,8000))]);}catch(e){}
+  if(key==='world'){const W=Grow.W;try{await Promise.race([core.env.worldPack(W.flavor||W.key),new Promise(r=>setTimeout(r,12000))]);}catch(e){}}
   // battles: fetch a few opponents' models first (models load on demand now)
   if(key==='battle'){const pool=E.ORDER.filter(s=>!E.SPECIES[s].locked&&s!==char.species).sort(()=>Math.random()-.5).slice(0,3);try{await Promise.race([Promise.all(pool.map(s=>E.whenModel(s))),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
   try{

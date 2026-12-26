@@ -19,16 +19,16 @@ const SKIES={
   day:{top:0x4f8fd6,mid:0x9cc7e8,hor:0xdfe8d6,ground:0x55704a,sun:0xfff0c8,cloud:.55,hemiSky:0xcfe6ff,hemiGround:0x4a5a32,key:0xfff0d4,keyI:2.6,hemiI:1.05,fog:0xc9dccb},
   forest:{top:0x5f9ad0,mid:0xa7cde0,hor:0xd9e4c4,ground:0x46603c,sun:0xfff0c8,cloud:.5,hemiSky:0xd3ead0,hemiGround:0x3d4a28,key:0xffecc8,keyI:2.5,hemiI:1.0,fog:0xbfd3b4},
   jungle:{top:0x6aa6c6,mid:0xa9d3cc,hor:0xd6e6bf,ground:0x3c5a30,sun:0xfff4cf,cloud:.45,hemiSky:0xd9f0cf,hemiGround:0x34462a,key:0xfff0cc,keyI:2.3,hemiI:1.05,fog:0xb7cfa4},
-  safari:{top:0x5a9ad8,mid:0xbcd8e8,hor:0xf0dcb0,ground:0x8a7a4a,sun:0xfff0c0,cloud:.35,hemiSky:0xffefd0,hemiGround:0x7a6a3a,key:0xfff0c8,keyI:2.8,hemiI:1.1,fog:0xe8dcb8},
-  amazon:{top:0x4a8ab0,mid:0x9cc8b8,hor:0xc8dcb0,ground:0x2e4a26,sun:0xfff0c8,cloud:.6,hemiSky:0xc8e8c0,hemiGround:0x2a3a20,key:0xfff0c8,keyI:2.2,hemiI:1.0,fog:0xa8c098},
-  desert:{top:0x4a90d8,mid:0xb0d0e8,hor:0xf8dcb0,ground:0xc09a60,sun:0xfff4d0,cloud:.15,hemiSky:0xfff0d8,hemiGround:0xa08050,key:0xfff0d0,keyI:3.0,hemiI:1.15,fog:0xf0d8b0},
-  ice:{top:0x6a9ad0,mid:0xc8dcf0,hor:0xe8f0f8,ground:0xd0e0f0,sun:0xffffff,cloud:.5,hemiSky:0xe8f4ff,hemiGround:0xa8b8c8,key:0xf0f6ff,keyI:2.4,hemiI:1.25,fog:0xdce8f4},
+  safari:{top:0x61b6a4,mid:0xd9987a,hor:0xfdb043,ground:0x8a7a4a,sun:0xffd890,cloud:.35,hemiSky:0xffe0b0,hemiGround:0x7a5a2a,key:0xffd8a0,keyI:2.8,hemiI:1.1,fog:0xf2b26a},
+  amazon:{top:0x4ecedd,mid:0x83e3ec,hor:0x8aeeed,ground:0x2e4a26,sun:0xfff0c8,cloud:.6,hemiSky:0xc8f0e0,hemiGround:0x2a3a20,key:0xfff4d0,keyI:2.3,hemiI:1.05,fog:0x9adcc8},
+  desert:{top:0x005fd5,mid:0x189bf9,hor:0x82cae3,ground:0xc09a60,sun:0xfff4d0,cloud:.15,hemiSky:0xfff0d8,hemiGround:0xa08050,key:0xfff0d0,keyI:3.0,hemiI:1.15,fog:0xe8d6a8},
+  ice:{top:0x353290,mid:0x464fae,hor:0x7044d8,ground:0xd0e0f0,sun:0xe8e8ff,cloud:.4,hemiSky:0xc8d0ff,hemiGround:0x8890b8,key:0xe0e8ff,keyI:2.2,hemiI:1.35,fog:0x8a7ad8},
   dusk:{top:0x3a4f86,mid:0xc08a7a,hor:0xf2c48e,ground:0x4a3a2a,sun:0xffc890,cloud:.6,hemiSky:0xf0c8a8,hemiGround:0x3a2e22,key:0xffc890,keyI:2.9,hemiI:1.15,fog:0xd9a98a}
 };
 export function skyPreset(n){return SKIES[n]||SKIES.day;}
 export function addSky(scene,name){const P=skyPreset(name),sunDir=new THREE.Vector3(.45,.42,.3).normalize();
   const mat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:true,fog:false,
-    uniforms:{skyT:{value:NATEX.sky||null},useT:{value:NATEX.sky&&(name==='day'||name==='forest'||!name)?1:0},top:{value:new THREE.Color(P.top)},mid:{value:new THREE.Color(P.mid)},hor:{value:new THREE.Color(P.hor)},gnd:{value:new THREE.Color(P.fog)},sunC:{value:new THREE.Color(P.sun)},sunD:{value:sunDir},cl:{value:P.cloud},t:ENV.time},
+    uniforms:{skyT:{value:(FLAV.key&&NATEX[FLAV.key+'_sky'])||NATEX.sky||null},useT:{value:(FLAV.key&&NATEX[FLAV.key+'_sky'])?1:NATEX.sky&&(name==='day'||name==='forest'||!name)?1:0},top:{value:new THREE.Color(P.top)},mid:{value:new THREE.Color(P.mid)},hor:{value:new THREE.Color(P.hor)},gnd:{value:new THREE.Color(P.fog)},sunC:{value:new THREE.Color(P.sun)},sunD:{value:sunDir},cl:{value:P.cloud},t:ENV.time},
     vertexShader:`varying vec3 vD;void main(){vD=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w*.9999;}`,
     fragmentShader:`uniform vec3 top,mid,hor,gnd,sunC,sunD;uniform float cl,t,useT;uniform sampler2D skyT;varying vec3 vD;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -316,12 +316,21 @@ let NAT=null,NATM=null;export const NATEX={};
 /* world looks: which plants grow and what colour things are (until each world gets its own pack) */
 const FLAVORS={
   forest:{},
-  safari:{trees:[['twisted_old_tree',55],['round_oak',35],['blossom_tree',10]],tint:{Leaves:0xd8d070,Grass:0xe6d27a,Rock:0xffd8b8,Petals:0xfff0a0},mush:[['tall_brown',60],['rock',40]],fern:[['grass_tuft',45],['tall_reeds',20],['pebbles_1',15],['pebbles_2',10],['tree_stump',10]],flowers:['flowers_yellow'],ground:0xffe27a,hsl:[.12,.55,.52],grassN:1.4},
-  amazon:{trees:[['round_oak',50],['twisted_old_tree',35],['blossom_tree',15]],tint:{Leaves:0x8ac070,Grass:0x90d878},mush:[['glowing_blue_cluster',40],['red_spotted',40],['tall_brown',20]],fern:[['fern',70],['grass_tuft',15],['tall_reeds',15]],ground:0x8cc878,hsl:[.25,.5,.3],grassN:1.25},
-  desert:{trees:[['rock',70],['twisted_old_tree',30]],tint:{Leaves:0xc8904a,Rock:0xffc890,Grass:0xd8b878,Trunk:0xd0a080},mush:[['rock',100]],fern:[['pebbles_1',30],['pebbles_2',25],['grass_tuft',25],['tree_stump',20]],flowers:['flowers_yellow'],ground:0xfff0d8,dirt:true,hsl:[.1,.35,.55],grassN:.12},
-  ice:{trees:[['tall_pine',85],['twisted_old_tree',15]],tint:{Leaves:0xe8f4ff,Trunk:0xb8a8a8,Rock:0xdce8ff,Grass:0xd8e8f0,Petals:0xd8c8ff},mush:[['glowing_blue_cluster',100]],fern:[['pebbles_1',35],['pebbles_2',25],['grass_tuft',40]],flowers:['flowers_purple'],ground:0xeef6ff,snow:true,hsl:[.55,.2,.78],grassN:.45}};
+  safari:{key:'safari',trees:[['safari/acacia',45],['safari/windswept_acacia',30],['safari/baobab',25]],mush:[['safari/termite_mound',40],['safari/red_outcrop',20],['safari/dry_bush',25],['safari/watering_hole_reeds',15]],
+    fern:[['safari/short_grass',35],['safari/tall_grass',35],['safari/wild_aloe',20],['safari/dead_log',10]],flowers:['safari/sun_daisies','safari/coral_flowers'],bush:['safari/dry_bush','safari/tall_grass','safari/wild_aloe'],
+    rocks:[['safari/red_boulder',50],['safari/red_outcrop',30],['safari/red_slab',20]],log:'safari/dead_log',hsl:[.1,.55,.5],grassN:1.1},
+  amazon:{key:'amazon',trees:[['amazon/giant_jungle_tree',45],['amazon/jungle_palm',35],['amazon/banana_plant',20]],mush:[['amazon/huge_leaves',35],['amazon/banana_plant',25],['amazon/scarlet_bromeliad',20],['amazon/purple_orchid',20]],
+    fern:[['amazon/rainforest_fern',40],['amazon/jungle_rosette',25],['amazon/river_grass',25],['amazon/flowering_lily_pad',5],['amazon/giant_lily_pad',5]],flowers:['amazon/scarlet_bromeliad','amazon/purple_orchid'],bush:['amazon/huge_leaves','amazon/banana_plant','amazon/rainforest_fern'],
+    rocks:[['amazon/mossy_rock',65],['amazon/mossy_slab',35]],log:'amazon/fallen_mossy_log',hsl:[.27,.6,.3],grassN:1.3},
+  desert:{key:'desert',trees:[['desert/saguaro',38],['desert/sandstone_spire',18],['desert/sandstone_stack',14],['desert/oasis_palm',14],['desert/sandstone_arch',8],['desert/wind_arch',8]],
+    mush:[['desert/round_cactus',30],['desert/prickly_pear',30],['desert/agave',25],['desert/skull_rock',15]],fern:[['desert/dry_shrub',40],['desert/tumbleweed',25],['desert/agave',20],['desert/round_cactus',15]],flowers:['desert/round_cactus','desert/agave'],
+    bush:['desert/dry_shrub','desert/tumbleweed','desert/prickly_pear'],rocks:[['desert/desert_boulders',45],['desert/low_dune',20],['desert/crescent_dune',15],['desert/skull_rock',20]],hsl:[.1,.4,.55],grassN:.1},
+  ice:{key:'ice',trees:[['ice/snowy_pine',55],['ice/frozen_tree',35],['ice/glowing_ice_crystal',10]],mush:[['ice/glowing_crystal_cluster',35],['ice/glowing_frost_shards',30],['ice/icicle_cluster',20],['ice/snowman',15]],
+    fern:[['ice/glowing_frost_shards',30],['ice/ice_chunk',25],['ice/snow_slab',25],['ice/ice_floes',20]],flowers:['ice/glowing_frost_shards'],bush:['ice/snow_mound','ice/snow_slab','ice/glowing_frost_shards'],
+    rocks:[['ice/snow_boulder',40],['ice/snow_rock_pile',25],['ice/ice_chunk',20],['ice/snow_drift',8],['ice/snow_mound',7]],hsl:[.6,.2,.85],grassN:.12}};
 let FLAV=FLAVORS.forest;
-export function setFlavor(k){FLAV=FLAVORS[k]||FLAVORS.forest;if(NATM)for(const n in NATM){const m=NATM[n],b=m.userData.base;if(!b)continue;const t=FLAV.tint&&FLAV.tint[m.name];m.color.copy(b);if(t)m.color.multiply(new THREE.Color(t));}return FLAV;}
+function packOk(F){return !F.key||(NAT&&NAT[F.trees[0][0]]);}
+export function setFlavor(k){FLAV=FLAVORS[k]||FLAVORS.forest;if(!packOk(FLAV))FLAV=FLAVORS.forest;if(NATM)for(const n in NATM){const m=NATM[n],b=m.userData.base;if(!b)continue;const t=FLAV.tint&&FLAV.tint[m.name];m.color.copy(b);if(t)m.color.multiply(new THREE.Color(t));}return FLAV;}
 export function flavor(){return FLAV;}
 let SNOW=null;export function snowTexture(){if(SNOW)return SNOW;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#f4f8fc';g.fillRect(0,0,256,256);
   for(let i=0;i<2600;i++){const x=Math.random()*256,y=Math.random()*256,r=1+Math.random()*7,v=225+Math.random()*30|0;g.fillStyle=`rgba(${v-12},${v-4},${v+20>255?255:v+20},${.15+Math.random()*.3})`;g.beginPath();g.arc(x,y,r,0,7);g.fill();}
@@ -344,16 +353,31 @@ export const natureReady=(async()=>{try{
     root.userData.size=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());}
   for(const k in mats)mats[k].userData.base=mats[k].color.clone();NATM=mats;NAT=out;return true;}catch(e){console.warn('nature pack',e);return false;}})();
 export function natureOn(){return !!NAT;}
+const WORLD_FILES={
+  safari:['acacia','baobab','windswept_acacia','short_grass','tall_grass','termite_mound','dry_bush','red_boulder','red_outcrop','red_slab','dead_log','watering_hole_reeds','sun_daisies','coral_flowers','wild_aloe'],
+  amazon:['giant_jungle_tree','jungle_palm','banana_plant','huge_leaves','jungle_rosette','hanging_vines','rainforest_fern','mossy_rock','mossy_slab','giant_lily_pad','flowering_lily_pad','scarlet_bromeliad','purple_orchid','fallen_mossy_log','river_grass'],
+  desert:['saguaro','round_cactus','prickly_pear','sandstone_spire','sandstone_stack','desert_boulders','sandstone_arch','wind_arch','low_dune','crescent_dune','dry_shrub','skull_rock','oasis_palm','tumbleweed','agave'],
+  ice:['snowy_pine','frozen_tree','glowing_ice_crystal','glowing_crystal_cluster','glowing_frost_shards','snow_boulder','snow_slab','snow_rock_pile','ice_chunk','ice_floes','snow_mound','snow_drift','frozen_pond_tile','icicle_cluster','snowman']};
+const _wp={};
+export function worldPack(k){if(!WORLD_FILES[k])return natureReady;return _wp[k]||(_wp[k]=(async()=>{if(!(await natureReady))return false;try{const L=new GLTFLoader(),pal=NATM.Leaves?NATM.Leaves.map:Object.values(NATM)[0].map;
+  const [gr,sk]=await Promise.all([texLoad('textures/'+k+'_ground.webp',true),texLoad('textures/'+k+'_sky.webp',true),
+    ...WORLD_FILES[k].map(n=>L.loadAsync(new URL('models/world/'+k+'/'+n+'.glb',import.meta.url).href).then(gl=>{
+      const root=gl.scene;root.traverse(o=>{if(!o.isMesh)return;const src=o.material;const glow=src.emissive&&src.emissive.getHex()>0;const key=src.name+(glow?'_glow'+src.emissive.getHexString():'');
+        if(!NATM[key]){const m=new THREE.MeshStandardMaterial({name:src.name,map:pal,roughness:.85,metalness:0,side:src.side});if(glow){m.emissive=src.emissive.clone();m.emissiveIntensity=2.2;}if(NAT_WIND[src.name])natWind(m,NAT_WIND[src.name]);m.userData.base=m.color.clone();NATM[key]=m;}
+        if(src.map&&src.map!==pal)src.map.dispose();o.material=NATM[key];o.castShadow=true;o.receiveShadow=true;});
+      root.userData.size=new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());NAT[k+'/'+n]=root;}))]);
+  if(gr){gr.wrapS=gr.wrapT=THREE.RepeatWrapping;NATEX[k+'_ground']=gr;}if(sk){sk.wrapS=THREE.RepeatWrapping;sk.wrapT=THREE.ClampToEdgeWrapping;NATEX[k+'_sky']=sk;}
+  return true;}catch(e){console.warn('world pack',k,e);return false;}})());}
 function wpick(list){let r=R_()*list.reduce((a,x)=>a+x[1],0);for(const [k,w] of list){if((r-=w)<=0)return k;}return list[0][0];}
 function nat(name,sx,sy,sz){const t=NAT[name],c=t.clone(true);c.scale.set(sx,sy==null?sx:sy,sz==null?sx:sz);c.rotation.y=R_()*6.283;return c;}
 export function natSize(name){return NAT&&NAT[name]?NAT[name].userData.size:null;}
 const TREES=[['round_oak',35],['tall_pine',25],['twisted_old_tree',20],['blossom_tree',20]];
 function natTree(h){const n=wpick(FLAV.trees||TREES);if(n==='rock')return natRock(h*.18);return nat(n,h/NAT[n].userData.size.y*(.9+R_()*.2));}
-function natRock(s){const n=wpick([['boulder',42],['mossy_rock',33],['pointy_rock',10],['flat_slab',15]]);const S=NAT[n].userData.size;const k=s*2/Math.max(S.x,S.z)*(n==='pointy_rock'?.7:n==='flat_slab'?.95:1.05);const m=nat(n,k*(.9+R_()*.2),k,k*(.9+R_()*.2));
+function natRock(s){const n=wpick(FLAV.rocks||[['boulder',42],['mossy_rock',33],['pointy_rock',10],['flat_slab',15]]);const S=NAT[n].userData.size;const wide=/dune|drift|pile/.test(n);const k=s*2/Math.max(S.x,S.z)*(n==='pointy_rock'?.7:n==='flat_slab'?.95:wide?1.5:1.05);const m=nat(n,k*(.9+R_()*.2),k,k*(.9+R_()*.2));
   // callers lift rocks by s*.2 (old round rocks); these sit on their base, so sink them into the ground instead
   m.position.y=-(s*.2+S.y*k*.14);const g=new THREE.Group();g.add(m);g.userData.foot=Math.max(S.x,S.z)*k*.5;return g;}
-function natLog(len){const n=R_()<.5?'hollow_log':'mossy_log',S=NAT[n].userData.size;const c=nat(n,len/S.x,.72/S.y,.72/S.z);c.rotation.y=R_()<.5?0:Math.PI;c.position.y=-.38;const g=new THREE.Group();g.add(c);g.userData.foot=.36;return g;}
+function natLog(len){if(FLAV.key&&!FLAV.log)return natRock(len*.35);const n=FLAV.log||(R_()<.5?'hollow_log':'mossy_log'),S=NAT[n].userData.size;const c=nat(n,len/S.x,.72/S.y,.72/S.z);c.rotation.y=R_()<.5?0:Math.PI;c.position.y=-.38;const g=new THREE.Group();g.add(c);g.userData.foot=.36;return g;}
 export function niceMushroom(s){const n=wpick(FLAV.mush||[['red_spotted',45],['tall_brown',30],['glowing_blue_cluster',25]]);if(n==='rock')return natRock((s||1)*.55);return nat(n,(s||1)*1.45/NAT[n].userData.size.y*(.9+R_()*.2));}
-function natFern(s){const n=wpick(FLAV.fern||[['fern',45],['grass_tuft',22],['tall_reeds',13],['pebbles_1',8],['pebbles_2',6],['tree_stump',6]]);const k=n==='fern'?1.5:n==='tall_reeds'?.8:n==='tree_stump'?.8:1.3;return nat(n,(s||1)*k);}
-function natBush(s){return nat(R_()<.55?'round_bush':'berry_bush',(s||1)*1.05*(.9+R_()*.2));}
-function natFlowers(s){const l=FLAV.flowers||['flowers_red','flowers_yellow','flowers_purple'];return nat(l[Math.floor(R_()*l.length)],(s||1)*1.15);}
+function natFern(s){if(FLAV.key){const n=wpick(FLAV.fern),S=NAT[n].userData.size;return nat(n,(s||1)*1.4/Math.max(S.x,S.y,S.z)*(.85+R_()*.3));}const n=wpick(FLAV.fern||[['fern',45],['grass_tuft',22],['tall_reeds',13],['pebbles_1',8],['pebbles_2',6],['tree_stump',6]]);const k=n==='fern'?1.5:n==='tall_reeds'?.8:n==='tree_stump'?.8:1.3;return nat(n,(s||1)*k);}
+function natBush(s){if(FLAV.key){const l=FLAV.bush,n=l[Math.floor(R_()*l.length)],S=NAT[n].userData.size;return nat(n,(s||1)*1.5/Math.max(S.x,S.y,S.z)*(.85+R_()*.3));}return nat(R_()<.55?'round_bush':'berry_bush',(s||1)*1.05*(.9+R_()*.2));}
+function natFlowers(s){const l=FLAV.flowers||['flowers_red','flowers_yellow','flowers_purple'];const n=l[Math.floor(R_()*l.length)];if(FLAV.key){const S=NAT[n].userData.size;return nat(n,(s||1)*.9/Math.max(S.x,S.y,S.z));}return nat(n,(s||1)*1.15);}
