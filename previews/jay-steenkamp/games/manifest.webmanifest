@@ -1,6 +1,6 @@
 {
-  "name": "Creature Game",
-  "short_name": "Creature Game",
+  "name": "Tiny Titans",
+  "short_name": "Tiny Titans",
   "description": "Build creatures, play four games and hatch the legendary Gryff. Made by Jay and his sons.",
   "id": "/games/creature-lab",
   "start_url": "/games/creature-game",

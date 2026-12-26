@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>Creature Game · Games by Jay & Sons</title>
+<title>Tiny Titans · Games by Jay & Sons</title>
 <meta name="description" content="Take the creature you designed in the Creature Lab into four stages: Endless Runner, World Adventure, Bug Hunt and Creature Battles.">
 <link rel="icon" href="/previews/jay-steenkamp/games/icon-192.png?v=2">
 <link rel="manifest" href="/previews/jay-steenkamp/games/manifest.webmanifest?v=2">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0c1a12;--panel:#13261b;--panel2:#1a3324;--line:#2b4a36;--ink:#eef6e6;--mute:#9db7a2;--lime:#b8f24c;--amber:#ffb53c;--red:#ff5a4a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -23,29 +23,47 @@ button{font:inherit;color:inherit;cursor:pointer}
 h1,h2,.bung{font-family:Bungee,Nunito,sans-serif;font-weight:400}
 
 /* menu */
-#menu{position:fixed;inset:0;overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left));
-  background:linear-gradient(90deg,rgba(12,26,18,.94) 0%,rgba(12,26,18,.82) 46%,rgba(12,26,18,.1) 75%)}
-.mtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#menu{position:fixed;inset:0;overflow:auto;display:grid;grid-template-columns:minmax(0,560px) 1fr;gap:20px;pointer-events:none;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 18px max(16px,env(safe-area-inset-left));
+  background:radial-gradient(120% 90% at 0% 40%,rgba(9,20,14,.95) 0%,rgba(9,20,14,.82) 38%,rgba(9,20,14,.15) 62%,rgba(9,20,14,0) 75%),linear-gradient(0deg,rgba(9,20,14,.55),rgba(9,20,14,0) 30%)}
+#menu>*{pointer-events:auto}#menu .mright{pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-height:calc(100vh - 40px)}#menu .mright>*{pointer-events:auto}
+.mleft{min-width:0}
+.mtop{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .mtop a{color:var(--mute);text-decoration:none;font-size:14px}
-#menu h1{font-size:clamp(28px,5vw,46px);color:var(--lime);margin:6px 0 2px;text-shadow:0 3px 0 #0a3b16}
-.lead{color:var(--mute);margin:0 0 14px;max-width:44ch}
-.mgrid{display:grid;grid-template-columns:minmax(0,520px);gap:12px}
-.creaturecard{background:rgba(19,38,27,.88);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
-.cname{font-family:Bungee,sans-serif;font-size:24px;color:var(--lime);line-height:1.1}
-.csp{color:var(--mute);font-size:13px;text-transform:uppercase;letter-spacing:1px}
-.cskills{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cskills span{background:#2a2310;border:1px solid #6b5420;color:var(--amber);border-radius:999px;padding:2px 10px;font-size:13px}
-.cstats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cstats small{display:block;font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px}
-.cstats div{background:none}.cstats i{display:block;height:6px;border-radius:4px;background:linear-gradient(90deg,var(--lime),var(--amber))}
-.pick{display:block;margin-top:10px;color:var(--mute);font-size:14px}.pick select{margin-left:6px;background:#0e1f15;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 8px;font:inherit}
+.logo{margin:8px 0 0;line-height:.86;transform:rotate(-3deg);transform-origin:left bottom;user-select:none}
+.logo span{display:block}
+.lTiny{font-family:Bungee,sans-serif;font-size:clamp(22px,3.4vw,34px);color:#bff36a;letter-spacing:.32em;margin-left:.2em;text-shadow:0 3px 0 #1d4a14}
+.lTitans{font-family:'Bungee Shade',Bungee,sans-serif;font-size:clamp(46px,8vw,86px);color:#ffcf3f;letter-spacing:.01em;
+  text-shadow:0 4px 0 #8a4b0e,0 10px 18px rgba(0,0,0,.45)}
+.lead{color:#cfe3cf;margin:12px 0 14px;max-width:40ch;font-weight:700}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mode{position:relative;overflow:hidden;text-align:left;background:linear-gradient(160deg,rgba(28,52,37,.95),rgba(14,30,21,.95));border:2px solid rgba(255,255,255,.08);border-radius:18px;padding:12px 12px 12px 62px;min-height:96px;transition:transform .15s,border-color .15s,box-shadow .15s}
+.mode::after{content:"";position:absolute;right:-30px;bottom:-40px;width:110px;height:110px;border-radius:50%;background:var(--c);opacity:.1}
+.mode .e{position:absolute;left:12px;top:12px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--c) 22%,#0c1a12);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent)}
+.mode:hover{border-color:var(--c);transform:translateY(-3px);box-shadow:0 10px 24px -10px var(--c)}.mode:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.mode .n{font-family:Bungee,sans-serif;font-size:16px;display:block;color:#fff}
+.mode p{margin:3px 0 0;font-size:12.5px;color:var(--mute);font-weight:700;line-height:1.3}.mode .best{display:inline-block;margin-top:6px;color:var(--c);font-size:12px;font-weight:900}
+.keys{color:var(--mute);font-size:12px;margin-top:10px}.keys b{color:var(--ink)}
+.showNav{display:flex;align-items:center;justify-content:space-between;width:min(600px,100%);margin-top:-8vh}
+.snav{width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.25);background:rgba(10,24,15,.55);color:#fff;font-size:34px;line-height:1;display:grid;place-items:center;backdrop-filter:blur(4px);transition:.15s}
+.snav:hover{border-color:#ffcf3f;color:#ffcf3f;transform:scale(1.08)}.snav[disabled]{visibility:hidden}
+.showHint{margin-top:4px;padding:4px 12px;border-radius:999px;background:rgba(10,24,15,.45);font-size:12px;color:rgba(255,255,255,.7);font-weight:800;text-shadow:0 1px 3px #000}
+.plate{width:min(460px,100%);background:linear-gradient(160deg,rgba(18,36,26,.92),rgba(10,22,15,.92));border:2px solid rgba(255,207,63,.35);border-radius:22px;padding:14px 16px;box-shadow:0 18px 40px -18px #000}
+.plate .ptop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.cname{font-family:Bungee,sans-serif;font-size:24px;color:#fff;line-height:1.1}
+.badge{font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:#3a2c08;color:#ffcf3f;border:1px solid #8a6a1a}
+.badge.leg{background:linear-gradient(90deg,#6a4410,#a8781a);color:#fff3c0;border-color:#ffcf3f}
+.csp{color:var(--mute);font-size:13px;margin-top:2px}
+.cskills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.cskills span{background:#2a2310;border:1px solid #6b5420;color:var(--amber);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:800}
+.cstats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.cstats small{display:block;font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.5px;font-weight:900}
+.cstats .bar{height:7px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:3px}.cstats i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#8fe04a,#ffcf3f)}
+.pbtns{display:flex;gap:8px;margin-top:12px}.pbtns .labBtn{margin:0;flex:1}.pbtns .labBtn.alt{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15)}
 .none{margin:0 0 10px;color:var(--amber)}
 .btn{display:inline-block;background:var(--lime);color:#13260b;text-decoration:none;border-radius:12px;padding:10px 14px;font-weight:900}
-.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.mode{text-align:left;background:rgba(26,51,36,.92);border:2px solid var(--line);border-radius:16px;padding:12px;transition:.15s}
-.mode:hover{border-color:var(--lime);transform:translateY(-2px)}.mode:disabled{opacity:.4;cursor:not-allowed;transform:none}
-.mode .n{font-family:Bungee,sans-serif;font-size:17px;display:block;color:var(--ink)}.mode .e{font-size:22px}
-.mode p{margin:4px 0 0;font-size:13px;color:var(--mute);font-weight:600}.mode .best{display:block;margin-top:6px;color:var(--amber);font-size:13px}
-.keys{color:var(--mute);font-size:12.5px;margin-top:10px}.keys b{color:var(--ink)}
-@media (max-width:700px){#menu{background:linear-gradient(180deg,rgba(12,26,18,.2) 0%,rgba(12,26,18,.85) 32%,rgba(12,26,18,.96) 100%);padding-top:38vh}}
+@media (max-width:760px),(max-aspect-ratio:1/1){#menu{display:flex;flex-direction:column;gap:12px;background:linear-gradient(180deg,rgba(9,20,14,.35) 0%,rgba(9,20,14,0) 14%,rgba(9,20,14,0) 44%,rgba(9,20,14,.9) 60%,rgba(9,20,14,.97) 100%)}
+  #menu .mleft,#menu .mright{display:contents}.mtop{order:0}.logo{order:1;margin:0}.showNav{order:2;margin:20vh auto 0}.plate{order:3;margin:0 auto}.lead{order:4;margin:4px 0 0}.mainBoss{order:5;margin:0}.modes{order:6}.keys{order:7}.showHint{display:none}}
+@media (max-height:560px) and (min-aspect-ratio:1/1){.lTitans{font-size:40px}.lTiny{font-size:18px}.lead{display:none}.mainBoss{padding:8px 12px}.mainBoss small{display:none}.mode{min-height:60px;padding:9px 9px 9px 54px}.mode .e{width:34px;height:34px;font-size:18px}.mode p{display:none}.keys{display:none}.showHint{display:none}.showNav{margin-top:16vh}#menu{grid-template-columns:1fr 1fr}#menu .mainBoss .mbI{font-size:22px}#menu .mainBoss b{font-size:15px}
+  .plate{padding:9px 12px;border-radius:16px}.plate .csp,.plate .cstats{display:none}.cname{font-size:18px}.cskills{margin:6px 0}.pbtns{margin-top:6px}.pbtns .labBtn{padding:7px;font-size:14px}}
 
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none;display:none}
@@ -162,19 +180,24 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div id="loading" hidden><div class="ldBox"><div class="ldEgg"><i></i><i></i><i></i></div><p id="loadMsg">Loading…</p></div></div>
 <div id="bossBar" hidden><div class="bbTop"><b>LOKI</b><small>The Boston Terrier · Main Boss</small><span class="hpTxt">100%</span></div><span class="bb"><i></i></span></div>
 <section id="menu">
-  <div class="mtop"><a href="/games">← All games</a><button type="button" class="labLink" data-lab="mine">🎒 Creatures</button></div>
-  <h1>Creature Game</h1>
-  <p class="lead">Take your creature into four stages. Your 3 skills are your super powers, so use them!</p>
-  <div class="mgrid">
-    <div class="creaturecard" id="menuCreature"></div>
+  <div class="mleft">
+    <div class="mtop"><a href="/games">← All games</a><button type="button" class="labLink" data-lab="mine">🎒 Creatures</button></div>
+    <h1 class="logo" aria-label="Tiny Titans"><span class="lTiny">Tiny</span><span class="lTitans">Titans</span></h1>
+    <p class="lead">Grow small. Fight big. Five worlds, five bosses and one Mantis King.</p>
     <button type="button" class="mainBoss" id="mainBoss" hidden><span class="mbI">👑</span><span><b>MAIN BOSS</b><small>The Mantis King is waiting on his throne. All five worlds beaten. Are you ready?</small></span></button>
     <div class="modes">
-      <button class="mode" data-mode="runner"><span class="e">🏃</span><span class="n">Endless Runner</span><p>Dodge rocks, jump logs, grab bugs. How far can you go?</p><span class="best" id="best-runner"></span></button>
-      <button class="mode" data-mode="world"><span class="e">🌍</span><span class="n">Open World</span><p>Five worlds, five bosses. Grow to level 60 and take on each world's boss!</p><span class="best" id="best-world"></span></button>
-      <button class="mode" data-mode="hunt"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>90 seconds to catch bugs. Bite beetles, dodge diving birds!</p><span class="best" id="best-hunt"></span></button>
-      <button class="mode" data-mode="battle"><span class="e">⚔️</span><span class="n">Creature Battles</span><p>Fight a wild creature in the arena. Best of 3 rounds.</p><span class="best" id="best-battle"></span></button>
+      <button class="mode" data-mode="runner" style="--c:#ff9a3a"><span class="e">🏃</span><span class="n">Endless Runner</span><p>Dodge rocks, jump logs, grab bugs. How far can you go?</p><span class="best" id="best-runner"></span></button>
+      <button class="mode" data-mode="world" style="--c:#5fd35f"><span class="e">🌍</span><span class="n">Open World</span><p>Five worlds, five bosses. Grow to level 60 and take on each world's boss!</p><span class="best" id="best-world"></span></button>
+      <button class="mode" data-mode="hunt" style="--c:#ffd23a"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>90 seconds to catch bugs. Bite beetles, dodge diving birds!</p><span class="best" id="best-hunt"></span></button>
+      <button class="mode" data-mode="battle" style="--c:#ff5a5a"><span class="e">⚔️</span><span class="n">Creature Battles</span><p>Fight a wild creature in the arena. Best of 3 rounds.</p><span class="best" id="best-battle"></span></button>
     </div>
+    
     <p class="keys">Computer: <b>WASD / arrows</b> move · <b>Space</b> jump · <b>J</b> bite · <b>1 2 3</b> skills · <b>drag</b> to turn the camera · <b>P</b> pause</p>
+  </div>
+  <div class="mright">
+    <span class="showHint">Drag to spin · tap to say hi</span>
+    <div class="showNav"><button type="button" class="snav" id="showPrev" aria-label="Previous creature">‹</button><button type="button" class="snav" id="showNext" aria-label="Next creature">›</button></div>
+    <div class="plate" id="menuCreature"></div>
   </div>
 </section>
 
@@ -205,7 +228,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=60"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=61"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

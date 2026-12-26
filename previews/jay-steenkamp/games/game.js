@@ -649,7 +649,7 @@ async function startMode(key){
   if(key==='battle'){const pool=E.ORDER.filter(s=>!E.SPECIES[s].locked&&s!==char.species).sort(()=>Math.random()-.5).slice(0,3);try{await Promise.race([Promise.all(pool.map(s=>E.whenModel(s))),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
   try{
     clearFx();camera.far=300;camera.updateProjectionMatrix();player=new Creature(char,{player:true});mode=MODES[key];mode.key=key;mode.found=[];mode.phoenix=false;slowT=0;
-    $('#hudSub').classList.remove('warn');hpBar(1,null);if(key!=='world')core.env.setFlavor('forest');mode.setup();setSkillButtons(player);
+    $('#hudSub').classList.remove('warn');hpBar(1,null);if(key!=='world')core.env.setFlavor('forest');core.setGround(null);mode.setup();setSkillButtons(player);
     $('#hpMe .nm').innerHTML=esc(char.name||E.SPECIES[char.species].name)+(player.art?' <img class="artIc" alt="" src="'+E.artIcon(player.art)+'">':'');
     // let the graphics card prepare every material now (in parallel where the phone supports it), then draw once to warm up shadows
     if(renderer.compileAsync){try{await Promise.race([renderer.compileAsync(core.scene,camera),new Promise(r=>setTimeout(r,8000))]);}catch(e){}}
@@ -694,12 +694,13 @@ function renderMenu(){
   if(!char){$('#menuCreature').innerHTML='<p class="none">You need a creature first!</p><button type="button" class="labBtn" data-lab="edit">🎨 Design your creature →</button>';document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=true);return;}
   document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=false);
   const st=E.computeStats(char);
-  $('#menuCreature').innerHTML=`<div class="cname">${esc(char.name||E.SPECIES[char.species].name)}</div><div class="csp">${char.name?E.SPECIES[char.species].name:E.SPECIES[char.species].blurb}</div>
+  const S=E.SPECIES[char.species];const idx=Math.max(0,list.findIndex(x=>x.id===char.id));
+  $('#menuCreature').innerHTML=`<div class="ptop"><span class="cname">${esc(char.name||S.name)}</span>${S.legendary?'<span class="badge leg">★ Legendary</span>':''}${list.length>1?`<span class="badge">${idx+1} / ${list.length}</span>`:''}</div>
+   <div class="csp">${char.name?esc(S.name):S.blurb}</div>
    <div class="cskills">${char.skills.map(k=>'<span>'+E.SKILLS[k].icon+' '+E.SKILLS[k].name+'</span>').join('')||'<span>No skills yet</span>'}</div>
-   <div class="cstats">${E.STATS.map(k=>`<div><small>${k}</small><i style="width:${st[k]*10}%"></i></div>`).join('')}</div>
-   <button type="button" class="labBtn" data-lab="mine">🎒 Creatures &amp; Collection<small>Change, design and see what you've unlocked</small></button>
-   ${list.length>1?'<label class="pick">Play as <select id="pickC">'+list.map((x,i)=>`<option value="${i}" ${x.id===char.id?'selected':''}>${esc(x.name||E.SPECIES[x.species].name)}</option>`).join('')+'</select></label>':''}`;
-  const sel=$('#pickC');if(sel)sel.addEventListener('change',()=>{char=list[+sel.value];store(E.ACTIVE_KEY,char);renderMenu();showcase();});
+   <div class="cstats">${E.STATS.map(k=>`<div><small>${k}</small><div class="bar"><i style="width:${st[k]*10}%"></i></div></div>`).join('')}</div>
+   <div class="pbtns"><button type="button" class="labBtn" data-lab="mine">🎒 Creatures</button><button type="button" class="labBtn alt" data-lab="edit">🎨 Edit</button></div>`;
+  $('#showPrev').disabled=$('#showNext').disabled=list.length<2;
   const b=k=>load(BEST[k]);
   {const mb=$('#mainBoss');if(mb)mb.hidden=!E.allWorldsBeaten();}
   $('#best-runner').textContent=b('runner')?'Best: '+b('runner'):'';$('#best-world').textContent=b('world')?'Biggest: '+b('world'):'';
@@ -709,14 +710,36 @@ function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','
 let show=null;
 function showcase(){core.env.setFlavor('forest');newScene('forest');sc().add(ground(30,8));{const g=core.env.makeGrass(sc(),{count:1400,radius:9,keep:(x,z)=>Math.hypot(x,z)>1.6});sc().userData.grass=g;sc().userData.grassAt=()=>V(0,0,-1);}addLife({butterflies:6,birds:3,motes:30},()=>[V(0,0,-1),1]);for(let i=0;i<8;i++){const f=i%2?fern(rand(1,1.6)):rock(rand(.5,1));const a=i/8*6.28;f.position.set(Math.cos(a)*5,0,Math.sin(a)*5-2);sc().add(f);}
   for(let i=0;i<7;i++){const a=i/7*6.28+.3,t=tree(rand(6,10));t.position.set(Math.cos(a)*14,0,Math.sin(a)*14-6);sc().add(t);}for(let i=0;i<6;i++){const a=rand(0,6.28),b=i%2?bush(rand(.8,1.3)):flowers(1);b.position.set(rand(-7,7),0,-rand(5,9));sc().add(b);}
-  if(char){show=new Creature(char,{});show.pos.set(0,0,0);show.setFacingNow(1,.4);sc().add(show.root);}else show=null;
-  const narrow=innerWidth/innerHeight<.8;camera.position.set(0,narrow?2.6:1.9,narrow?5.6:4.6);camera.lookAt(0,narrow?-1.3:.6,0);}
+  core.setGround((x,z)=>Math.hypot(x,z)<1.3?POD_H+.05:0);sc().add(podium());placeShow();
+  const narrow=innerWidth/innerHeight<1;camera.position.set(0,narrow?2.6:2.2,narrow?7.4:6.1);camera.lookAt(0,narrow?.9:.85,0);}
+/* the stone stage the chosen creature stands on */
+const POD_H=.32;let podRing=null;
+function podium(){const g=new THREE.Group();
+  const stone=new THREE.MeshStandardMaterial({color:0x7d847a,roughness:.92,flatShading:true});const top=new THREE.MeshStandardMaterial({color:0x9aa394,roughness:.85,flatShading:true});
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(1.32,1.5,POD_H,9),stone);base.position.y=POD_H/2;base.castShadow=base.receiveShadow=true;g.add(base);
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.28,.06,9),top);cap.position.y=POD_H+.02;cap.receiveShadow=true;g.add(cap);
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(1.26,.035,8,48),new THREE.MeshStandardMaterial({color:0xffc83a,metalness:.6,roughness:.3,emissive:0x6a4a10,emissiveIntensity:.6}));rim.rotation.x=Math.PI/2;rim.position.y=POD_H+.05;g.add(rim);
+  for(let i=0;i<9;i++){const a=i/9*6.28+.35,gem=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshStandardMaterial({color:0x7ad8ff,emissive:0x2a8ab0,emissiveIntensity:1.2,roughness:.2}));gem.position.set(Math.cos(a)*1.42,POD_H*.5,Math.sin(a)*1.42);g.add(gem);}
+  podRing=new THREE.Mesh(new THREE.RingGeometry(1.55,1.85,64),new THREE.MeshBasicMaterial({color:0xffd86a,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));podRing.rotation.x=-Math.PI/2;podRing.position.y=.03;g.add(podRing);
+  return g;}
+function placeShow(){if(show){sc().remove(show.root);show=null;}if(!char)return;show=new Creature(char,{});show.pos.set(0,POD_H+.05,0);show.root.position.copy(show.pos);show.setFacingNow(1,.55);show.spin=-.5;sc().add(show.root);}
+function stepShow(dir){const list=savedCreatures();if(list.length<2)return;const i=list.findIndex(x=>x.id===char.id);char=list[(i+dir+list.length)%list.length];store(E.ACTIVE_KEY,char);renderMenu();placeShow();if(show&&show.model.userData.happy)show.model.userData.happy(T);}
+$('#showPrev').addEventListener('click',()=>stepShow(-1));$('#showNext').addEventListener('click',()=>stepShow(1));
+addEventListener('keydown',e=>{if(state!=='menu'||$('#menu').hidden)return;if(e.key==='ArrowLeft'&&e.shiftKey)stepShow(-1);if(e.key==='ArrowRight'&&e.shiftKey)stepShow(1);});
+{let drag=null,moved=0;const cv=$('#game');
+  cv.addEventListener('pointerdown',e=>{if(state!=='menu')return;drag=e.clientX;moved=0;});
+  addEventListener('pointermove',e=>{if(drag==null||!show)return;const dx=e.clientX-drag;drag=e.clientX;moved+=Math.abs(dx);show.spin=dx*.012;show.root.rotation.y+=dx*.012;show.dragT=1.5;});
+  addEventListener('pointerup',()=>{if(drag!=null&&moved<6&&show&&state==='menu'){const u=show.model.userData;(Math.random()<.5&&u.happy?u.happy:u.react||u.happy)(T);}drag=null;});}
+/* in the menu the 3D scene is shifted so the creature stands in the right half */
+let viewOn=false;function menuView(){const W=innerWidth,H=innerHeight,want=state==='menu'&&!$('#menu').hidden;
+  if(want){const wide=W>=760&&W>H;const left=Math.min(560,W*.5)+36,cx=wide?(left+W)/2:W/2;camera.setViewOffset(W,H,-(cx-W/2),wide?H*.1:H*.14,W,H);viewOn=true;}else if(viewOn){camera.clearViewOffset();viewOn=false;}}
 
 /* ================= loop ================= */
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(state==='lab'){requestAnimationFrame(frame);return;}T+=dt;
   if(state==='play'){if(input.pause){state='paused';$('#pause').hidden=false;}else{slowT=Math.max(0,slowT-dt);mode.update(dt);updateFx(dt);perfTick(dt);updateSkillButtons(player);}consume();input.tap=false;}
-  else if(state==='menu'&&show){show.root.rotation.y+=dt*.5;show.update(dt,T,0);}
+  else if(state==='menu'&&show){show.dragT=Math.max(0,(show.dragT||0)-dt);if(!show.dragT){show.spin+=(-.35-show.spin)*Math.min(1,dt*1.5);show.root.rotation.y+=show.spin*dt;}show.update(dt,T,0);if(podRing){podRing.material.opacity=.25+.15*Math.sin(T*2);podRing.scale.setScalar(1+.03*Math.sin(T*2));}}
   else if(state==='result'||state==='paused'){consume();}
+  menuView();
   core.env.envTick(T,camera,core.scene);{const ud=core.scene.userData;if(ud.life&&ud.lifeAt){const [c,sz]=ud.lifeAt();ud.life.update(T,c,sz);}
     if(state==='play'&&player){const pp=player.pos;if(ud.lastP){const mv=Math.hypot(pp.x-ud.lastP.x,pp.z-ud.lastP.z);ud.dustT=(ud.dustT||0)-dt;if(player.onGround&&mv>dt*1.5*player.root.scale.x&&ud.dustT<=0){ud.dustT=.14;const s=player.root.scale.x*player.scale*1.4;(ud.puffs||(ud.puffs=[])).push(core.env.dustPuff(core.scene,pp.clone().addScaledVector(player.facing,-player.radius*.6),Math.max(.25,s*.25)));}}ud.lastP=pp.clone();}
     if(ud.puffs)ud.puffs=ud.puffs.filter(p=>!p.userData.tick(dt));}if(core.scene.userData.grass&&core.scene.userData.grassAt){const g=core.scene.userData.grassAt();core.scene.userData.grass.update(g.x,g.z);}
