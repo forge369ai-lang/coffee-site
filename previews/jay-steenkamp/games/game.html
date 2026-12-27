@@ -188,6 +188,15 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 #pwBar{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;justify-content:center;max-width:220px}#pwBar span{position:relative;background:rgba(10,24,15,.72);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:2px 5px;font-size:15px}#pwBar i{font-style:normal;font-size:10px;font-weight:900;color:#ffd447;margin-left:1px}
 @media (max-width:560px){.cardRow{grid-template-columns:1fr}.tcard{flex-direction:row;flex-wrap:wrap;text-align:left;padding:10px 12px}.tcI{font-size:32px}.tcard small{flex-basis:100%}.tcT{margin:0 0 0 auto}}
 @media (max-height:480px){.tcI{font-size:30px}.tcard{padding:10px}.cardTitle{margin-bottom:8px}}
+#huntGoals{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 54px);min-width:180px;padding:12px 14px 10px;border-radius:18px;background:rgba(10,24,15,.78);border:2px solid rgba(255,212,71,.5);pointer-events:none;box-shadow:0 8px 20px -10px #000}
+body:not([data-mode="hunt"]) #huntGoals{display:none}
+.hgT{font-family:Bungee,sans-serif;color:#ffd447;font-size:18px;text-align:center;margin-bottom:6px;letter-spacing:.04em}
+.hgR{display:flex;align-items:center;gap:8px;margin:5px 0}.hgI{font-size:30px;line-height:1;width:36px;text-align:center}.hgB{flex:1;height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;min-width:50px}.hgB i{display:block;height:100%;background:linear-gradient(90deg,#8fe04a,#ffd447);border-radius:6px;transition:width .25s}
+.hgN{font-weight:900;font-size:17px;color:#fff;min-width:42px;text-align:right}.hgR.done .hgN{color:#8fe04a;font-size:20px}.hgR.done .hgI{filter:drop-shadow(0 0 6px #8fe04a)}
+#huntBanner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;text-align:center;padding:14px 26px;border-radius:22px;background:linear-gradient(160deg,rgba(255,200,58,.95),rgba(200,120,20,.95));border:3px solid #fff3c0;box-shadow:0 12px 40px -10px #000}
+#huntBanner b{display:block;font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(30px,6vw,52px);color:#fff;text-shadow:0 3px 0 #8a4b0e}#huntBanner small{display:block;font-weight:900;color:#3a2206;font-size:15px;max-width:340px}
+#huntBanner.show{animation:hbShow 2.4s ease-out}@keyframes hbShow{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) scale(1)}}
+@media (max-height:480px){#huntGoals{min-width:120px;padding:6px 8px;top:58px}.hgI{font-size:20px}.hgN{font-size:14px}.hgT{font-size:13px;margin-bottom:2px}.hgR{margin:2px 0}}
 </style>
 </head>
 <body>
@@ -204,7 +213,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
     <div class="modes">
       <button class="mode" data-mode="runner" style="--c:#ff9a3a"><span class="e">🏃</span><span class="n">Endless Runner</span><p>Dodge rocks, jump logs, grab bugs. How far can you go?</p><span class="best" id="best-runner"></span></button>
       <button class="mode" data-mode="world" style="--c:#5fd35f"><span class="e">🌍</span><span class="n">Open World</span><p>Five worlds, five bosses. Grow to level 80 and take on each world's boss!</p><span class="best" id="best-world"></span></button>
-      <button class="mode" data-mode="hunt" style="--c:#ffd23a"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>90 seconds to catch bugs. Bite beetles, dodge diving birds!</p><span class="best" id="best-hunt"></span></button>
+      <button class="mode" data-mode="hunt" style="--c:#ffd23a"><span class="e">🐛</span><span class="n">Bug Hunt</span><p>Catch the bugs on your list to climb the levels. Great for little hunters!</p><span class="best" id="best-hunt"></span></button>
       <button class="mode" data-mode="battle" style="--c:#ff5a5a"><span class="e">⚔️</span><span class="n">Creature Battles</span><p>Fight a wild creature in the arena. Best of 3 rounds.</p><span class="best" id="best-battle"></span></button>
     </div>
     
@@ -224,6 +233,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
     <button id="pauseBtn" aria-label="Pause">❚❚</button>
   </div>
   <canvas id="radar" width="132" height="132" aria-label="Radar"></canvas>
+  <div id="huntGoals" hidden></div><div id="huntBanner"></div>
   <div id="say"></div>
   <div class="ctrls">
     <div id="joy"><div id="knob"></div></div>
@@ -245,7 +255,7 @@ body.touch[data-mode=runner] .bitebtn{display:none}
 <div class="overlay" id="result" hidden><div class="card"><h2 id="resTitle"></h2><div id="resBody"></div><div class="acts"><button class="go" id="again">Play again</button><button class="alt" id="toMenu">Menu</button></div></div></div>
 <div class="overlay" id="pause" hidden><div class="card"><h2>Paused</h2><div class="acts"><button class="go" id="resume">Resume</button><button class="alt" id="pMenu">Menu</button></div></div></div>
 
-<script type="module" src="/previews/jay-steenkamp/games/game.js?v=74"></script>
+<script type="module" src="/previews/jay-steenkamp/games/game.js?v=75"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/games-sw.js',{scope:'/games/'}).catch(()=>{});</script>
 </body>
 </html>

@@ -17,7 +17,8 @@ function addLife(o,at){sc().userData.life=core.env.makeLife(sc(),o);sc().userDat
 function liftAll(H){for(const o of sc().children){if(o.userData.dynamic||!(o.isMesh||o.isGroup))continue;o.position.y+=H(o.position.x,o.position.z);}}
 /* ================= state ================= */
 let char=null,player=null,mode=null,state='menu',T=0,last=performance.now(),slowT=0;
-const BEST={runner:'jsgames.best.runner',world:'jsgames.best.grow',hunt:'jsgames.best.hunt',battle:'jsgames.best.battle'};
+const BEST={runner:'jsgames.best.runner',world:'jsgames.best.grow',hunt:'jsgames.best.hunt',huntLevel:'jsgames.best.huntLevel',battle:'jsgames.best.battle'};
+const HUNT_ICON={cricket:{i:'🦗',n:'cricket',p:'crickets'},fly:{i:'🪰',n:'fly',p:'flies'},golden:{i:'🌟',n:'golden hopper',p:'golden hoppers'},beetle:{i:'🪲',n:'beetle',p:'beetles'}};
 
 /* ================= skills (shared) ================= */
 function useSkill(c,i,ctx){
@@ -630,32 +631,45 @@ function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(
 
 /* ================= MODE: bug hunt ================= */
 const Hunt={name:'Bug Hunt',
-  setup(){newScene('jungle');this.R=20;const H=arenaGround(this.R+1.5,7,core.isLowPower?2600:4600);addLife({butterflies:14,birds:4,motes:50,height:H},()=>[player.pos,1]);this.obs=[];this.bugs=[];this.birds=[];this.enemies=[];this.score=0;this.time=90;this.nextBird=6;
-    for(let i=0;i<40;i++){const a=i/40*Math.PI*2,r=this.R+rand(.6,2.4);const o=Math.random()<.55?rock(rand(1.2,2.2)):fern(rand(1.6,2.6));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(o);}
+  setup(){newScene('jungle');this.R=28;const H=arenaGround(this.R+1.5,7,core.isLowPower?3400:6000);addLife({butterflies:18,birds:4,motes:60,height:H},()=>[player.pos,1]);this.obs=[];this.bugs=[];this.birds=[];this.enemies=[];this.score=0;this.level=0;this.time=0;this.nextBird=8;
+    for(let i=0;i<56;i++){const a=i/56*Math.PI*2,r=this.R+rand(.6,2.4);const o=Math.random()<.55?rock(rand(1.2,2.2)):fern(rand(1.6,2.6));o.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(o);}
     const free=(r)=>{for(let k=0;k<50;k++){const a=Math.random()*6.28,d=Math.sqrt(Math.random())*(this.R-2.5);const x=Math.cos(a)*d,z=Math.sin(a)*d;if(Math.hypot(x,z)<3.5)continue;if(this.obs.every(o=>Math.hypot(o.x-x,o.z-z)>o.r+r+1))return[x,z];}return[rand(-8,8),rand(-8,8)];};this.free=free;
-    for(let i=0;i<9;i++){const s=rand(.7,1.5),[x,z]=free(s);const o=rock(s);o.position.set(x,s*.2,z);sc().add(o);this.obs.push({x,z,r:s*.95,h:s*1.1});}
-    for(let i=0;i<6;i++){const s=rand(1.2,2.2),[x,z]=free(s*.4);const o=mushroom(s);o.position.set(x,0,z);sc().add(o);this.obs.push({x,z,r:s*.25,h:s*1.4});}
-    for(let i=0;i<4;i++){const [x,z]=free(1.5);const o=log(rand(3,5));o.position.set(x,.32,z);o.rotation.y=Math.random()*3;sc().add(o);}
-    for(let i=0;i<22;i++){const [x,z]=free(.4);const f=fern(rand(.8,1.5));f.position.set(x,0,z);sc().add(f);}
-    for(let i=0;i<10;i++){const [x,z]=free(.8);const b=bush(rand(.6,1.1));b.position.set(x,0,z);sc().add(b);}
-    for(let i=0;i<14;i++){const [x,z]=free(.3);const f=flowers(rand(.8,1.2));f.position.set(x,0,z);sc().add(f);}
-    for(let i=0;i<26;i++){const a=i/26*6.28+rand(-.1,.1),r=this.R+rand(5,14);const t=tree(rand(7,13));t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);t.rotation.y=Math.random()*6;sc().add(t);}
+    for(let i=0;i<15;i++){const s=rand(.7,1.5),[x,z]=free(s);const o=rock(s);o.position.set(x,s*.2,z);sc().add(o);this.obs.push({x,z,r:s*.95,h:s*1.1});}
+    for(let i=0;i<10;i++){const s=rand(1.2,2.2),[x,z]=free(s*.4);const o=mushroom(s);o.position.set(x,0,z);sc().add(o);this.obs.push({x,z,r:s*.25,h:s*1.4});}
+    for(let i=0;i<6;i++){const [x,z]=free(1.5);const o=log(rand(3,5));o.position.set(x,.32,z);o.rotation.y=Math.random()*3;sc().add(o);}
+    for(let i=0;i<36;i++){const [x,z]=free(.4);const f=fern(rand(.8,1.5));f.position.set(x,0,z);sc().add(f);}
+    for(let i=0;i<16;i++){const [x,z]=free(.8);const b=bush(rand(.6,1.1));b.position.set(x,0,z);sc().add(b);}
+    for(let i=0;i<24;i++){const [x,z]=free(.3);const f=flowers(rand(.8,1.2));f.position.set(x,0,z);sc().add(f);}
+    for(let i=0;i<34;i++){const a=i/34*6.28+rand(-.1,.1),r=this.R+rand(5,14);const t=tree(rand(7,13));t.position.set(Math.cos(a)*r,0,Math.sin(a)*r);t.rotation.y=Math.random()*6;sc().add(t);}
     for(let i=0;i<30;i++){const a=Math.random()*6.28,r=this.R+rand(2.5,9);const b=Math.random()<.6?bush(rand(1,2)):fern(rand(1.4,2.4));b.position.set(Math.cos(a)*r,0,Math.sin(a)*r);sc().add(b);}
     liftAll(H);bakeNow();
-    for(let i=0;i<3;i++)this.spawnBeetle();
+    this.nextLevel(true);
     sc().add(player.root);player.pos.set(0,0,0);player.setFacingNow(0,-1);input.camYaw=0;camera.position.set(0,6,9);
     this.ctx={targets:()=>this.enemies.filter(e=>e.alive),pull:(c,r)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<r)b.magnet=true;},magnet:(c,dt)=>{for(const b of this.bugs)if(b.alive&&b.obj.position.distanceTo(c.pos)<4.5)b.magnet=true;},
       blast:(c,range,kind,around)=>{for(const b of this.bugs){if(!b.alive)continue;const d=b.obj.position.clone().sub(c.pos);if(d.length()<range&&(around||d.setY(0).normalize().dot(c.facing)>.3))b.snap=true;}}};
-    landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='hunt';say('Catch bugs! Bite the beetles!',2200);},
+    landSlam(player,this.ctx);makeShield(player);input.allowCamDrag=true;document.body.dataset.mode='hunt';document.body.dataset.mode='hunt';},
+  /* levels: each one has a shopping list of bugs. Catch them all to go up */
+  goalsFor(L){const t=L<=1?{cricket:5}:L===2?{cricket:6,fly:2}:L===3?{cricket:6,fly:3,golden:1}:L===4?{cricket:7,fly:3,beetle:1}:L===5?{cricket:8,fly:4,golden:1,beetle:1}:
+      {cricket:Math.min(14,6+L),fly:Math.min(9,2+Math.floor(L/2)),golden:Math.min(4,Math.floor(L/3)),beetle:Math.min(4,Math.floor((L-2)/2))};return t;},
+  nextLevel(first){this.level++;const L=this.level;this.goal=this.goalsFor(L);this.got={};for(const k in this.goal)this.got[k]=0;const n=Object.values(this.goal).reduce((a,b)=>a+b,0);
+    const add=Math.round(40+n*5.5);this.time=Math.min(180,(first?0:this.time)+add);
+    const wantB=L<4?0:L<7?1:L<10?2:3;const curB=this.enemies.filter(e=>e.alive).length;for(let i=curB;i<Math.max(wantB,this.goal.beetle?1:0);i++)this.spawnBeetle();
+    this.renderGoals();if(first)say('Level 1: catch 5 crickets! 🦗',2600);else{say(`+${add}s`,1600);ring(player.pos,0xffd447,5);burst(player.pos.clone().setYg(1),0xffd447,40);if(player.model.userData.happy)player.model.userData.happy(T);
+      const b=$('#huntBanner');if(b){b.innerHTML=`<b>LEVEL ${L}</b><small>${this.goalText()}</small>`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');}}},
+  goalText(){return Object.entries(this.goal).map(([k,v])=>v+' '+(v>1?HUNT_ICON[k].p:HUNT_ICON[k].n)).join(', ');},
+  renderGoals(){const el=$('#huntGoals');if(!el)return;el.innerHTML=`<div class="hgT">LEVEL ${this.level}</div>`+Object.entries(this.goal).map(([k,v])=>{const g=Math.min(v,this.got[k]),done=g>=v;
+      return `<div class="hgR${done?' done':''}"><span class="hgI">${HUNT_ICON[k].i}</span><span class="hgB"><i style="width:${g/v*100}%"></i></span><span class="hgN">${done?'✓':g+'/'+v}</span></div>`;}).join('');el.hidden=false;},
+  caught(type){if(this.goal[type]!=null&&this.got[type]<this.goal[type]){this.got[type]++;this.renderGoals();if(Object.keys(this.goal).every(k=>this.got[k]>=this.goal[k]))setTimeout(()=>{if(mode===Hunt&&state==='play')this.nextLevel(false);},400);}},
   spawnBeetle(){const [x,z]=this.free(1);const bb=BUGS.makeBug('beetle',1.35,['blue','purple','green','red'][Math.floor(Math.random()*4)]);const b=bb?bb.obj:beetle([0x2a3550,0x4a2a50,0x2a503a,0x5a3a1a][Math.floor(Math.random()*4)]);b.position.set(x,0,z);sc().add(b);
-    const e=makeEnemy(b,45,.75);e.bug=bb;e.wander=Math.random()*6;e.atk=0;e.onDie=()=>{this.score+=40;say('Beetle beaten! +40',900);setTimeout(()=>{if(mode===Hunt&&state==='play')this.spawnBeetle();},7000);};this.enemies.push(e);},
-  addBug(){const r=Math.random();const type=r<.55?'cricket':r<.9?'fly':'golden';const bb=type==='fly'?BUGS.makeBug('fly',.34):BUGS.makeBug('hopper',.32,type==='golden'?'gold':'normal');const o=bb?bb.obj:(type==='fly'?fly():cricket(type==='golden'));
+    const e=makeEnemy(b,45+this.level*3,.75);e.bug=bb;e.wander=Math.random()*6;e.atk=0;e.onDie=()=>{this.score+=40;say('Beetle beaten! +40',900);this.caught('beetle');setTimeout(()=>{if(mode===Hunt&&state==='play'){const L=this.level,want=Math.max(L<4?0:L<7?1:L<10?2:3,(this.goal.beetle&&this.got.beetle<this.goal.beetle)?1:0);if(this.enemies.filter(x=>x.alive).length<want)this.spawnBeetle();}},5000);};this.enemies.push(e);},
+  addBug(){const r=Math.random();const need=k=>this.goal&&this.goal[k]&&this.got[k]<this.goal[k];const alive=k=>this.bugs.filter(b=>b.alive&&b.type===k).length;
+    let type=r<.55?'cricket':r<.9?'fly':'golden';if(need('golden')&&alive('golden')<1&&Math.random()<.5)type='golden';else if(need('fly')&&alive('fly')<3&&Math.random()<.4)type='fly';const bb=type==='fly'?BUGS.makeBug('fly',.34):BUGS.makeBug('hopper',.32,type==='golden'?'gold':'normal');const o=bb?bb.obj:(type==='fly'?fly():cricket(type==='golden'));
     const [bx,bz]=this.free(.3);o.position.set(bx,type==='fly'?rand(.6,1.3):0,bz);sc().add(o);
     this.bugs.push({type,obj:o,bug:bb,alive:true,t:Math.random()*3,hop:0,tgt:o.position.clone(),pts:type==='fly'?20:type==='golden'?50:10});},
   update(dt){const p=player;this.time-=dt;if(this.time<=0)return this.end();
     const catchR=p.radius+(p.has('dash')?.9:.55);
     const moving=standardMove(p,dt,this.ctx,this.obs,this.R);followYaw(p,moving,dt);skillTick(p,dt,this.ctx);p.update(dt,T,Math.min(1,moving*1.2));
-    while(this.bugs.filter(b=>b.alive).length<13)this.addBug();
+    while(this.bugs.filter(b=>b.alive).length<18)this.addBug();
     for(const e of this.enemies){if(!e.alive)continue;e.stun=Math.max(0,e.stun-dt);e.atk=Math.max(0,e.atk-dt);const legs=e.obj.getObjectByName('legs');
       const d=p.pos.clone().sub(e.pos).setY(0),dist=d.length();let v=V(0,0,0);const esl=slowT>0?.4:1;
       if(e.stun<=0){if(dist<7*p.detect&&!p.has('camo'))v=d.normalize().multiplyScalar(2.8*esl);else{e.wander+=dt*.6;v=V(Math.cos(e.wander),0,Math.sin(e.wander*1.3)).multiplyScalar(1.1*esl);}}
@@ -673,10 +687,10 @@ const Hunt={name:'Bug Hunt',
       if(b.bug)b.bug.update(dt,b.type==='fly'?1:(b.k!=null&&b.k<1?1:0),T);
       if(b.magnet)o.position.lerp(p.pos.clone().setYg(.4),Math.min(1,dt*7));
       const near=o.position.clone().sub(p.pos);const bigBite=input.bite&&near.clone().setY(0).normalize().dot(p.facing)>.2&&near.length()<catchR+1.1;
-      if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);if(b.bug)b.bug.dispose();this.score+=b.pts;if(p.model.userData.eat)p.model.userData.eat(T);burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
+      if((near.setY(near.y*.6).length()<catchR+.25)||bigBite||b.snap){b.alive=false;sc().remove(o);if(b.bug)b.bug.dispose();this.score+=b.pts;this.caught(b.type);if(p.model.userData.eat)p.model.userData.eat(T);burst(o.position,b.type==='golden'?0xffc83a:0xb8f24c,12);say('+'+b.pts,500);}}
     this.bugs=this.bugs.filter(b=>b.alive);
     // birds
-    this.nextBird-=dt;if(this.nextBird<=0){this.nextBird=rand(4,7);const target=p.pos.clone().setY(0);const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.copy(target).setYg(.05);sc().add(sh);
+    if(this.level>=3)this.nextBird-=dt;if(this.nextBird<=0){this.nextBird=Math.max(3.5,rand(6,9)-this.level*.3);const target=p.pos.clone().setY(0);const sh=new THREE.Mesh(new THREE.CircleGeometry(1.4,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.copy(target).setYg(.05);sc().add(sh);
       const bd=bird();bd.position.copy(target).add(V(-14,9,0));sc().add(bd);this.birds.push({sh,bd,target,t:0});say('Bird! Watch the shadow!',1000);}
     for(const b of this.birds){b.t+=dt*es;const k=b.t/1.6;b.sh.material.opacity=Math.min(.55,k*.55);b.sh.scale.setScalar(.6+k*.6);
       const w=b.bd.children.filter(c=>c.name==='wing');w.forEach(x=>x.rotation.x=x.userData.sd*(Math.PI/2+Math.sin(T*14)*.5));
@@ -685,9 +699,10 @@ const Hunt={name:'Bug Hunt',
         if(!b.hit){b.hit=true;if(p.pos.distanceTo(b.target)<1.6&&!p.has('armour')&&!p.has('camo')&&!p.has('dash')&&p.pos.y<1.2){this.score=Math.max(0,this.score-20);p.stun=1;p.inv=1;burst(p.pos.clone().setYg(.8),0xffffff,20);say('Caught by the bird! -20',1200);}}}
       if(k>2.2){sc().remove(b.sh);sc().remove(b.bd);b.done=true;}}
     this.birds=this.birds.filter(b=>!b.done);
-    chaseCam(p.pos,8.5,6,dt);followShadow(p.pos);
-    $('#hudMain').innerHTML=`<b>${this.score}</b><small>points</small>`;$('#hudSub').innerHTML=`⏱ ${Math.ceil(this.time)}s`;$('#hudSub').classList.toggle('warn',this.time<10);},
-  end(){const s=this.score,b=load(BEST.hunt)||0,nb=s>b;if(s>=450)foundChest('rare');else if(s>=250)foundChest('common');if(nb)store(BEST.hunt,s);const fresh=E.recordStat('hunt',s);showResult(nb?'New high score!':'Time\u2019s up!',`<div class="big">${s}</div><p>points</p><p>Best: ${Math.max(s,b)}</p>`+unlockHtml(fresh));}
+    chaseCam(p.pos,10.5,7.2,dt);followShadow(p.pos);
+    $('#hudMain').innerHTML=`<b>Level ${this.level}</b><small>${this.score} points</small>`;$('#hudSub').innerHTML=`⏱ ${Math.ceil(this.time)}s`;$('#hudSub').classList.toggle('warn',this.time<10);},
+  end(){const s=this.score,L=this.level,b=load(BEST.hunt)||0,nb=s>b,bl=load(BEST.huntLevel)||0,nl=L>bl;$('#huntGoals').hidden=true;if(L>=6)foundChest('rare');else if(L>=3)foundChest('common');if(nb)store(BEST.hunt,s);if(nl)store(BEST.huntLevel,L);const fresh=E.recordStat('hunt',s);E.recordStat('huntLevel',L);
+    showResult(nl&&bl?'New best level!':'Time\u2019s up!',`<div class="big">Level ${L}</div><p>${s} points</p><p>Best: Level ${Math.max(L,bl)}</p>`+unlockHtml(fresh));}
 };
 
 /* ================= MODE: creature battles ================= */
@@ -778,7 +793,7 @@ function showResult(title,html){state='result';$('#resTitle').textContent=title;
     else if(a.cracked)html+=`<p class="featherNote">🥚 Your golden egg cracked a little more! (${a.games} / ${E.EGG_GAMES})</p>`;
     if(a.fresh.length||a.eggNew)featherPop(a);}
   $('#resBody').innerHTML=html;$('#result').hidden=false;document.body.classList.remove('playing');}
-function toMenu(){state='menu';{const c=$('#cards');if(c)c.hidden=true;Grow.picking=false;}{const bb=$('#bossBar');if(bb)bb.hidden=true;}if(core.scene){}document.body.classList.remove('playing');$('#result').hidden=true;$('#pause').hidden=true;$('#menu').hidden=false;renderMenu();showcase();}
+function toMenu(){state='menu';{const hg=$('#huntGoals');if(hg)hg.hidden=true;}{const c=$('#cards');if(c)c.hidden=true;Grow.picking=false;}{const bb=$('#bossBar');if(bb)bb.hidden=true;}if(core.scene){}document.body.classList.remove('playing');$('#result').hidden=true;$('#pause').hidden=true;$('#menu').hidden=false;renderMenu();showcase();}
 $('#again').addEventListener('click',()=>startMode(mode.key));
 $('#toMenu').addEventListener('click',toMenu);$('#pMenu').addEventListener('click',toMenu);
 $('#pauseBtn').addEventListener('click',()=>{if(state==='play'){state='paused';$('#pause').hidden=false;}});
@@ -819,7 +834,7 @@ function renderMenu(){
     mb.innerHTML=done>=3?`<span class="mbI">🏆</span><span><b>MAIN BOSS</b><small>You beat all three stages! Pick one to replay:</small><span class="mbStages">${S.map(x=>`<span class="mbS s${x.stage}" data-stage="${x.stage}">${x.stage}. ${x.bossName}</span>`).join('')}</span></span>`
       :`<span class="mbI">${nx===3?'😡':'👑'}</span><span><b>MAIN BOSS${nx>1?' · STAGE '+nx:''}</b><small>${nx===1?'The Mantis King is waiting on his throne. All five worlds beaten. Are you ready?':nx===2?'The Orchid Mantis King is back, stronger and faster. Win to upgrade your crown!':'The ANGRY Mantis King is furious. Beat him to make him yours!'}</small></span>`;}}
   $('#best-runner').textContent=b('runner')?'Best: '+b('runner'):'';$('#best-world').textContent=b('world')?'Biggest: '+b('world'):'';
-  $('#best-hunt').textContent=b('hunt')?'Best: '+b('hunt'):'';$('#best-battle').textContent=b('battle')?'Wins: '+b('battle'):'';
+  {const hl=load(BEST.huntLevel)||0;$('#best-hunt').textContent=hl?'Best: Level '+hl:b('hunt')?'Best: '+b('hunt'):'';}$('#best-battle').textContent=b('battle')?'Wins: '+b('battle'):'';
 }
 function esc(s){return String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
 let show=null;
