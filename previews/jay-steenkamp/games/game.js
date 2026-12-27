@@ -379,7 +379,7 @@ const Grow={name:'Open World',worldKey:'forest',
     if(this.lvl>before){ring(player.pos,0xffc83a,4*this.size);{const fresh=E.recordStat('world',this.lvl+1);if(fresh.length){(this.fresh||(this.fresh=[])).push(...fresh);setTimeout(()=>{if(mode===Grow&&state==='play')say('🔓 Unlocked: '+fresh.map(u=>u.name).join(', ')+'!',2600);},2000);}}{const newTitle=LEVELS[this.lvl][1]!==LEVELS[before][1];const nxt=this.unlocked<TIERS.length&&this.lvl+1===this.orbLevel();if(this.lvl+1>=30&&this.lvl+1<MAXLVL&&!this.W.main){this.pending+=this.lvl-Math.max(before,28);}say(newTitle?`Level ${this.lvl+1}! You are now ${LEVELS[this.lvl][1]}!`:`Level ${this.lvl+1}!`+(nxt?' A power orb is coming...':''),1800);}if(player.model.userData.happy)setTimeout(()=>player.model.userData.happy(T),900);if(this.lvl===LEVELS.length-1&&!this.legend){this.legend=true;this.crownUp();setTimeout(()=>{if(mode===Grow&&!this.boss)this.startBoss();},3800);}}
     else if(m&&m.size>this.size*.6)say('Yum! '+m.name,700);},
   titan(){return this.lvl+1>=30||!!this.W.main;},
-  camZ(){return 1+Math.min(.35,Math.max(0,this.lvl-26)*.018);},
+  camZ(){return 1.45+Math.min(.75,Math.max(0,this.lvl-15)*.012);},
   /* ----- level-up cards ----- */
   cardOptions(n){const all=Object.keys(TITAN_CARDS).filter(k=>((TITAN_CARDS[k].pw?this.pw[k]:this.bo[k])||0)<(TITAN_CARDS[k].max||5));
     for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
@@ -481,7 +481,7 @@ const Grow={name:'Open World',worldKey:'forest',
       if(v.lengthSq()>.01){if(m.cr){m.cr.face(v.x,v.z);}else m.obj.rotation.y=Math.atan2(-v.z,v.x);}
       if(m.kind==='beetle'||m.kind==='spider'||(m.cr&&!(dist<42+s*5)))m.pos.y=this.H(m.pos.x,m.pos.z);
       // only draw things big enough to see from here; only bigger bugs cast shadows
-      const vis=dist<Math.min(42+s*7,10+m.size*55);m.obj.visible=vis;if(m.bug&&vis)m.bug.setShadow(m.size>s*.55&&dist<20+s*6);
+      const vis=dist<Math.min((42+s*7)*this.camZ(),10+m.size*55);m.obj.visible=vis;if(m.bug&&vis)m.bug.setShadow(m.size>s*.55&&dist<20+s*6);
       if(m.cr&&vis)m.cr.update(dt,T,Math.min(1,v.length()/m.speed));
       else if(m.bug){if(vis&&dist<26+s*6)m.bug.update(dt,Math.min(1,v.length()/m.speed),T);}
       else if(m.kind==='beetle'){const legs=m.obj.getObjectByName('legs');if(legs)legs.position.y=Math.abs(Math.sin(T*12))*.03;}
@@ -514,7 +514,7 @@ const Grow={name:'Open World',worldKey:'forest',
     const fNear=(30+s*3)*this.camZ(),fFar=(120+s*11)*this.camZ();const fog=core.scene.fog;fog.near+=(fNear-fog.near)*Math.min(1,dt*2);fog.far+=(fFar-fog.far)*Math.min(1,dt*2);
     const cf=fog.far*1.08+10;if(Math.abs(camera.far-cf)>cf*.04){camera.far=cf;camera.updateProjectionMatrix();} // nothing past the fog is visible, so don't draw it
     const k=core.scene.userData.key;if(k&&k.shadow){const f=Math.max(1,s*.7);k.position.set(p.pos.x+8*f,p.pos.y+14*f,p.pos.z+6*f);k.target.position.copy(p.pos);
-      const ext=Math.round(10+s*6);const c=k.shadow.camera;if(c.right!==ext){c.left=c.bottom=-ext;c.right=c.top=ext;c.far=60*f+ext*2;c.updateProjectionMatrix();}}
+      const ext=Math.round((10+s*6)*Math.min(1.5,this.camZ()));const c=k.shadow.camera;if(c.right!==ext){c.left=c.bottom=-ext;c.right=c.top=ext;c.far=60*f+ext*2;c.updateProjectionMatrix();}}
     const lo=LEVELS[this.lvl][0],hi=this.lvl<LEVELS.length-1?LEVELS[this.lvl+1][0]:MAXSIZE+1;
     $('#hudMain').innerHTML=`<b>${this.W.icon} Level ${this.lvl+1}</b><small>${LEVELS[this.lvl][1]} · size ${s.toFixed(1)}</small>`;
     $('#hudSub').innerHTML=`<span class="grow"><i style="width:${s>=MAXSIZE?100:Math.min(100,(s-lo)/(hi-lo)*100)}%"></i></span><span class="lives">${'❤'.repeat(this.lives)}<span class="dim">${'❤'.repeat(3-this.lives)}</span></span>${this.orb?`<span class="orbT">🔮 ${Math.ceil(this.orb.t)}s</span>`:''}`;
