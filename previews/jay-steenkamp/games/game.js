@@ -330,7 +330,7 @@ const Grow={name:'Open World',worldKey:'forest',
     say(`🔮 New creatures: ${tier.name}!`+(tier.band[1]>1.3?' Watch out, some are bigger than you!':''),3400);
     for(let i=0;i<5;i++)this.spawn(false,tier);},
   applySize(full){const p=player,s=this.size,b=p.base;p.root.scale.setScalar(s);p.radius=b.r*s;p.height=b.h*s;
-    p.speed=b.speed*(.55+.45*Math.sqrt(s));p.dmgMul=b.dmg*Math.pow(s,1.25);p.jumpV=b.jump*(.8+.2*Math.sqrt(s));
+    p.speed=b.speed*(.55+.45*Math.pow(s,.72))*1.25;p.dmgMul=b.dmg*Math.pow(s,1.25);p.jumpV=b.jump*(.8+.2*Math.sqrt(s));
     const oldMax=p.maxHp;p.maxHp=Math.round(b.hp*(.5+.5*s));if(full)p.hp=p.maxHp;else p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-oldMax));
     if(p.shield)p.shield.scale.setScalar(Math.max(1.1,b.r*1.7));
     const bo=this.bo||{};p.speed*=1+.08*(bo.speed||0);if(bo.hp){const om=p.maxHp;p.maxHp=Math.round(p.maxHp*(1+.15*bo.hp));p.hp=Math.min(p.maxHp,p.hp+(full?p.maxHp:p.maxHp-om));}if(b.def!=null)p.defMul=b.def*(1-.07*(bo.armor||0));},
