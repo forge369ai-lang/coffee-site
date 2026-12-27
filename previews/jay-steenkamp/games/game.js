@@ -1,7 +1,7 @@
 import {THREE,E,V,rand,clamp,$,load,store,savedCreatures,activeCreature,randomCreature,renderer,camera,newScene,followShadow,
   ground,rock,log,fern,mushroom,bush,flowers,cricket,fly,beetle,bird,input,readMove,consume,Creature,SKILL_FX,makeShield,
-  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=61';
-import * as core from './game-core.js?v=61';
+  addFx,updateFx,clearFx,ring,burst,flame,projectile,sparkle,setSkillButtons,updateSkillButtons,say,bakeStatic,perfTick,tree,crown} from './game-core.js?v=62';
+import * as core from './game-core.js?v=62';
 import * as BUGS from './bugs.js?v=4';
 const sc=()=>core.scene;
 function bakeNow(cell){cell=cell||34;const roots=sc().children.filter(o=>(o.isMesh||o.isGroup)&&!o.userData.dynamic);
@@ -197,7 +197,7 @@ const TITLES=['Hatchling','Young','Grown','Big','Huge','Giant','Legend','Titan',
 // levels 1-30 grow as before; Titan Mode (30-80) spreads the rest of the growth over 50 slower levels
 const MAXLVL=80,OLD30=0.6*Math.pow(40/0.6,29/59);
 const LEVELS=Array.from({length:MAXLVL},(_,n)=>[n===0?0:+(n<=29?0.6*Math.pow(40/0.6,n/59):OLD30*Math.pow(39.9/OLD30,(n-29)/(MAXLVL-30))).toFixed(3),TITLES[Math.min(11,Math.floor(n*12/MAXLVL))]]);LEVELS[MAXLVL-1][0]=39.9;
-const TITAN_XP=.2; // XP orbs are worth a fifth of what food used to give, so Titan levels take real effort
+const TITAN_XP=.06; // XP orbs are worth a fifth of what food used to give, so Titan levels take real effort
 // the prey ladder: you start with flies; each power orb adds the next, bigger kind. band = size range compared to you
 const TIERS=[
   {key:'fly',name:'Flies',band:[.12,.55]},
@@ -227,7 +227,8 @@ const TITAN_CARDS={
   magnet:{icon:'🧲',name:'Magnet',desc:l=>`Pull in XP orbs from much further away (level ${l})`},
   power:{icon:'💪',name:'Power',desc:l=>`All powers do +${12*l}% damage`},
   haste:{icon:'⏩',name:'Haste',desc:l=>`Powers recharge ${10*l}% faster`},
-  armor:{icon:'🛡️',name:'Armour',desc:l=>`Take ${7*l}% less damage`}};
+  armor:{icon:'🛡️',name:'Armour',desc:l=>`Take ${7*l}% less damage`},
+  jump:{icon:'🦘',name:'Extra Jump',max:2,desc:l=>l===1?'Double jump! Press jump again in the air':'Triple jump! Jump twice more in the air'}};
 /* a creature from the Lab acting as a world boss (same controls the Loki boss uses) */
 function creatureBoss(sp,L,o){o=o||{};const ch=E.defaultCharacter(sp);if(o.skin)ch.skin=o.skin;const model=E.build(ch);const sz=model.userData.size;const k=L/Math.max(sz.x,sz.z);model.scale.setScalar(k);
   const obj=new THREE.Group();obj.add(model);if(o.angry){model.userData.holdMood&&model.userData.holdMood('angry');const gl=new THREE.PointLight(0xff3020,6,L*.9,1.6);gl.position.set(0,L*.35,0);obj.add(gl);}obj.traverse(o=>{if(o.isMesh){o.frustumCulled=false;}});const u=model.userData;
@@ -286,6 +287,7 @@ const Grow={name:'Open World',worldKey:'forest',
     this.chest=null;this.chestT=25;
     this.pw={};this.bo={};this.xp=[];this.shots=[];this.patches=[];this.bolts=[];this.pending=0;this.picking=false;this.swarmT=3;this.titanSaid=false;this.picks=0;if(this.spk){this.spk=null;}
     player.base.def=player.defMul;
+    player.onAirJump=()=>{const z=this.size;ring(player.pos,0x9fe8ff,1.2*z);burst(player.pos.clone().setYg(.3*z),0xdff8ff,12);};
     this.renderPw();$('#cards').hidden=true;
     {const F=core.env.flavor();this.grass=core.env.makeGrass(sc(),{count:Math.round((core.isLowPower?2600:4800)*(F.grassN||1)),radius:16,height:H,hsl:F.hsl});}sc().userData.grass=this.grass;sc().userData.grassAt=()=>player.pos;
     addLife({butterflies:16,birds:7,motes:70,height:H},()=>[player.pos,this.size]);
@@ -330,10 +332,10 @@ const Grow={name:'Open World',worldKey:'forest',
     say(`🔮 New creatures: ${tier.name}!`+(tier.band[1]>1.3?' Watch out, some are bigger than you!':''),3400);
     for(let i=0;i<5;i++)this.spawn(false,tier);},
   applySize(full){const p=player,s=this.size,b=p.base;p.root.scale.setScalar(s);p.radius=b.r*s;p.height=b.h*s;
-    p.speed=b.speed*(.55+.45*Math.pow(s,.72))*1.25;p.dmgMul=b.dmg*Math.pow(s,1.25);p.jumpV=b.jump*(.8+.2*Math.sqrt(s));
+    p.speed=b.speed*(.55+.45*Math.pow(s,.88))*1.3;p.dmgMul=b.dmg*Math.pow(s,1.25);p.jumpV=b.jump*(.8+.2*Math.sqrt(s));
     const oldMax=p.maxHp;p.maxHp=Math.round(b.hp*(.5+.5*s));if(full)p.hp=p.maxHp;else p.hp=Math.min(p.maxHp,p.hp+(p.maxHp-oldMax));
     if(p.shield)p.shield.scale.setScalar(Math.max(1.1,b.r*1.7));
-    const bo=this.bo||{};p.speed*=1+.08*(bo.speed||0);if(bo.hp){const om=p.maxHp;p.maxHp=Math.round(p.maxHp*(1+.15*bo.hp));p.hp=Math.min(p.maxHp,p.hp+(full?p.maxHp:p.maxHp-om));}if(b.def!=null)p.defMul=b.def*(1-.07*(bo.armor||0));},
+    const bo=this.bo||{};p.speed*=1+.08*(bo.speed||0);if(bo.hp){const om=p.maxHp;p.maxHp=Math.round(p.maxHp*(1+.15*bo.hp));p.hp=Math.min(p.maxHp,p.hp+(full?p.maxHp:p.maxHp-om));}if(b.def!=null)p.defMul=b.def*(1-.07*(bo.armor||0));p.airJumps=bo.jump||0;},
   pickTier(){const open=TIERS.slice(0,this.unlocked);if(open.length===1)return open[0];
     // flies stay common as snacks; a newly unlocked kind shows up more for a while
     const w=open.map((t,i)=>i===0?1.2:t.key===this.newTier&&this.newTierT>0?2.2:1);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<open.length;i++){r-=w[i];if(r<=0)return open[i];}return open[open.length-1];},
@@ -379,7 +381,7 @@ const Grow={name:'Open World',worldKey:'forest',
   titan(){return this.lvl+1>=30||!!this.W.main;},
   camZ(){return 1+Math.min(.35,Math.max(0,this.lvl-26)*.018);},
   /* ----- level-up cards ----- */
-  cardOptions(n){const all=Object.keys(TITAN_CARDS).filter(k=>((TITAN_CARDS[k].pw?this.pw[k]:this.bo[k])||0)<5);
+  cardOptions(n){const all=Object.keys(TITAN_CARDS).filter(k=>((TITAN_CARDS[k].pw?this.pw[k]:this.bo[k])||0)<(TITAN_CARDS[k].max||5));
     for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
     // make sure a fresh run gets an auto-power early
     if(!Object.keys(this.pw).length){const pws=all.filter(k=>TITAN_CARDS[k].pw);if(pws.length&&!all.slice(0,n).some(k=>TITAN_CARDS[k].pw)){all.splice(all.indexOf(pws[0]),1);all.unshift(pws[0]);}}
@@ -489,9 +491,9 @@ const Grow={name:'Open World',worldKey:'forest',
       m.ring.material.color.setHex(rel==='prey'?0x7cff6a:rel==='equal'?0xffc83a:0xff4a3a);m.ring.material.opacity=near?(rel==='prey'?.45:.7):0;m.ring.visible=near;
       // contact
       const touch=dist<p.radius+m.radius+.15&&Math.abs(m.pos.y-p.pos.y)<Math.max(p.height,m.size)+.3;
-      if(touch&&m.swarm){if(m.atk<=0){m.atk=.9;const dmg=p.damage(p.maxHp*.03,m);if(dmg&&m.bug)m.bug.play('attack',T);if(p.hp<=0){this.killer=m;return this.die();}}}
+      if(touch&&m.swarm){if(m.atk<=0){m.atk=.9;const dmg=p.damage(p.maxHp*.065,m);if(dmg&&m.bug)m.bug.play('attack',T);if(p.hp<=0){this.killer=m;return this.die();}}}
       else if(touch&&m.size<s*.35){this.eat(m);continue;}
-      if(touch&&rel!=='prey'&&m.atk<=0&&m.stun<=0&&(rel==='danger'||m.aggro>0)){m.atk=1.1;const dmg=p.damage(9*m.size/Math.sqrt(s),m);
+      if(touch&&rel!=='prey'&&m.atk<=0&&m.stun<=0&&(rel==='danger'||m.aggro>0)){m.atk=1.1;const dmg=p.damage(20*m.size/Math.sqrt(s),m);
         if(dmg){p.knockV=d.clone().normalize().multiplyScalar(4+m.size);if(m.cr)m.cr.model.userData.flick(T);if(m.bug)m.bug.play(m.kind==='spider'&&Math.random()<.4?'rear_up':'attack',T);if(p.hp<=0){this.killer=m;return this.die();}}}
       if(m.swarm&&dist>60+s*6){this.drop(m);continue;}
       if((dist>70+s*10&&!m.alpha)||dist>220+s*12||(m.size<s*.18&&dist>22+s*3)){this.drop(m);}}

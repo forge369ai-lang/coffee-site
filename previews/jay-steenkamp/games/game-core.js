@@ -158,7 +158,7 @@ export function bird(){const g=new THREE.Group();const m=new THREE.MeshStandardM
 export const input={mx:0,mz:0,jump:false,bite:false,skill:[false,false,false],left:false,right:false,camYaw:0,_keys:new Set(),touch:false};
 const keymap={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;const k=keymap[e.code];if(k){input._keys.add(k);if(k==='left')input.left=true;if(k==='right')input.right=true;if(k==='up')input.upTap=true;e.preventDefault();}
-  if(e.code==='Space'){input.jump=true;e.preventDefault();}if(e.code==='KeyJ'||e.code==='KeyF')input.bite=true;
+  if(e.code==='Space'){if(!e.repeat)input.jump=true;e.preventDefault();}if(e.code==='KeyJ'||e.code==='KeyF')input.bite=true;
   if(e.code==='Digit1'||e.code==='KeyK')input.skill[0]=true;if(e.code==='Digit2'||e.code==='KeyL')input.skill[1]=true;if(e.code==='Digit3'||e.code==='Semicolon')input.skill[2]=true;
   if(e.code==='Escape'||e.code==='KeyP')input.pause=true;});
 addEventListener('keyup',e=>{const k=keymap[e.code];if(k)input._keys.delete(k);});
@@ -233,7 +233,7 @@ export class Creature{
     if(this.has('shellspin')){this.model.rotation.y+=dt*20;this._spun=true;}else if(this._spun){this._spun=false;this.model.rotation.y=0;}
     if(this.aura){this.aura.material.opacity=.65+Math.sin(t*3)*.25;this.aura.rotation.z+=dt*.4;if(this.thornMesh)this.thornMesh.rotation.z-=dt*.7;}
   }
-  jump(power){const canDouble=this.has('climb')&&this.jumps<2;if(this.onGround||canDouble){this.vel.y=this.jumpV*(power||1);this.onGround=false;this.jumps++;const u=this.model.userData;if(u.jump)u.jump(this._t||0);return true;}return false;}
+  jump(power){const canDouble=(this.has('climb')&&this.jumps<2)||(!this.onGround&&this.jumps<1+(this.airJumps||0));if(this.onGround||canDouble){if(!this.onGround&&this.onAirJump)this.onAirJump();this.vel.y=this.jumpV*(power||1)*(this.onGround?1:.9);this.onGround=false;this.jumps++;const u=this.model.userData;if(u.jump)u.jump(this._t||0);return true;}return false;}
   damage(n,from){if(this.has('armour')||this.has('dash')||this.has('burrow')||this.inv>0)return 0;if(this.has('shellspin'))n*=.3;if(this.has('camo')&&Math.random()<.6)return 0;const d=Math.round(n*this.defMul);this.hp=Math.max(0,this.hp-d);this.inv=.35;if(d>0){const u=this.model.userData;if(u.hurt)u.hurt(this._t||0);}return d;}
 }
 export function makeShield(c){const m=new THREE.Mesh(new THREE.SphereGeometry(1,24,16),new THREE.MeshBasicMaterial({color:0x7fd8ff,transparent:true,opacity:.22,depthWrite:false}));
