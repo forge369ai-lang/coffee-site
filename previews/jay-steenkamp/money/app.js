@@ -555,18 +555,20 @@ const pick = () => { const i = document.createElement('input'); i.type = 'file';
 let ask = null;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 addEventListener('appinstalled', () => { ask = null; toast('Money is on your home screen'); });
+// the games app installed from jaysteenkamp.com claims every page there, so phones install Money from this address instead
+const APPHOST = 'jaysteenkamp.vercel.app', boxed = () => matchMedia('(display-mode:standalone)').matches || !!navigator.standalone;
 async function install() {
   if (ask) { const a = ask; ask = null; return a.prompt(); }
-  const boxed = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
-  const link = location.host.replace(/^www\./, '') + '/money';
+  const ios = /iPhone|iPad/.test(navigator.userAgent), there = location.host === APPHOST, android = /Android/.test(navigator.userAgent);
+  if (there && boxed()) return sheet(`<form>${dh('It is already on your phone')}<p class="soft">You are using it now.</p></form>`);
+  const move = android && !there;
   const steps = ios ? ['Open this page in Safari.', 'Tap the Share button.', 'Tap Add to Home Screen.']
-    : boxed ? ['Tap Copy the link below.', 'Open Chrome from its own icon.', 'Paste the link in the address bar and open it.', 'Log in, come back to Settings and tap Download again.']
+    : move ? ['Tap Open in Chrome.', 'Tap Download to this phone, above the login.', 'Tap Install.']
     : ['Tap the three dots at the top right of Chrome.', 'Tap Add to Home screen or Install app.'];
-  const h = ios ? 'Add it from Safari' : boxed ? 'Open it in Chrome first' : 'Finish in the menu';
-  sheet(`<form>${dh(h)}${boxed && !ios ? '<p class="soft">If you opened this from the Money icon, it is already on your phone. If not, another app opened the page, and it can only be downloaded from Chrome.</p>' : ''}<ol style="padding-left:22px;margin:14px 0;display:grid;gap:10px">${steps.map(t => `<li>${t}</li>`).join('')}</ol><p style="font-weight:700">${esc(link)}</p><div class="df"><button type="button" class="btn go" data-act="copylink">Copy the link</button></div></form>`);
+  sheet(`<form>${dh(ios ? 'Add it from Safari' : move ? 'Download Money' : 'Finish in the menu')}<ol style="padding-left:22px;margin:0;display:grid;gap:10px">${steps.map(t => `<li>${t}</li>`).join('')}</ol>${move ? `<p class="soft">If nothing opens, copy the link and paste it into Chrome.</p><p style="font-weight:700">${APPHOST}/money</p>` : ''}${move ? `<div class="df"><button type="button" class="btn quiet" data-act="copylink">Copy the link</button><a class="btn go" style="text-decoration:none" href="intent://${APPHOST}/money#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2F${APPHOST}%2Fmoney;end">Open in Chrome</a></div>` : ''}</form>`);
 }
 const ACT = {
-  install, copylink: async () => { const b = $('[data-act=copylink]', dlg); try { await navigator.clipboard.writeText('https://' + location.host.replace(/^www\./, '') + '/money'); b.textContent = 'Copied'; } catch { b.textContent = 'Press and hold the address above'; } },
+  install, copylink: async () => { const b = $('[data-act=copylink]', dlg); try { await navigator.clipboard.writeText(`https://${APPHOST}/money`); b.textContent = 'Copied'; } catch { b.textContent = 'Not copied'; } },
   close, add: () => txForm(), prev: () => { cyc = shift(cyc, -1); sub = {}; draw(); }, next: () => { cyc = shift(cyc, 1); sub = {}; draw(); }, now: () => { cyc = cycOf(today()); draw(); },
   tick(d) {
     const id = `${d.c}:${d.id}`, m = find('marks', id), b = find('bills', d.id) || find('incomes', d.id);
@@ -618,7 +620,7 @@ const face = '<svg class="gd" viewBox="0 0 400 400" aria-hidden="true"><circle c
 async function gate(again) {
   $('#app').hidden = true; if (dlg.open) close(); const g = $('#gate'); g.hidden = false;
   let ready = true; try { ready = (await api('status')).ready; } catch (e) { g.innerHTML = `<form>${face}<h1>Steenkamp</h1><p>${esc(e.message)}</p></form>`; return; }
-  const f = (h, b, l) => { g.innerHTML = `<form>${face}<h1>${h}</h1>${b}<p class="err" role="alert"></p><button class="btn go">${l}</button></form>`; return $('form', g); };
+  const f = (h, b, l) => { g.innerHTML = `<form>${face}<h1>${h}</h1>${b}<p class="err" role="alert"></p><button class="btn go">${l}</button></form>`; if (location.host === APPHOST && !boxed()) $('h1', g).insertAdjacentHTML('afterend', '<button type="button" class="btn" data-act="install">Download to this phone</button>'); return $('form', g); };
   const run = (fm, a, get) => fm.onsubmit = async e => { e.preventDefault(); const b = $('.go', fm), er = $('.err', fm); b.disabled = true; er.textContent = ''; try { await api(a, get(fm.elements)); g.innerHTML = ''; await start(); } catch (x) { er.textContent = x.message; b.disabled = false; } };
   if (!ready) return run(f('First-time setup', `<p class="soft">Do this once. After this, you each log in with your own password.</p>${field({ k: 'admin', l: 'Your website admin password', t: 'pass', ac: 'off', r: 1, h: 'The one you use for jaysteenkamp.com/admin.' })}${field({ k: 'jay', l: 'New password for Jay', t: 'pass', ac: 'new-password', min: 10, r: 1, h: 'At least 10 characters.' })}${field({ k: 'mel', l: 'Starter password for Mel', t: 'pass', ac: 'new-password', min: 10, r: 1, h: 'She will be asked to choose her own.' })}`, 'Set up'), 'setup', e => ({ admin: e.admin.value, jay: e.jay.value, mel: e.mel.value }));
   let w = 'jay'; try { w = localStorage.getItem('money-who') || 'jay'; } catch {}
