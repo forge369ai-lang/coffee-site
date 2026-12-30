@@ -508,6 +508,10 @@ function review(sts, errs) {
       if (have.has(id)) { skip++; continue; } have.add(id);
       const e = early.findIndex(x => Math.abs(Math.abs(x.amount) - Math.abs(r.amt)) < .01 && Math.abs(gap(x.date, r.date)) <= 5); if (e >= 0) { early.splice(e, 1); skip++; continue; } // already came in on an interim statement
       let cat = categorise(r, S.rules, S.bills, own); if (cat === 'income') { const inc = S.incomes.find(x => x.match && x.match.split(',').some(w => w.trim() && r.raw.toLowerCase().includes(w.trim().toLowerCase()))); if (inc) cat = 'inc:' + inc.id; }
+      if (cat.startsWith('bill:') && r.amt < 0) { // two bills can share the same bank wording, like one bill paid in halves: take the one not yet paid, then the closest amount
+        const c = cycOf(r.date), b0 = find('bills', cat.slice(5)), kin = b0?.match ? S.bills.filter(b => b.match === b0.match && amt(b, c) > 0) : [];
+        if (kin.length > 1) { const done = b => [...S.tx, ...rows].some(t => t.src === 'bank' && t.cat === 'bill:' + b.id && cycOf(t.date) === c) ? 1 : 0, off = b => Math.abs(amt(b, c) - Math.abs(r.amt)); cat = 'bill:' + [...kin].sort((x, y) => done(x) - done(y) || off(x) - off(y))[0].id; }
+      }
       const row = { id, date: r.date, amount: Math.abs(r.amt), note: r.desc, cat, who: ACC[s.account][0], acc: s.account, src: 'bank', in: r.amt > 0, ...(s.interim ? { im: true } : {}) };
       if (!row.in) { const h = hand.find(t => !used.has(t.id) && Math.abs(t.amount - row.amount) < .01 && Math.abs(gap(t.date, row.date)) <= 4); if (h) { used.add(h.id); row.join = h; joined++; } }
       rows.push(row);
