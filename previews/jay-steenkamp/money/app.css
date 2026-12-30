@@ -156,3 +156,5 @@ html[data-still="1"] .orbit{animation:none}
 .pays{border-top:1px solid var(--line);margin-top:22px;padding-top:20px} .pays table{margin-top:14px} .pays td small{display:block;font-size:12.5px} .pays .slim,.pays .slimc{display:none!important}
 .split{display:flex;gap:3px;height:12px;margin-bottom:8px} .split i{border-radius:4px;background:var(--ok);min-width:3px} .split i+i{background:var(--bad)} .split i+i+i{background:var(--soft)}
 @media (max-width:640px){.pays .wide{display:none} .pays .slim{display:block!important;color:var(--soft)} .pays .slimc{display:table-cell!important} .pays td,.pays th{padding-right:6px;font-size:14px}}
+
+#inst{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--deck);border-bottom:1px solid var(--line)} #inst[hidden]{display:none} #inst span{flex:1;font-size:14.5px;line-height:1.3}

@@ -598,6 +598,11 @@ document.addEventListener('change', e => { const l = e.target.dataset?.loan, p =
 document.addEventListener('input', e => { if (e.target.id !== 'extra') return; const x = +e.target.value; $('#exv').textContent = R(x); $('#exs').textContent = extraSay(payoff(x), payoff(0), x); });
 document.addEventListener('change', e => { if (e.target.id === 'extra') save({ op: 'settings', item: { extraDebt: +e.target.value } }); });
 
+/* the browser's menu can be hard to reach on a phone, so offer the install here */
+{ let ask; const bar = $('#inst'), [yes, no] = bar.querySelectorAll('button'), off = () => { bar.hidden = true; };
+  addEventListener('beforeinstallprompt', e => { let skip; try { skip = sessionStorage.getItem('money-noinst'); } catch {} if (skip || !matchMedia('(pointer:coarse)').matches) return; e.preventDefault(); ask = e; bar.hidden = false; });
+  addEventListener('appinstalled', off); yes.onclick = () => { off(); ask?.prompt(); }; no.onclick = () => { off(); try { sessionStorage.setItem('money-noinst', 1); } catch {} }; }
+
 /* ================= way in ================= */
 const face = '<svg class="gd" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190" fill="#143A56"/>' + Array.from({ length: 12 }, (_, i) => `<path d="M${pt(i % 3 ? 158 : 146, i * 30)}L${pt(176, i * 30)}" stroke="#E9F1EC" stroke-width="${i % 3 ? 6 : 12}"/>`).join('') + `<path d="M200 200L${pt(96, 300)}" stroke="#E9F1EC" stroke-width="16" stroke-linecap="round"/><path d="M200 200L${pt(136, 48)}" stroke="#FF7A3D" stroke-width="12" stroke-linecap="round"/><circle cx="200" cy="200" r="17" fill="#FF7A3D"/></svg>`;
 async function gate(again) {
