@@ -187,7 +187,7 @@ const VIEWS = {
     const line = p.months >= 600 ? 'At the current payments these debts never reach zero.' : `Debt-free in about ${dur(p.months)}, around ${p.label}${extra ? `, paying ${R(extra)} extra a month` : ''}.`;
     return head(`${R(totalDebt())} to go`, S.debts.some(d => d.min) ? line : 'Add your debts to see the finish line.', btn('newdebt', 'Add a debt')) + `
     <section class="card" style="margin-bottom:16px"><div class="two" style="align-items:center"><div>${debtChart()}</div><div class="stack"><label class="f"><span>Extra money each month towards debt</span><input type="range" min="0" max="15000" step="250" value="${extra}" id="extra" style="accent-color:var(--hand);width:100%;height:36px"></label><p class="big num" id="exv">${R(extra)}</p><p id="exs">${extraSay(p, p0, extra)}</p></div></div></section>
-    <div class="debts">${[...S.debts].sort(by(debtNow, -1)).map(d => { const u = d.limit ? d.balance / d.limit : 0; return `<section class="card"><div class="ch" style="margin:0"><h2>${esc(d.name)}</h2>${btn('debt', 'Edit', 's quiet', `data-id="${d.id}"`)}</div>${d.limit ? meter(u) : ''}<div><p class="big num">${R(d.balance)}</p><p class="soft small">${d.limit ? `${R(Math.max(0, d.limit - d.balance))} free of ${R(d.limit)}` : 'still owed'}${d.rate ? `, ${d.rate}% interest` : ''}</p>${d.note ? `<p class="soft small">${esc(d.note)}</p>` : ''}<p class="soft small">Updated ${d.date ? when(d.date) : 'never'}</p></div>${btn('bal', 'Update balance', 's', `data-id="${d.id}"`)}</section>`; }).join('')}</div><p class="soft small" style="margin-top:16px">Dates are estimates. They assume no new borrowing and today's interest rates.</p>`;
+    <div class="debts">${[...S.debts].sort(by(debtNow, -1)).map(d => { const u = d.limit ? d.balance / d.limit : 0; return `<section class="card"><div class="ch" style="margin:0"><h2>${esc(d.name)}</h2>${btn('debt', 'Edit', 's quiet', `data-id="${d.id}"`)}</div>${d.limit ? meter(u) : ''}<div><p class="big num">${R(d.balance)}</p><p class="soft small">${d.limit ? `${R(Math.max(0, d.limit - d.balance))} free of ${R(d.limit)}` : 'still owed'}${d.rate ? `, ${d.rate}% interest` : ''}</p>${d.note ? `<p class="soft small">${esc(d.note)}</p>` : ''}<p class="soft small">Updated ${d.date ? when(d.date) : 'never'}</p></div>${btn('bal', 'Update balance', 's', `data-id="${d.id}"`)}</section>`; }).join('')}</div>${S.debts.filter(d => d.stm?.length).map(stmTable).join('')}<p class="soft small" style="margin-top:16px">Dates are estimates. They assume no new borrowing and today's interest rates.</p>`;
   },
   finance() {
     const l = S.loans || [], T = sum(l, x => loan(x).owe), P = sum(l, x => x.instalment);
@@ -233,6 +233,10 @@ const showPays = new Set();
 function settle(x, v) { // spread the real new balance over the instalments paid since the last one
   const l = since(x).filter(t => t.date <= v.date); if (!l.length || v.b >= x.balance) return []; const f = x.fee || 0, cost = v.b - x.balance + sum(l, t => t.amount), it = (cost - f * l.length) / l.length; if (it < 0) return [];
   let b = x.balance; return l.map(t => { b = b + it + f - t.amount; return { d: t.date, paid: t.amount, int: Math.round(it * 100) / 100, fee: f, bal: Math.round(b * 100) / 100 }; });
+}
+function stmTable(d) { // a card's own statements, newest first
+  const l = [...d.stm].sort(by(x => x.d, -1)), t = k => sum(l, x => x[k]), fee = x => (x.fee || 0) + (x.ins || 0), cost = t('int') + sum(l, fee), open = showPays.has(d.id), box = (n, v, c = '') => `<div><dt>${n}</dt><dd class="num ${c}">${v}</dd></div>`, z = v => v ? R(v, 2) : '<span class="soft">-</span>';
+  return `<section class="card" style="margin-top:16px"><h2>${esc(d.name)}: statement history</h2><dl class="facts" style="margin:14px 0">${box('Bought', R(t('buy')))}${box('Paid in', R(t('paid')), 'ok')}${box('Interest', R(t('int')), 'bad')}${box('Fees and insurance', R(sum(l, fee)), 'bad')}</dl><p class="soft small">Over ${l.length} statements, using this card cost ${R(cost)} on top of what you bought. The latest statement added ${R(l[0].int + fee(l[0]), 2)}.</p><div class="pays" style="border:0;margin:0;padding:0"><table><thead><tr><th>Statement</th><th class="r">Bought</th><th class="r">Paid</th><th class="r wide">Interest</th><th class="r wide">Fees</th><th class="r">Balance</th></tr></thead><tbody>${l.slice(0, open ? 999 : 14).map(x => `<tr><td>${nice(x.d)} ${x.d.slice(0, 4)}</td><td class="r num">${z(x.buy)}</td><td class="r num ok">${z(x.paid)}<small class="slim">${R(x.int + fee(x), 2)} costs</small></td><td class="r num wide">${z(x.int)}</td><td class="r num wide">${z(fee(x))}</td><td class="r num"><b>${R(x.bal, 2)}</b></td></tr>`).join('')}</tbody></table>${l.length > 14 ? `<p style="margin-top:12px">${btn('allpays', open ? 'Show fewer' : `Show all ${l.length}`, 's quiet', `data-id="${d.id}"`)}</p>` : ''}</div></section>`;
 }
 function payTable(x) {
   const st = [...(x.pays || [])].sort(by(p => p.d)), i = (x.rate || 0) / 1200; let b = x.balance;
@@ -336,11 +340,11 @@ function fuelStats() {
   return o;
 }
 function payoff(extra) {
-  let l = S.debts.filter(d => d.balance > 0).map(d => ({ b: d.balance, r: (d.rate || 0) / 1200, p: d.min || 0 })), n = 0;
+  let l = S.debts.filter(d => d.balance > 0).map(d => ({ b: d.balance, r: (d.rate || 0) / 1200, p: d.min || 0, f: d.fee || 0 })), n = 0;
   const start = sum(l, d => d.p) + extra; let interest = 0;
   while (l.some(d => d.b > .5) && n < 600) {
     n++; let pot = start;
-    for (const d of l) { const i = d.b * d.r; interest += i; d.b += i; }
+    for (const d of l) { if (d.b <= .5) continue; const i = d.b * d.r + d.f; interest += i; d.b += i; }
     for (const d of l) { const x = Math.min(d.b, d.p, pot); d.b -= x; pot -= x; }
     for (const d of [...l].filter(d => d.b > 0).sort((a, b) => b.r - a.r || a.b - b.b)) { const x = Math.min(d.b, pot); d.b -= x; pot -= x; }
   }
