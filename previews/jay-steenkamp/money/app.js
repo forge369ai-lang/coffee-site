@@ -1,4 +1,5 @@
 import { pdfLines, parse, categorise, merchant } from './statements.js';
+import { sky } from './sky.js';
 
 /* ================= helpers ================= */
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -30,6 +31,10 @@ const I = {
 };
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); };
+
+const STILL = 'money-still';
+try { document.documentElement.dataset.still = localStorage.getItem(STILL) || ''; } catch {}
+let wake = () => {}; try { wake = sky($('#sky')); } catch {}
 
 /* ================= talking to the server ================= */
 async function api(a, body, q = '') {
@@ -130,11 +135,11 @@ function dial(o) {
   const safe = Math.floor(o.safe), over = o.left < 0;
   const say = !o.limit ? 'Set your budget limits to start the dial.' : o.dayNo === 0 ? 'This month has not started yet.' : !o.daysLeft ? (over ? `You went ${R(-o.left)} over this month.` : `You finished with ${R(o.left)} to spare.`) : !o.spent ? 'Nothing logged yet this month. Add what you spend as you go.' : over ? `You are ${R(-o.left)} over the limit for this month.` : ahead ? 'Spending is running faster than the month. Ease off for a few days.' : 'Spending is behind the calendar. You are on track.';
   const mid = o.daysLeft && o.dayNo ? ['Safe to spend today', safe > 0 ? R(safe) : 'R0'] : [over ? 'Over by' : 'Left', R(Math.abs(o.left))];
-  return `<section class="dialcard" aria-label="Spending dial"><svg viewBox="0 0 400 400" role="img" aria-label="${esc(mid.join(' ') + '. ' + say)}"><circle cx="200" cy="200" r="192" fill="none" stroke="#07131C" stroke-opacity=".55" stroke-width="10"/>${k}
-  <path d="${arc(148, 0, 359.9)}" fill="none" stroke="#07131C" stroke-opacity=".5" stroke-width="12"/>
-  ${M > 1 ? `<path d="${arc(148, 0, M)}" fill="none" stroke="var(--${over ? 'bad' : ahead ? 'warn' : 'ok'})" stroke-width="12"/>` : ''}
+  return `<section class="dialcard" aria-label="Spending dial"><svg viewBox="0 0 400 400" role="img" aria-label="${esc(mid.join(' ') + '. ' + say)}"><defs><radialGradient id="dg"><stop offset="0" stop-color="#1C6C93" stop-opacity=".62"/><stop offset=".62" stop-color="#0C3450" stop-opacity=".66"/><stop offset="1" stop-color="#061726" stop-opacity=".82"/></radialGradient><filter id="gl" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter></defs><circle cx="200" cy="200" r="189" fill="url(#dg)" stroke="var(--beam)" stroke-opacity=".55" stroke-width="1.5"/><circle cx="200" cy="200" r="189" fill="none" stroke="var(--beam)" stroke-opacity=".5" stroke-width="4" filter="url(#gl)"/><g class="orbit"><circle cx="200" cy="200" r="124" fill="none" stroke="var(--beam)" stroke-opacity=".34" stroke-dasharray="2 9"/><circle cx="200" cy="76" r="3.5" fill="var(--beam)"/><circle cx="307.4" cy="262" r="2.5" fill="var(--beam)" fill-opacity=".7"/></g>${k}
+  <path d="${arc(148, 0, 359.9)}" fill="none" stroke="#020910" stroke-opacity=".6" stroke-width="12"/>
+  ${M > 1 ? `<path d="${arc(148, 0, M)}" fill="none" stroke="var(--${over ? 'bad' : ahead ? 'warn' : 'ok'})" stroke-width="12" opacity=".8" filter="url(#gl)"/><path d="${arc(148, 0, M)}" fill="none" stroke="var(--${over ? 'bad' : ahead ? 'warn' : 'ok'})" stroke-width="12"/>` : ''}
   <g class="hand" style="transform:rotate(${T.toFixed(1)}deg);transform-origin:200px 200px"><path d="M200 12l9 0-9 19-9-19z" fill="var(--lume)"/><path d="M200 31V74" stroke="var(--lume)" stroke-width="3"/></g>
-  <g class="hand" style="transform:rotate(${M.toFixed(1)}deg);transform-origin:200px 200px"><path d="M200 40V98" stroke="var(--hand)" stroke-width="7" stroke-linecap="round"/></g>
+  <g class="hand" style="transform:rotate(${M.toFixed(1)}deg);transform-origin:200px 200px"><path d="M200 40V98" stroke="var(--hand)" stroke-width="9" stroke-linecap="round" filter="url(#gl)"/><path d="M200 40V98" stroke="var(--hand)" stroke-width="6" stroke-linecap="round"/></g>
   <text x="200" y="164" text-anchor="middle" fill="#C4D6DF" font-size="16">${mid[0]}</text><text x="200" y="217" text-anchor="middle" fill="var(--lume)" font-weight="700" font-size="${mid[1].length > 7 ? 40 : 50}">${mid[1]}</text><text x="200" y="250" text-anchor="middle" fill="#C4D6DF" font-size="15">${o.daysLeft && o.dayNo ? `${R(Math.max(0, o.left))} for ${o.daysLeft} day${o.daysLeft > 1 ? 's' : ''}` : `of ${R(o.limit)}`}</text></svg>
   <p>${say}</p><p class="small" style="color:#C4D6DF"><b style="color:var(--hand)">Orange</b> is money spent. <b>White</b> is the day of the month.</p></section>`;
 }
@@ -167,7 +172,7 @@ const VIEWS = {
     const o = month(cyc), f = sub.cat || '', q = (sub.q || '').toLowerCase(), cats = S.budgets.map(b => b.id);
     const l = o.tx.filter(t => f ? t.cat === f : f === '' ? cats.includes(t.cat) : true).filter(t => !q || (t.note || '').toLowerCase().includes(q)).sort(by(t => t.date, -1));
     const who = ['Jay', 'Mel'].map(w => [w, sum(o.tx.filter(t => t.who === w && cats.includes(t.cat)), t => t.amount)]);
-    return head(o.left < 0 ? `${R(-o.left)} over budget` : `${R(o.left)} left to spend`, `${R(o.spent)} spent of ${R(o.limit)}. The white line shows where the month is.`, btn('newbud', 'Add a category')) + `<div class="two"><section class="card">${o.buds.map(x => budRow(x, o)).join('') || empty('No categories yet.', 'newbud', 'Add a category')}</section><section class="card"><div class="ch"><h2>Spending</h2><span class="soft small num">${who.map(w => `${w[0]} ${R(w[1])}`).join(', ')}</span></div><div class="tabs">${[['', 'All'], ...S.budgets.map(b => [b.id, b.name]), ['fees', 'Bank fees'], ['transfer', 'Own accounts']].map(([k, n]) => `<button data-act="cat" data-id="${esc(k)}" aria-pressed="${k === f}">${esc(n)}</button>`).join('')}</div>${l.length ? `<ul class="list">${l.slice(0, sub.all ? 2000 : 40).map(txRow).join('')}</ul>${l.length > 40 && !sub.all ? btn('all', `Show all ${l.length}`, 's quiet') : ''}` : empty('Nothing here yet this month.', 'add', 'Add spending')}</section></div>`;
+    return head(o.left < 0 ? `${R(-o.left)} over budget` : `${R(o.left)} left to spend`, `${R(o.spent)} spent of ${R(o.limit)}. The bright line shows where the month is.`, btn('newbud', 'Add a category')) + `<div class="two"><section class="card">${o.buds.map(x => budRow(x, o)).join('') || empty('No categories yet.', 'newbud', 'Add a category')}</section><section class="card"><div class="ch"><h2>Spending</h2><span class="soft small num">${who.map(w => `${w[0]} ${R(w[1])}`).join(', ')}</span></div><div class="tabs">${[['', 'All'], ...S.budgets.map(b => [b.id, b.name]), ['fees', 'Bank fees'], ['transfer', 'Own accounts']].map(([k, n]) => `<button data-act="cat" data-id="${esc(k)}" aria-pressed="${k === f}">${esc(n)}</button>`).join('')}</div>${l.length ? `<ul class="list">${l.slice(0, sub.all ? 2000 : 40).map(txRow).join('')}</ul>${l.length > 40 && !sub.all ? btn('all', `Show all ${l.length}`, 's quiet') : ''}` : empty('Nothing here yet this month.', 'add', 'Add spending')}</section></div>`;
   },
   debts() {
     const extra = S.settings.extraDebt || 0, p = payoff(extra), p0 = payoff(0);
@@ -199,7 +204,7 @@ const VIEWS = {
     return head('Bank statements', 'The page reads the PDF on your own device, sorts it and shows you before anything is saved.', btn('pickfile', 'Choose files', 'go')) + `<div class="two"><section class="card"><h2>What it does</h2><ul class="list"><li><div class="t"><b>Sorts your spending</b><small>Change a shop's category once and it remembers.</small></div></li><li><div class="t"><b>Ticks off bills it finds</b><small>With the real amount and date.</small></div></li><li><div class="t"><b>Updates your debts</b><small>From the closing balance.</small></div></li><li><div class="t"><b>Skips doubles</b><small>Anything already logged by hand or loaded before is left out.</small></div></li></ul></section><section class="card"><h2>Loaded so far</h2>${loaded()}<p class="soft small" style="margin-top:12px">Works with FNB and Discovery Bank PDFs, and update files from Claude.</p></section></div>`;
   },
   settings() {
-    return head('Settings', `Logged in as ${esc(ME.name)}`) + `<div class="two"><section class="card stack"><h2>Your login</h2><div class="row">${btn('pass', 'Change password')}${btn('logout', 'Log out', 'quiet')}</div></section><section class="card stack"><h2>The month</h2><p class="soft">Each month runs from payday to the day before the next one. Payday is the ${pay()}th.</p><div class="row">${btn('payday', 'Change payday')}${btn('target', 'Change business target')}</div></section><section class="card stack"><h2>Your data</h2><p class="soft">Keep your own copy whenever you like.</p><div class="row">${btn('export', 'Download a backup')}</div></section></div>`;
+    return head('Settings', `Logged in as ${esc(ME.name)}`) + `<div class="two"><section class="card stack"><h2>Your login</h2><div class="row">${btn('pass', 'Change password')}${btn('logout', 'Log out', 'quiet')}</div></section><section class="card stack"><h2>The month</h2><p class="soft">Each month runs from payday to the day before the next one. Payday is the ${pay()}th.</p><div class="row">${btn('payday', 'Change payday')}${btn('target', 'Change business target')}</div></section><section class="card stack"><h2>The sky behind the page</h2><p class="soft">These are the real southern stars, where they are right now. Turn the movement off to save battery on this device.</p><div class="row">${btn('still', document.documentElement.dataset.still === '1' ? 'Turn movement on' : 'Turn movement off')}</div></section><section class="card stack"><h2>Your data</h2><p class="soft">Keep your own copy whenever you like.</p><div class="row">${btn('export', 'Download a backup')}</div></section></div>`;
   },
   more() { return head('More') + `<div class="more-grid">${TABS.slice(3).map(([k, n, i]) => `<button data-go="${k}">${ic(i || k)}<b>${n}</b></button>`).join('')}</div>`; }
 };
@@ -434,6 +439,7 @@ const ACT = {
   pass: () => form('Choose a new password', [{ k: 'old', l: 'Current password', t: 'pass', ac: 'current-password', r: 1 }, { k: 'new', l: 'New password', t: 'pass', ac: 'new-password', min: 10, r: 1, h: 'At least 10 characters. A short sentence works well.' }], async v => { await api('password', v); ME.starter = false; toast('Password changed'); draw(); }),
   payday: () => form('Payday', [{ k: 'payday', l: 'Day of the month', t: 'money', v: pay(), r: 1 }], v => { const p = Math.round(v.payday); if (p < 2 || p > 28) throw new Error('Choose a day from 2 to 28.'); cyc = null; save({ op: 'settings', item: { payday: p } }, 'Saved'); }),
   target: () => form('Business target', [{ k: 't', l: 'Rand each month', t: 'money', v: S.settings.bizTarget || 10000, r: 1 }], v => save({ op: 'settings', item: { bizTarget: v.t } }, 'Saved')),
+  still: () => { const r = document.documentElement, v = r.dataset.still === '1' ? '' : '1'; r.dataset.still = v; try { localStorage.setItem(STILL, v); } catch {} wake(); draw(); },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = `steenkamp-money-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   logout: async () => { if (queue.length) { await flush(); if (queue.length) return toast('Wait until everything is saved.'); } await api('logout', {}); location.reload(); }
 };
