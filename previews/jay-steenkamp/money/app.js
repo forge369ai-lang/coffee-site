@@ -464,4 +464,4 @@ async function start() {
   try { const r = await api('state'); S = r.state; V = r.v; ME = r.me; } catch (e) { if (e.status === 401) return gate(); throw e; }
   local(queue); $('#gate').hidden = true; $('#gate').innerHTML = ''; $('#app').hidden = false; draw(); flush();
 }
-start().catch(e => { $('#gate').innerHTML = `<form>${face}<h1>Steenkamp</h1><p>The page could not load. Check your signal and try again.</p><button class="btn go">Try again</button></form>`; $('#gate form').onsubmit = () => location.reload(); });
+start().catch(e => { const m = e.status === 503 ? e.message : 'The page could not load. Check your signal and try again.'; $('#gate').innerHTML = `<form>${face}<h1>Steenkamp</h1><p>${esc(m)}</p><button class="btn go">Try again</button></form>`; $('#gate form').onsubmit = () => location.reload(); });

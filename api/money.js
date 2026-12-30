@@ -240,6 +240,7 @@ module.exports = async (req, res) => {
     }
     return res.status(404).json({ error: 'Unknown action' });
   } catch (e) {
+    if (e.message === 'fetch failed') return res.status(503).json({ error: 'The database is not answering. It may be paused in Supabase.', code: (e.cause && e.cause.code) || '' });
     return res.status(e.status || 500).json({ error: e.message || 'Server error' });
   }
 };
