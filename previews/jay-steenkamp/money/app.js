@@ -222,7 +222,7 @@ const VIEWS = {
     return head('Bank statements', 'The page reads the PDF on your own device, sorts it and shows you before anything is saved.', btn('pickfile', 'Choose files', 'go')) + `<div class="two"><section class="card"><h2>What it does</h2><ul class="list"><li><div class="t"><b>Sorts your spending</b><small>Change a shop's category once and it remembers.</small></div></li><li><div class="t"><b>Ticks off bills it finds</b><small>With the real amount and date.</small></div></li><li><div class="t"><b>Updates your debts</b><small>From the closing balance.</small></div></li><li><div class="t"><b>Skips doubles</b><small>Anything already logged by hand or loaded before is left out.</small></div></li></ul></section><section class="card"><h2>Loaded so far</h2>${loaded()}<p class="soft small" style="margin-top:12px">Works with FNB and Discovery Bank PDFs, FNB interim statements (PDF or zip) and update files from Claude.</p></section></div>`;
   },
   settings() {
-    return head('Settings', `Logged in as ${esc(ME.name)}`) + `<div class="two"><section class="card stack"><h2>Your login</h2><div class="row">${btn('pass', 'Change password')}${btn('logout', 'Log out', 'quiet')}</div></section><section class="card stack"><h2>The month</h2><p class="soft">Each month runs from payday to the day before the next one. Payday is the ${pay()}th.</p><div class="row">${btn('payday', 'Change payday')}${btn('target', 'Change business target')}</div></section><section class="card stack"><h2>The sky behind the page</h2><p class="soft">These are the real southern stars, where they are right now. Turn the movement off to save battery on this device.</p><div class="row">${btn('still', document.documentElement.dataset.still === '1' ? 'Turn movement on' : 'Turn movement off')}</div></section><section class="card stack"><h2>Your data</h2><p class="soft">Keep your own copy whenever you like.</p><div class="row">${btn('export', 'Download a backup')}</div></section></div>`;
+    return head('Settings', `Logged in as ${esc(ME.name)}`) + `<div class="two"><section class="card stack"><h2>Your login</h2><div class="row">${btn('pass', 'Change password')}${btn('logout', 'Log out', 'quiet')}</div></section><section class="card stack"><h2>The month</h2><p class="soft">Each month runs from payday to the day before the next one. Payday is the ${pay()}th.</p><div class="row">${btn('payday', 'Change payday')}${btn('target', 'Change business target')}</div></section><section class="card stack"><h2>The sky behind the page</h2><p class="soft">These are the real southern stars, where they are right now. Turn the movement off to save battery on this device.</p><div class="row">${btn('still', document.documentElement.dataset.still === '1' ? 'Turn movement on' : 'Turn movement off')}</div></section><section class="card stack"><h2>On your phone</h2><p class="soft">Put this page on your home screen so it opens like an app.</p><div class="row">${btn('install', 'Download to this phone', 'go')}</div></section><section class="card stack"><h2>Your data</h2><p class="soft">Keep your own copy whenever you like.</p><div class="row">${btn('export', 'Download a backup')}</div></section></div>`;
   },
   more() { return head('More') + `<div class="more-grid">${TABS.slice(3).map(([k, n, i]) => `<button data-go="${k}">${ic(i || k)}<b>${n}</b></button>`).join('')}</div>`; }
 };
@@ -551,7 +551,22 @@ function review(sts, errs) {
 const pick = () => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.pdf,.json,.zip,application/pdf,application/json,application/zip'; i.onchange = () => i.files.length && readFiles([...i.files]); i.click(); };
 
 /* ================= actions ================= */
+/* putting the page on a phone: Chrome hands us the install prompt, other browsers need their own menu */
+let ask = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+addEventListener('appinstalled', () => { ask = null; toast('Money is on your home screen'); });
+async function install() {
+  if (ask) { const a = ask; ask = null; return a.prompt(); }
+  const boxed = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent);
+  const link = location.host.replace(/^www\./, '') + '/money';
+  const steps = ios ? ['Open this page in Safari.', 'Tap the Share button.', 'Tap Add to Home Screen.']
+    : boxed ? ['Tap Copy the link below.', 'Open Chrome from its own icon.', 'Paste the link in the address bar and open it.', 'Log in, come back to Settings and tap Download again.']
+    : ['Tap the three dots at the top right of Chrome.', 'Tap Add to Home screen or Install app.'];
+  const h = ios ? 'Add it from Safari' : boxed ? 'Open it in Chrome first' : 'Finish in the menu';
+  sheet(`<form>${dh(h)}${boxed && !ios ? '<p class="soft">If you opened this from the Money icon, it is already on your phone. If not, another app opened the page, and it can only be downloaded from Chrome.</p>' : ''}<ol style="padding-left:22px;margin:14px 0;display:grid;gap:10px">${steps.map(t => `<li>${t}</li>`).join('')}</ol><p style="font-weight:700">${esc(link)}</p><div class="df"><button type="button" class="btn go" data-act="copylink">Copy the link</button></div></form>`);
+}
 const ACT = {
+  install, copylink: async () => { const b = $('[data-act=copylink]', dlg); try { await navigator.clipboard.writeText('https://' + location.host.replace(/^www\./, '') + '/money'); b.textContent = 'Copied'; } catch { b.textContent = 'Press and hold the address above'; } },
   close, add: () => txForm(), prev: () => { cyc = shift(cyc, -1); sub = {}; draw(); }, next: () => { cyc = shift(cyc, 1); sub = {}; draw(); }, now: () => { cyc = cycOf(today()); draw(); },
   tick(d) {
     const id = `${d.c}:${d.id}`, m = find('marks', id), b = find('bills', d.id) || find('incomes', d.id);
@@ -597,11 +612,6 @@ document.addEventListener('input', e => { const l = e.target.dataset?.loan; if (
 document.addEventListener('change', e => { const l = e.target.dataset?.loan, p = e.target.dataset?.pick; if (l) save(put('loans', { id: l, extra: +e.target.value })); if (p) { e.target.checked ? picks.add(p) : picks.delete(p); draw(); } });
 document.addEventListener('input', e => { if (e.target.id !== 'extra') return; const x = +e.target.value; $('#exv').textContent = R(x); $('#exs').textContent = extraSay(payoff(x), payoff(0), x); });
 document.addEventListener('change', e => { if (e.target.id === 'extra') save({ op: 'settings', item: { extraDebt: +e.target.value } }); });
-
-/* the browser's menu can be hard to reach on a phone, so offer the install here */
-{ let ask; const bar = $('#inst'), [yes, no] = bar.querySelectorAll('button'), off = () => { bar.hidden = true; };
-  addEventListener('beforeinstallprompt', e => { let skip; try { skip = sessionStorage.getItem('money-noinst'); } catch {} if (skip || !matchMedia('(pointer:coarse)').matches) return; e.preventDefault(); ask = e; bar.hidden = false; });
-  addEventListener('appinstalled', off); yes.onclick = () => { off(); ask?.prompt(); }; no.onclick = () => { off(); try { sessionStorage.setItem('money-noinst', 1); } catch {} }; }
 
 /* ================= way in ================= */
 const face = '<svg class="gd" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190" fill="#143A56"/>' + Array.from({ length: 12 }, (_, i) => `<path d="M${pt(i % 3 ? 158 : 146, i * 30)}L${pt(176, i * 30)}" stroke="#E9F1EC" stroke-width="${i % 3 ? 6 : 12}"/>`).join('') + `<path d="M200 200L${pt(96, 300)}" stroke="#E9F1EC" stroke-width="16" stroke-linecap="round"/><path d="M200 200L${pt(136, 48)}" stroke="#FF7A3D" stroke-width="12" stroke-linecap="round"/><circle cx="200" cy="200" r="17" fill="#FF7A3D"/></svg>`;
