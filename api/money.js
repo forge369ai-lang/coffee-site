@@ -15,7 +15,7 @@ const COOKIE = 'jsm';
 const DAYS = 30;
 const KEEP = 80;
 
-const COLLECTIONS = ['bills', 'marks', 'incomes', 'extras', 'budgets', 'tx', 'rules', 'debts', 'vehicles', 'fuel', 'goals', 'clients', 'invoices', 'checkins', 'shopping', 'prices', 'loans', 'docs'];
+const COLLECTIONS = ['bills', 'marks', 'incomes', 'extras', 'budgets', 'tx', 'rules', 'debts', 'vehicles', 'fuel', 'goals', 'clients', 'invoices', 'checkins', 'shopping', 'prices', 'loans', 'docs', 'slips'];
 const ID = /^[\w:.|-]{1,120}$/;
 const SLIP = /^[0-9a-f-]{36}$/;
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -241,6 +241,12 @@ module.exports = async (req, res) => {
     if (a === 'slip') {
       const id = String((req.query && req.query.id) || '');
       if (!SLIP.test(id)) return res.status(400).json({ error: 'Bad id' });
+      if (req.method === 'DELETE') {
+        const { state } = await load();
+        if ((state.tx || []).some(t => t.slip === id)) return res.status(409).json({ error: 'That slip belongs to a payment.' });
+        await store(`object/${BUCKET}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: [`slips/${id}.jpg`] }) });
+        return res.status(200).json({ ok: true });
+      }
       const r = await store(`object/authenticated/${BUCKET}/slips/${id}.jpg`);
       if (!r.ok) return res.status(404).json({ error: 'Not found' });
       res.setHeader('Content-Type', 'image/jpeg');

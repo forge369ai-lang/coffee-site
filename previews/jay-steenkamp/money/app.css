@@ -156,3 +156,7 @@ html[data-still="1"] .orbit{animation:none}
 .pays{border-top:1px solid var(--line);margin-top:22px;padding-top:20px} .pays table{margin-top:14px} .pays td small{display:block;font-size:12.5px} .pays .slim,.pays .slimc{display:none!important}
 .split{display:flex;gap:3px;height:12px;margin-bottom:8px} .split i{border-radius:4px;background:var(--ok);min-width:3px} .split i+i{background:var(--bad)} .split i+i+i{background:var(--soft)}
 @media (max-width:640px){.pays .wide{display:none} .pays .slim{display:block!important;color:var(--soft)} .pays .slimc{display:table-cell!important} .pays td,.pays th{padding-right:6px;font-size:14px}}
+
+.snap{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px} .fi{position:absolute;opacity:0;width:1px;height:1px}
+.slip.short{max-height:34dvh;object-fit:contain;background:var(--bg)}
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px} .slips button{border:1px solid var(--line);background:var(--deck2);border-radius:10px;padding:0 0 10px;text-align:left;cursor:pointer;color:inherit;overflow:hidden;display:grid;gap:2px;font:inherit;min-width:0} .slips img{width:100%;height:130px;object-fit:cover;object-position:top;background:var(--bg);display:block;margin-bottom:6px} .slips b,.slips small{padding:0 10px;overflow-wrap:anywhere} .slips small{color:var(--soft)}
