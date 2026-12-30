@@ -146,3 +146,9 @@ html[data-still="1"] .orbit{animation:none}
 @media (min-width:1500px){.cock .col:last-child{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start} .cock .col:last-child .o2{grid-column:2;grid-row:1/span 2} .cock .col:last-child .o5{grid-column:1}}
 @media (max-width:860px){#nav{background:#07121E} #nav button[aria-current=page]{background:none;box-shadow:none} #sky::after{background:rgba(3,8,15,.18)}}
 @media (prefers-reduced-motion:reduce){.orbit{animation:none}}
+
+/* finance and documents */
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px;margin:0} .facts dt{color:var(--soft);font-size:13.5px} .facts dd{margin:0;font-weight:700;font-size:17px}
+.dot{width:30px;height:30px;flex:none;border-radius:50%;border:2px dashed #5E8CA3;display:grid;place-items:center} .dot.y{border:0;background:var(--ok);color:#06281A} .dot svg{width:18px;height:18px}
+.pick{display:grid;place-items:center;width:44px;height:44px;margin:0 -8px 0 -10px;flex:none} .pick input{width:21px;height:21px;accent-color:var(--hand)}
+@media (max-width:480px){.list>li:has(.pick){gap:8px}}

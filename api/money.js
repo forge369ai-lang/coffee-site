@@ -15,7 +15,7 @@ const COOKIE = 'jsm';
 const DAYS = 30;
 const KEEP = 80;
 
-const COLLECTIONS = ['bills', 'marks', 'incomes', 'extras', 'budgets', 'tx', 'rules', 'debts', 'vehicles', 'fuel', 'goals', 'clients', 'invoices', 'checkins', 'shopping', 'prices'];
+const COLLECTIONS = ['bills', 'marks', 'incomes', 'extras', 'budgets', 'tx', 'rules', 'debts', 'vehicles', 'fuel', 'goals', 'clients', 'invoices', 'checkins', 'shopping', 'prices', 'loans', 'docs'];
 const ID = /^[\w:.|-]{1,120}$/;
 const SLIP = /^[0-9a-f-]{36}$/;
 const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -100,6 +100,15 @@ function whoIs(req, auth) {
   if (!(Number(exp) > Date.now())) return null;
   const u = auth.users.find(x => x.id === id);
   return u && u.ver === ver ? u : null;
+}
+// Opening a document needs the password again. That unlock lasts ten minutes and has its own cookie.
+const VAULT = 'jsv';
+function openVault(res, u) { const body = ['vault', u.id, u.ver, Date.now() + 10 * 60e3].join('~'); res.setHeader('Set-Cookie', `${VAULT}=${Buffer.from(body).toString('base64url')}.${sign(body)}; Path=/api/money; HttpOnly; Secure; SameSite=Strict; Max-Age=600`); }
+function vaultOpen(req, u) {
+  const raw = (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(VAULT + '=')); if (!raw) return false;
+  const [b, sig] = raw.slice(VAULT.length + 1).split('.'); if (!b || !sig) return false;
+  const body = Buffer.from(b, 'base64url').toString(); if (!same(sig, sign(body))) return false;
+  const [k, id, ver, exp] = body.split('~'); return k === 'vault' && id === u.id && ver === u.ver && Number(exp) > Date.now();
 }
 // Wrong guesses are counted in storage, so the lock holds across every server instance.
 async function locked(k) { const f = await readJson(`lock/${k}.json`); return !!(f && f.n >= 8 && Date.now() - f.t < 15 * 60e3); }
@@ -236,6 +245,33 @@ module.exports = async (req, res) => {
       if (!r.ok) return res.status(404).json({ error: 'Not found' });
       res.setHeader('Content-Type', 'image/jpeg');
       res.setHeader('Cache-Control', 'private, max-age=3600');
+      return res.status(200).send(Buffer.from(await r.arrayBuffer()));
+    }
+    if (a === 'vault' && post) {
+      if (await locked(me.id)) return res.status(429).json({ error: 'Too many tries. Wait 15 minutes.' });
+      if (!same(await scrypt(String(body.password || '').slice(0, 200), me.salt), me.hash)) { await strike(me.id); return res.status(401).json({ error: 'That password is not right.' }); }
+      await unstrike(me.id); openVault(res, me);
+      return res.status(200).json({ ok: true });
+    }
+    // Documents travel in pieces of up to 3 MB, because one request can only carry about 4 MB.
+    if (a === 'doc') {
+      const id = String((req.query && req.query.id) || ''), n = parseInt((req.query && req.query.n) || '0', 10);
+      if (!SLIP.test(id) || !(n >= 0 && n < 9)) return res.status(400).json({ error: 'Bad id' });
+      if (post) {
+        const buf = req.body;
+        if (!Buffer.isBuffer(buf) || !buf.length || buf.length > 3.2e6) return res.status(400).json({ error: 'That file could not be saved.' });
+        if (!await put(`docs/${id}/${n}`, buf, 'application/octet-stream', false)) return res.status(409).json({ error: 'That file is already saved.' });
+        return res.status(200).json({ ok: true });
+      }
+      if (!vaultOpen(req, me)) return res.status(403).json({ error: 'vault' });
+      if (req.method === 'DELETE') {
+        await store(`object/${BUCKET}`, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: Array.from({ length: 9 }, (_, i) => `docs/${id}/${i}`) }) });
+        return res.status(200).json({ ok: true });
+      }
+      const r = await store(`object/authenticated/${BUCKET}/docs/${id}/${n}`);
+      if (!r.ok) return res.status(404).json({ error: 'That document is no longer stored.' });
+      res.setHeader('Content-Type', 'application/octet-stream');
+      res.setHeader('Content-Disposition', 'attachment');
       return res.status(200).send(Buffer.from(await r.arrayBuffer()));
     }
     return res.status(404).json({ error: 'Unknown action' });

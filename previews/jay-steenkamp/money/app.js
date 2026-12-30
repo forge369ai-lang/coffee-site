@@ -26,6 +26,7 @@ const I = {
   debts: '<path d="M4 6l6 6 4-3 6 8"/><path d="M20 12v5h-5"/>', fuel: '<path d="M5 21V5a2 2 0 012-2h5a2 2 0 012 2v16M4 21h11M8 8h3"/><path d="M14 11h2a2 2 0 012 2v4a1.5 1.5 0 003 0V9l-3-3"/>',
   shop: '<path d="M3 4h2l2.5 11h10L20 8H6"/><circle cx="9" cy="19.5" r="1.3"/><circle cx="16" cy="19.5" r="1.3"/>', goals: '<path d="M6 21V4M6 4h12l-3 4 3 4H6"/>',
   biz: '<path d="M4 8h16v12H4zM9 8V5h6v3M4 13h16"/>', check: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', file: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  car: '<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="7.5" cy="17" r="1.6"/><circle cx="16.5" cy="17" r="1.6"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>', lock: '<path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
   l: '<path d="M14 6l-6 6 6 6"/>', r: '<path d="M10 6l6 6-6 6"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', cam: '<path d="M4 8h4l1.5-3h5L16 8h4v11H4z"/><circle cx="12" cy="13" r="3.2"/>', out: '<path d="M14 4h5v16h-5M4 12h10M10 8l4 4-4 4"/>'
 };
@@ -110,7 +111,7 @@ function month(c) {
 const catName = c => S.budgets.find(b => b.id === c)?.name || ({ transfer: 'Own accounts', income: 'Money in', fees: 'Bank fees and interest' }[c]) || (c?.startsWith('bill:') ? S.bills.find(b => 'bill:' + b.id === c)?.name || 'Bill' : 'Other');
 
 /* ================= drawing ================= */
-const TABS = [['home', 'Home'], ['bills', 'Bills'], ['budget', 'Budget'], ['debts', 'Debts'], ['shopping', 'Shopping', 'shop'], ['fuel', 'Fuel'], ['goals', 'Goals'], ['business', 'Business', 'biz'], ['checkin', 'Check-in', 'check'], ['import', 'Statements', 'file'], ['settings', 'Settings', 'set']];
+const TABS = [['home', 'Home'], ['bills', 'Bills'], ['budget', 'Budget'], ['debts', 'Debts'], ['finance', 'Finance', 'car'], ['documents', 'Documents', 'doc'], ['shopping', 'Shopping', 'shop'], ['fuel', 'Fuel'], ['goals', 'Goals'], ['business', 'Business', 'biz'], ['checkin', 'Check-in', 'check'], ['import', 'Statements', 'file'], ['settings', 'Settings', 'set']];
 const MAIN = ['home', 'bills', 'budget'];
 let cyc = null, sub = {};
 const tab = () => { const h = location.hash.slice(1); return TABS.some(t => t[0] === h) || h === 'more' ? h : 'home'; };
@@ -181,6 +182,16 @@ const VIEWS = {
     <section class="card" style="margin-bottom:16px"><div class="two" style="align-items:center"><div>${debtChart()}</div><div class="stack"><label class="f"><span>Extra money each month towards debt</span><input type="range" min="0" max="15000" step="250" value="${extra}" id="extra" style="accent-color:var(--hand);width:100%;height:36px"></label><p class="big num" id="exv">${R(extra)}</p><p id="exs">${extraSay(p, p0, extra)}</p></div></div></section>
     <div class="debts">${[...S.debts].sort(by(debtNow, -1)).map(d => { const u = d.limit ? d.balance / d.limit : 0; return `<section class="card"><div class="ch" style="margin:0"><h2>${esc(d.name)}</h2>${btn('debt', 'Edit', 's quiet', `data-id="${d.id}"`)}</div>${d.limit ? meter(u) : ''}<div><p class="big num">${R(d.balance)}</p><p class="soft small">${d.limit ? `${R(Math.max(0, d.limit - d.balance))} free of ${R(d.limit)}` : 'still owed'}${d.rate ? `, ${d.rate}% interest` : ''}</p>${d.note ? `<p class="soft small">${esc(d.note)}</p>` : ''}<p class="soft small">Updated ${d.date ? when(d.date) : 'never'}</p></div>${btn('bal', 'Update balance', 's', `data-id="${d.id}"`)}</section>`; }).join('')}</div><p class="soft small" style="margin-top:16px">Dates are estimates. They assume no new borrowing and today's interest rates.</p>`;
   },
+  finance() {
+    const l = S.loans || [], T = sum(l, x => loan(x).owe), P = sum(l, x => x.instalment);
+    return head(l.length ? `${R(T)} financed` : 'Finance', l.length ? `${R(P)} a month in instalments. This is counted apart from your cards and overdraft.` : 'Cars, a home, or anything else on instalments.', btn('newloan', 'Add financing')) + (l.length ? `<div class="stack">${l.map(loanCard).join('')}</div>` : `<section class="card">${empty('Nothing here yet.', 'newloan', 'Add financing')}</section>`);
+  },
+  documents() {
+    const l = [...(S.docs || [])].sort(by(d => d.date || d.at, -1)), owners = ['Jay', 'Mel'], have = l.filter(d => picks.has(d.id));
+    const chk = owners.map(w => `<section class="card"><h2>${w}'s FICA pack</h2><ul class="list">${FICA.map(([k, n, need, old]) => { const f = l.filter(d => d.kind === k && (d.who === w || d.who === 'Both')), ok = f.filter(d => !old || !d.date || gap(d.date, today()) <= old), good = ok.length >= need; return `<li><span class="dot ${good ? 'y' : ''}">${good ? ic('ok') : ''}</span><div class="t"><b>${n}</b><small class="${good ? '' : f.length ? 'bad' : ''}">${good ? (need > 1 ? `${ok.length} recent ones` : 'Ready') : f.length ? (need > 1 ? `${ok.length} of ${need} recent ones` : 'Older than three months') : 'Not added yet'}</small></div></li>`; }).join('')}</ul><div class="row" style="margin-top:12px">${btn('pack', 'Download pack', 's', `data-id="${w}"`)}</div></section>`).join('');
+    const group = [...new Set([...KINDS.map(k => k[0]), 'other'])].map(k => [k, l.filter(d => d.kind === k)]).filter(g => g[1].length);
+    return head('Documents', 'Get to them from anywhere. Your password is asked again before anything opens.', btn('updoc', 'Add documents', 'go') + (have.length ? btn('dlpick', `Download ${have.length}`) : '')) + `<div class="two" style="margin-bottom:16px">${chk}</div>${group.length ? `<div class="stack">${group.map(([k, g]) => `<section class="card"><h2>${KINDS.find(x => x[0] === k)?.[1] || 'Other'}</h2><ul class="list">${g.map(d => `<li><label class="pick"><input type="checkbox" data-pick="${d.id}" ${picks.has(d.id) ? 'checked' : ''} aria-label="Choose ${esc(d.name)}"></label><button class="t" data-act="doc" data-id="${d.id}"><b>${esc(d.name)}</b><small>${esc(d.who)}${d.date ? `, ${nice(d.date)} ${d.date.slice(0, 4)}` : ''}, ${size(d.size)}</small></button>${btn('dl', 'Download', 's', `data-id="${d.id}"`)}</li>`).join('')}</ul></section>`).join('')}</div>` : ''}`;
+  },
   shopping() {
     const l = [...S.shopping].sort(by(x => (x.done ? '1' : '0') + x.at)), tot = sum(l, x => x.price * x.qty), inT = sum(l.filter(x => x.done), x => x.price * x.qty), c = cycOf(today()), g = month(c).buds.find(x => x.g.id === 'groceries'), left = g ? g.limit - g.spent : null;
     return head(`${R(inT, 2)} in the trolley`, `${R(tot, 2)} for the whole list${left !== null ? `. ${left < 0 ? `Groceries are ${R(-left)} over` : `${R(left)} left for groceries`} this month` : ''}`, l.some(x => x.done) ? btn('checkout', 'Done shopping', 'go') : '') + `<section class="card"><form id="shopadd" class="row" style="margin-bottom:8px"><input class="in" name="name" placeholder="What do you need?" aria-label="Item" list="known" required autocomplete="off" style="flex:3 1 220px"><input class="in num" name="price" placeholder="Price" aria-label="Price" inputmode="decimal" style="flex:1 1 90px;width:90px"><button class="btn go">Add</button><datalist id="known">${S.prices.map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></form>${left !== null && tot > left ? '<p class="warn">This list costs more than you have left for groceries.</p>' : ''}${l.length ? `<ul class="list">${l.map(x => `<li class="${x.done ? 'done' : ''}"><button class="tick" data-act="troll" data-id="${x.id}" aria-pressed="${!!x.done}" aria-label="In the trolley: ${esc(x.name)}">${ic('ok')}</button><button class="t" data-act="item" data-id="${x.id}"><b>${esc(x.name)}</b><small>${x.qty > 1 ? `${x.qty} at ${R(x.price, 2)}` : x.price ? 'Tap to change' : 'No price yet'}</small></button><div class="a num">${x.price ? R(x.price * x.qty, 2) : ''}</div></li>`).join('')}</ul>` : empty('Your list is empty. Prices are remembered for next time.')}</section>`;
@@ -208,6 +219,79 @@ const VIEWS = {
   },
   more() { return head('More') + `<div class="more-grid">${TABS.slice(3).map(([k, n, i]) => `<button data-go="${k}">${ic(i || k)}<b>${n}</b></button>`).join('')}</div>`; }
 };
+/* financing */
+function loan(x) {
+  const i = (x.rate || 0) / 1200, pay1 = Math.max(0, (x.instalment || 0) - (x.fee || 0)); let owe = x.balance || 0;
+  // carry the last known balance forward to today, one instalment at a time
+  if (x.date && pay1) { const a = day(x.date), n = new Date(); let m = (n.getFullYear() - a.getFullYear()) * 12 + n.getMonth() - a.getMonth(); if (n.getDate() < (x.day || 1)) m--; if (a.getDate() < (x.day || 1)) m++; for (let k = 0; k < Math.min(m, 600) && owe > 0; k++) owe = Math.max(0, owe * (1 + i) - pay1); }
+  const run = extra => { let b = owe, n = 0, int = 0; while (b > .5 && n < 600) { const t = b * i; int += t; b = b + t - pay1 - extra; n++; } const e = new Date(); e.setMonth(e.getMonth() + n); return { n, int, by: `${MN[e.getMonth()]} ${e.getFullYear()}` }; };
+  return { owe, run, moved: Math.abs(owe - (x.balance || 0)) > 1 };
+}
+const loanSay = (x, e) => { const c = loan(x), a = c.run(0), b = c.run(e); return a.n >= 600 ? 'The instalment does not cover the interest. Check the numbers.' : !e ? `Paid off around ${a.by}, with about ${R(a.int)} more in interest.` : `Paid off around ${b.by}. That is ${dur(a.n - b.n)} sooner and saves about ${R(a.int - b.int)}.`; };
+function loanCard(x) {
+  const c = loan(x), f = x.amount ? Math.min(1, Math.max(0, 1 - c.owe / x.amount)) : 0, eq = x.worth ? x.worth - c.owe : null, fact = (n, v) => v ? `<div><dt>${n}</dt><dd class="num">${v}</dd></div>` : '', ds = (S.docs || []).filter(d => d.kind === 'finance' && d.link === x.id).length;
+  return `<section class="card"><div class="ch"><div><h2>${esc(x.name)}</h2><p class="soft small">${esc([x.kind, x.lender].filter(Boolean).join(', '))}</p></div>${btn('loan', 'Edit', 's quiet', `data-id="${x.id}"`)}</div><div class="two"><div class="stack"><div><p class="big num">${x.est || c.moved ? 'About ' : ''}${R(c.owe)}</p><p class="soft small">still owed${x.amount ? ` of ${R(x.amount)}` : ''}</p></div>${good(f)}<p class="small soft">${Math.round(f * 100)}% paid off${eq !== null ? `. Worth about ${R(x.worth)}, so you are ${eq < 0 ? `${R(-eq)} behind` : `${R(eq)} ahead`}` : ''}</p>${x.est ? '<p class="warn small">This balance is worked out, not read from a statement. Update it when you have the real one.</p>' : x.date ? `<p class="soft small">Last statement balance ${R(x.balance)}, ${nice(x.date)}</p>` : ''}<div class="row">${btn('loanbal', 'Update balance', 's', `data-id="${x.id}"`)}${ds ? `<button class="btn s quiet" data-go="documents">${ds} statement${ds > 1 ? 's' : ''}</button>` : ''}</div></div><div class="stack"><dl class="facts">${fact('Instalment', x.instalment ? `${R(x.instalment, 2)}` : '')}${fact('Interest', x.rate ? `${x.rate}%` : '')}${fact('Debit day', x.day ? `${x.day}${['th', 'st', 'nd', 'rd'][x.day % 100 > 10 && x.day % 100 < 14 ? 0 : x.day % 10] || 'th'}` : '')}${fact('Started', x.start ? `${MN[day(x.start).getMonth()].slice(0, 3)} ${x.start.slice(0, 4)}` : '')}${fact('Term', x.term ? `${x.term} months` : '')}</dl><label class="f"><span>Pay extra each month: <b class="num" id="lx-${x.id}">${R(x.extra || 0)}</b></span><input type="range" min="0" max="5000" step="100" value="${x.extra || 0}" data-loan="${x.id}" style="accent-color:var(--hand);width:100%;height:36px"></label><p id="ls-${x.id}">${loanSay(x, x.extra || 0)}</p>${x.note ? `<p class="soft small">${esc(x.note)}</p>` : ''}</div></div></section>`;
+}
+const LK = ['Car', 'Home loan', 'Motorbike', 'Personal loan', 'Appliance or device', 'Other'];
+function loanForm(x) {
+  const n = !x; x = x || { id: uid(), kind: 'Home loan' };
+  form(n ? 'Add financing' : esc(x.name), [{ k: 'name', l: 'What is it for', v: x.name, r: 1 }, [{ k: 'kind', l: 'Type', t: 'select', o: LK.map(k => [k, k]), v: x.kind }, { k: 'lender', l: 'Bank or lender', v: x.lender || '' }], [{ k: 'amount', l: 'Amount borrowed', t: 'money', v: x.amount || '', r: 1 }, { k: 'balance', l: 'Owed on last statement', t: 'money', v: x.balance ?? '', r: 1 }], [{ k: 'instalment', l: 'Instalment each month', t: 'money', v: x.instalment || '', r: 1 }, { k: 'fee', l: 'Admin fee inside that', t: 'money', v: x.fee || '' }], [{ k: 'rate', l: 'Interest % a year', t: 'money', v: x.rate || '' }, { k: 'day', l: 'Debit day', t: 'money', v: x.day || '' }], [{ k: 'start', l: 'Start date', t: 'date', v: x.start || '' }, { k: 'term', l: 'Term in months', t: 'money', v: x.term || '' }], { k: 'worth', l: 'What it is worth today, if you know', t: 'money', v: x.worth || '' }, { k: 'note', l: 'Note', v: x.note || '' }, ...(n ? [{ k: 'bill', l: 'Also add the instalment to my monthly bills', t: 'check', v: true }] : [])], d => {
+    const { bill, ...v } = d, it = { ...x, ...v, day: Math.min(31, Math.max(0, Math.round(v.day))) }; if (n || v.balance !== x.balance) { it.date = today(); it.est = false; }
+    save([put('loans', it), ...(bill ? [put('bills', { id: 'loan-' + x.id.slice(0, 8), name: d.name, amount: d.instalment, day: it.day || 1, from: cycOf(today()), match: '', note: '' })] : [])], 'Saved');
+  }, n ? null : () => save(del('loans', x.id), 'Deleted'));
+}
+
+/* documents */
+const KINDS = [['id', 'ID and licences'], ['address', 'Proof of address'], ['bank', 'Bank statements'], ['work', 'Work contract'], ['pay', 'Payslips and invoices'], ['tax', 'Tax'], ['finance', 'Finance agreements and statements'], ['other', 'Other']];
+const FICA = [['id', 'ID document', 1, 0], ['address', 'Proof of address, under three months old', 1, 92], ['bank', 'Bank statements, last three months', 3, 110], ['work', 'Work contract', 1, 0]];
+const picks = new Set(), size = n => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+const PIECE = 3e6, OKT = /\.(pdf|jpe?g|png|docx?|xlsx?|zip)$/i;
+function guess(n) {
+  const s = n.toLowerCase(), dm = /(20\d\d)[-_ ]?(\d\d)[-_ ]?(\d\d)/.exec(s), valid = dm && +dm[2] >= 1 && +dm[2] <= 12 && +dm[3] >= 1 && +dm[3] <= 31;
+  const kind = /car finance|marquis|loan|instal|offer to purchase|finance/.test(s) ? 'finance' : /\bid\b|passport|licen[cs]e|identity/.test(s) ? 'id' : /address|residence|lease|municipal/.test(s) ? 'address' : /contract|employ/.test(s) ? 'work' : /payslip|invoice/.test(s) ? 'pay' : /ita34|tax|irp5|sars/.test(s) ? 'tax' : /statement|fnb|discovery|bank/.test(s) ? 'bank' : 'other';
+  return { kind, who: /\bmel(anie)?\b/.test(s) ? 'Mel' : /\bjay\b|jacobus|j steenkamp/.test(s) ? 'Jay' : ME.name, date: valid ? `${dm[1]}-${dm[2]}-${dm[3]}` : '' };
+}
+function upForm(files) {
+  const ok = files.filter(f => OKT.test(f.name) && f.size > 0 && f.size <= 25e6), bad = files.filter(f => !ok.includes(f)), rows = ok.map(f => ({ f, id: uid(), name: f.name.replace(/\.[^.]+$/, ''), ...guess(f.name) })), have = new Set((S.docs || []).map(d => d.name + d.size));
+  sheet(`<form>${dh(`Add ${ok.length} document${ok.length === 1 ? '' : 's'}`)}${bad.map(f => `<p class="bad small">${esc(f.name)} was left out. Use PDFs, photos, Word, Excel or zip files up to 25 MB that are not empty.</p>`).join('')}<div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Whose</th><th>Date on it</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td style="min-width:200px"><input class="in" name="n${i}" value="${esc(r.name)}" aria-label="Name"></td><td><select class="in" style="min-width:170px" name="k${i}" aria-label="Type">${KINDS.map(([k, n]) => `<option value="${k}" ${k === r.kind ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td><select class="in" style="min-width:90px" name="w${i}" aria-label="Whose">${['Jay', 'Mel', 'Both'].map(w => `<option ${w === r.who ? 'selected' : ''}>${w}</option>`).join('')}</select></td><td><input class="in" type="date" name="d${i}" value="${r.date}" aria-label="Date"></td></tr>`).join('')}</tbody></table></div><p class="err" hidden></p><div class="df"><button class="btn go" ${ok.length ? '' : 'disabled'}>Save to the vault</button></div></form>`, true);
+  $('form', dlg).onsubmit = async e => {
+    e.preventDefault(); const fm = e.target, b = $('.df .go', fm), er = $('.err', fm); b.disabled = true; er.hidden = true;
+    for (const [i, r] of rows.entries()) {
+      if (r.done) continue; const nm = fm.elements['n' + i].value.trim() || r.name; if (have.has(nm + r.f.size)) { r.done = 1; continue; }
+      b.textContent = `Saving ${i + 1} of ${rows.length}`;
+      try {
+        const parts = Math.max(1, Math.ceil(r.f.size / PIECE)); r.id = uid();
+        for (let n = 0; n < parts; n++) { const x = await fetch(`/api/money?a=doc&id=${r.id}&n=${n}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Money': '1' }, body: await r.f.slice(n * PIECE, (n + 1) * PIECE).arrayBuffer() }); if (!x.ok) throw new Error((await x.json().catch(() => ({}))).error || 'The upload stopped.'); }
+        const kind = fm.elements['k' + i].value; save(put('docs', { id: r.id, name: nm, ext: r.f.name.split('.').pop().toLowerCase(), size: r.f.size, parts, kind, who: fm.elements['w' + i].value, date: fm.elements['d' + i].value, at: today(), by: ME.name, ...(kind === 'finance' && (S.loans || []).length === 1 ? { link: S.loans[0].id } : {}) })); r.done = 1;
+      } catch (x) { er.hidden = false; er.textContent = `${nm}: ${x.message} The ones before it are saved.`; b.disabled = false; b.textContent = 'Try again'; return; }
+    }
+    close(); toast(`${rows.length} saved`);
+  };
+}
+const unlock = () => new Promise(done => { let ok = false; form('Open the vault', [{ k: 'password', l: `${ME.name}'s password`, t: 'pass', ac: 'current-password', r: 1, h: 'Stays open for ten minutes.' }], async v => { await api('vault', v); ok = true; }, null, 'Open'); dlg.addEventListener('close', () => done(ok), { once: true }); });
+async function pull(d, again) {
+  const out = [];
+  for (let n = 0; n < d.parts; n++) { const r = await fetch(`/api/money?a=doc&id=${d.id}&n=${n}`, { cache: 'no-store' }); if (r.status === 403 && !again) { if (!await unlock()) return null; return pull(d, 1); } if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Could not download'); out.push(new Uint8Array(await r.arrayBuffer())); }
+  const a = new Uint8Array(sum(out, x => x.length)); let o = 0; for (const x of out) { a.set(x, o); o += x.length; } return a;
+}
+const MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', zip: 'application/zip' };
+const give = (data, name, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: type || 'application/octet-stream' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); };
+const fname = d => `${d.name.replace(/[\\/:*?"<>|]+/g, ' ').trim()}.${d.ext}`;
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) { // plain zip, no compression: these files are compressed already
+  const enc = new TextEncoder(), body = [], dir = []; let off = 0; const H = (n, f) => { const b = new Uint8Array(n), v = new DataView(b.buffer); f(v); return b; };
+  for (const { name, data } of files) {
+    const nm = enc.encode(name); let c = ~0; for (const x of data) c = CRC[(c ^ x) & 255] ^ (c >>> 8); c = ~c >>> 0;
+    const co = (v, o) => { v.setUint16(o, 20, 1); v.setUint16(o + 2, 0x800, 1); v.setUint32(o + 6, 0x5C210000, 1); v.setUint32(o + 10, c, 1); v.setUint32(o + 14, data.length, 1); v.setUint32(o + 18, data.length, 1); v.setUint16(o + 22, nm.length, 1); };
+    const at = off, h = H(30, v => { v.setUint32(0, 0x04034b50, 1); co(v, 4); }); body.push(h, nm, data); off += 30 + nm.length + data.length;
+    dir.push(H(46, v => { v.setUint32(0, 0x02014b50, 1); v.setUint16(4, 20, 1); co(v, 6); v.setUint32(42, at, 1); }), nm);
+  }
+  const ds = sum(dir, x => x.length); return new Blob([...body, ...dir, H(22, v => { v.setUint32(0, 0x06054b50, 1); v.setUint16(8, files.length, 1); v.setUint16(10, files.length, 1); v.setUint32(12, ds, 1); v.setUint32(16, off, 1); })], { type: 'application/zip' });
+}
+async function getMany(l, name) {
+  if (!l.length) return toast('Nothing to download yet.');
+  try { const out = [], used = {}; for (const [i, d] of l.entries()) { const a = await pull(d); if (!a) return; toast(`Fetching ${i + 1} of ${l.length}`); let n = fname(d); if (used[n]) n = n.replace(/(\.[^.]+)$/, ` ${++used[n]}$1`); else used[n] = 1; out.push({ name: n, data: a }); } give(zip(out), name); toast('Pack downloaded'); } catch (e) { toast(e.message); }
+}
 const txRow = t => `<li><button class="t" data-act="tx" data-id="${esc(t.id)}"><b>${esc(t.note || catName(t.cat))}</b><small>${nice(t.date)}, ${esc(catName(t.cat))}${t.who ? `, ${esc(t.who)}` : ''}${t.slip ? ', slip saved' : ''}</small></button><div class="a num">${money(t.amount)}</div></li>`;
 const ACC = { fusion: ['Jay', 'overdraft'], mel: ['Mel', null], discovery: ['Jay', 'discovery'], fnbcard: ['Jay', 'fnbcard'], business: ['Jay', null], fnb: ['', null] };
 const ACN = new Proxy({ fusion: 'Current account 1', mel: 'Current account 2', discovery: 'Card 1', fnbcard: 'Card 2', business: 'Business account', fnb: 'Bank account' }, { get: (d, k) => S?.settings.accounts?.[k] || d[k] });
@@ -274,7 +358,7 @@ function form(title, fields, onSave, onDel, label = 'Save') {
   if (x) x.onclick = () => { if (x.dataset.sure) { onDel(); close(); } else { x.dataset.sure = 1; x.textContent = 'Tap again to delete'; } };
 }
 const WHO = [['Jay', 'Jay'], ['Mel', 'Mel']];
-const find = (c, id) => S[c].find(x => x.id === id);
+const find = (c, id) => (S[c] || []).find(x => x.id === id);
 
 async function shrink(file) {
   const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 1500 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
@@ -439,6 +523,13 @@ const ACT = {
   pass: () => form('Choose a new password', [{ k: 'old', l: 'Current password', t: 'pass', ac: 'current-password', r: 1 }, { k: 'new', l: 'New password', t: 'pass', ac: 'new-password', min: 10, r: 1, h: 'At least 10 characters. A short sentence works well.' }], async v => { await api('password', v); ME.starter = false; toast('Password changed'); draw(); }),
   payday: () => form('Payday', [{ k: 'payday', l: 'Day of the month', t: 'money', v: pay(), r: 1 }], v => { const p = Math.round(v.payday); if (p < 2 || p > 28) throw new Error('Choose a day from 2 to 28.'); cyc = null; save({ op: 'settings', item: { payday: p } }, 'Saved'); }),
   target: () => form('Business target', [{ k: 't', l: 'Rand each month', t: 'money', v: S.settings.bizTarget || 10000, r: 1 }], v => save({ op: 'settings', item: { bizTarget: v.t } }, 'Saved')),
+  loan: d => loanForm(find('loans', d.id)), newloan: () => loanForm(),
+  loanbal: d => { const x = find('loans', d.id); form(esc(x.name), [[{ k: 'b', l: 'Balance on the statement', t: 'money', v: x.balance, r: 1 }, { k: 'date', l: 'Statement date', t: 'date', v: today(), r: 1 }], [{ k: 'rate', l: 'Interest %', t: 'money', v: x.rate }, { k: 'instalment', l: 'Instalment', t: 'money', v: x.instalment }]], v => save(put('loans', { id: x.id, balance: v.b, date: v.date, rate: v.rate, instalment: v.instalment, est: false }), 'Updated')); },
+  updoc: () => { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.accept = '.pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.zip'; i.onchange = () => i.files.length && upForm([...i.files]); i.click(); },
+  dl: async d => { const x = find('docs', d.id); try { const a = await pull(x); if (a) { give(a, fname(x), MIME[x.ext]); toast('Downloaded'); } } catch (e) { toast(e.message); } },
+  dlpick: () => getMany(S.docs.filter(d => picks.has(d.id)), `Documents-${today()}.zip`),
+  pack: d => { const mine = S.docs.filter(x => x.who === d.id || x.who === 'Both').sort(by(x => x.date || x.at, -1)); getMany(FICA.flatMap(([k, , , old]) => mine.filter(x => x.kind === k && (!old || !x.date || gap(x.date, today()) <= old))), `FICA-${d.id}-${today()}.zip`); },
+  doc: d => { const x = find('docs', d.id); form('Document', [{ k: 'name', l: 'Name', v: x.name, r: 1 }, [{ k: 'kind', l: 'Type', t: 'select', o: KINDS, v: x.kind }, { k: 'who', l: 'Whose', t: 'select', o: [...WHO, ['Both', 'Both']], v: x.who }], { k: 'date', l: 'Date on it', t: 'date', v: x.date }], v => save(put('docs', { id: x.id, ...v }), 'Saved'), async () => { const go = () => fetch(`/api/money?a=doc&id=${x.id}`, { method: 'DELETE', headers: { 'X-Money': '1' } }); await 0; let r = await go(); if (r.status === 403) { if (!await unlock()) return; r = await go(); } if (r.ok) { picks.delete(x.id); save(del('docs', x.id), 'Deleted'); } else toast('Could not delete it.'); }); },
   still: () => { const r = document.documentElement, v = r.dataset.still === '1' ? '' : '1'; r.dataset.still = v; try { localStorage.setItem(STILL, v); } catch {} wake(); draw(); },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })); a.download = `steenkamp-money-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   logout: async () => { if (queue.length) { await flush(); if (queue.length) return toast('Wait until everything is saved.'); } await api('logout', {}); location.reload(); }
@@ -452,6 +543,8 @@ document.addEventListener('submit', e => {
   if (e.target.id !== 'shopadd') return; e.preventDefault(); const f = e.target, n = f.name.value.trim(), k = S.prices.find(p => p.name.toLowerCase() === n.toLowerCase()), p = val(f.price.value) || k?.price || 0;
   if (!n) return; save([put('shopping', { id: uid(), name: n, price: p, qty: 1, done: false, at: new Date().toISOString() }), ...(p ? [price(k?.name || n, p)] : [])]); $('#shopadd [name=name]').focus();
 });
+document.addEventListener('input', e => { const l = e.target.dataset?.loan; if (l) { const x = +e.target.value; $('#lx-' + CSS.escape(l)).textContent = R(x); $('#ls-' + CSS.escape(l)).textContent = loanSay(find('loans', l), x); } });
+document.addEventListener('change', e => { const l = e.target.dataset?.loan, p = e.target.dataset?.pick; if (l) save(put('loans', { id: l, extra: +e.target.value })); if (p) { e.target.checked ? picks.add(p) : picks.delete(p); draw(); } });
 document.addEventListener('input', e => { if (e.target.id !== 'extra') return; const x = +e.target.value; $('#exv').textContent = R(x); $('#exs').textContent = extraSay(payoff(x), payoff(0), x); });
 document.addEventListener('change', e => { if (e.target.id === 'extra') save({ op: 'settings', item: { extraDebt: +e.target.value } }); });
 
